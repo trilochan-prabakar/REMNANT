@@ -185,9 +185,9 @@ def test_untrusted_response_identity_is_not_copied_into_decision():
         principal_label="alice",
         expected_authorized=True,
         response_status=200,
-        response_body=b'{"principal":"Bearer-secret-value","canary":"alice-canary"}',
+        response_body=b'{"principal":"Bearer secret-value","canary":"alice-canary"}',
         expected_canary="alice-canary",
     )
     assert result.returned_principal is None
-    assert "Bearer-secret-value" not in repr(result)
+    assert "Bearer secret-value" not in repr(result)
     assert result.classification is OracleClassification.INCONCLUSIVE
