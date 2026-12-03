@@ -6,6 +6,8 @@ def test_v4_namespace_exports_phase_one_primitives():
 
     assert set(remnant.v4.__all__) == {
         "AsyncBarrier",
+        "CoalescingKeyMode",
+        "SyntheticCoalescer",
         "AuthDecision",
         "AuthDecisionStatus",
         "AuthStateController",
