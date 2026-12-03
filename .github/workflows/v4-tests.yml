@@ -36,7 +36,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
-      - name: Run complete regression suite
+      - name: Run focused V4 tests
+        run: python -m pytest tests/v4 -q
+
+      - name: Run complete V1/V2/V3/V4 regression suite
         run: python -m pytest -q
 
       - name: Compile V4 package
