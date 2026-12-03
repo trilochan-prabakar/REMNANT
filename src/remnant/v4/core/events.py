@@ -16,6 +16,7 @@ class EventType(StrEnum):
     REQUEST_RECEIVED = "request.received"
     AUTHORIZATION_DECIDED = "authorization.decided"
     ORIGIN_RESPONSE_READY = "origin.response_ready"
+    ORIGIN_BODY_CHUNK_EMITTED = "origin.body_chunk_emitted"
     BARRIER_REACHED = "scheduler.barrier_reached"
     BARRIER_RELEASED = "scheduler.barrier_released"
     AUTH_STATE_CHANGED = "authentication.state_changed"
