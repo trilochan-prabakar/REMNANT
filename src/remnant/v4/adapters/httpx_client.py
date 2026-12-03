@@ -43,6 +43,7 @@ class HTTPXBlackBoxAdapter:
         health_path: str = "/health",
         reset_callback: ResetCallback | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        direct_endpoint: bool = False,
     ) -> None:
         origin = urlsplit(origin_base_url)
         if origin.scheme not in {"http", "https"} or not origin.hostname or origin.username or origin.password:
@@ -55,8 +56,15 @@ class HTTPXBlackBoxAdapter:
                 raise ValueError("proxy_url must be an HTTP(S) URL without embedded credentials")
             if proxy.path not in {"", "/"} or proxy.query or proxy.fragment:
                 raise ValueError("proxy_url must identify the proxy endpoint only")
-        if proxy_url is None and transport is None:
-            raise ValueError("proxy_url or an explicit test transport is required")
+        if type(direct_endpoint) is not bool:
+            raise TypeError("direct_endpoint must be a bool")
+        if direct_endpoint and proxy_url is not None:
+            raise ValueError("direct_endpoint cannot be combined with proxy_url")
+        if proxy_url is None and transport is None and not direct_endpoint:
+            raise ValueError(
+                "provide proxy_url for a forward proxy, direct_endpoint=True for a reverse proxy, "
+                "or an explicit test transport"
+            )
         if not isinstance(capabilities, AdapterCapabilities):
             raise TypeError("capabilities must be AdapterCapabilities")
         if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or not 0.1 <= timeout_seconds <= 120:
@@ -68,6 +76,7 @@ class HTTPXBlackBoxAdapter:
 
         self.origin_base_url = origin_base_url.rstrip("/")
         self.proxy_url = proxy_url
+        self.direct_endpoint = direct_endpoint
         self._capabilities = capabilities
         self.timeout_seconds = float(timeout_seconds)
         self.health_path = health_path
