@@ -13,6 +13,7 @@ from uuid import uuid4
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from remnant.v4.authentication.state import AuthDecisionStatus, AuthStateController
 from remnant.v4.core.events import EventJournal, EventType
 from remnant.v4.scheduler.barriers import AsyncBarrier
 from remnant.v4.scheduler.cohort import CohortBarrier
@@ -32,6 +33,7 @@ class OriginLab:
     """Synthetic origin state. No production credentials or user data belong here."""
 
     journal: EventJournal = field(default_factory=EventJournal)
+    auth_controller: AuthStateController | None = None
     _grants: dict[str, set[str]] = field(default_factory=dict, repr=False)
     _resources: dict[str, str] = field(default_factory=dict, repr=False)
     _observations: list[OriginObservation] = field(default_factory=list, repr=False)
@@ -42,6 +44,11 @@ class OriginLab:
 
     def __post_init__(self) -> None:
         self._validate_delay(self.response_delay_seconds)
+        if self.auth_controller is not None:
+            if not isinstance(self.auth_controller, AuthStateController):
+                raise TypeError("auth_controller must be an AuthStateController or None")
+            if self.auth_controller.journal is not self.journal:
+                raise ValueError("origin and authentication controller must share one EventJournal")
 
     @staticmethod
     def _validate_label(value: str, field_name: str) -> str:
@@ -162,8 +169,16 @@ class OriginLab:
             if self.response_delay_seconds:
                 await asyncio.sleep(self.response_delay_seconds)
 
-            allowed = self.is_authorized(principal, resource_id)
-            status = 200 if allowed else 403
+            auth_decision = (
+                self.auth_controller.evaluate(principal, request_id=request_id)
+                if self.auth_controller is not None
+                else None
+            )
+            allowed = self.is_authorized(principal, resource_id) and (
+                auth_decision is None or auth_decision.status is AuthDecisionStatus.ALLOW
+            )
+            pending = auth_decision is not None and auth_decision.status is AuthDecisionStatus.PENDING
+            status = 200 if allowed else 503 if pending else 403
             self.journal.record(
                 EventType.AUTHORIZATION_DECIDED,
                 request_id=request_id,
@@ -175,8 +190,11 @@ class OriginLab:
             )
             if not allowed:
                 return JSONResponse(
-                    status_code=403,
-                    content={"error": "forbidden", "request_id": request_id},
+                    status_code=status,
+                    content={
+                        "error": "authentication_pending" if pending else "forbidden",
+                        "request_id": request_id,
+                    },
                 )
 
             payload = {
