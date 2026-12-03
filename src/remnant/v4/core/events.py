@@ -15,6 +15,7 @@ class EventType(StrEnum):
     EXPERIMENT_FINISHED = "experiment.finished"
     REQUEST_RECEIVED = "request.received"
     AUTHORIZATION_DECIDED = "authorization.decided"
+    AUTHENTICATION_EVALUATED = "authentication.evaluated"
     ORIGIN_RESPONSE_READY = "origin.response_ready"
     ORIGIN_BODY_CHUNK_EMITTED = "origin.body_chunk_emitted"
     BARRIER_REACHED = "scheduler.barrier_reached"
