@@ -195,6 +195,7 @@ async def start_adapter(
     adapter = HTTPXBlackBoxAdapter(
         origin_base_url=f"http://127.0.0.1:{port}",
         proxy_url=None,
+        direct_endpoint=True,
         capabilities=AdapterCapabilities(
             adapter_name=name,
             version="pinned-by-integration-matrix",
