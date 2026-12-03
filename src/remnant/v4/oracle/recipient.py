@@ -24,6 +24,7 @@ class RecipientDecision:
     returned_principal: str | None
     own_canary_match: bool
     foreign_canary_match: bool
+    foreign_header_match: bool
     body_sha256: str | None
     reason: str
 
@@ -36,6 +37,8 @@ def evaluate_recipient(
     response_body: bytes | None,
     expected_canary: str | None = None,
     known_canaries: Mapping[str, str] | None = None,
+    response_headers: Mapping[str, str] | None = None,
+    known_principal_headers: Mapping[str, Mapping[str, str]] | None = None,
 ) -> RecipientDecision:
     """Classify one recipient without retaining the response body or canaries.
 
@@ -62,11 +65,40 @@ def evaluate_recipient(
         known_canaries = {}
     if not isinstance(known_canaries, Mapping):
         raise TypeError("known_canaries must be a mapping")
+    if response_headers is None:
+        response_headers = {}
+    if not isinstance(response_headers, Mapping):
+        raise TypeError("response_headers must be a mapping")
+    if known_principal_headers is None:
+        known_principal_headers = {}
+    if not isinstance(known_principal_headers, Mapping):
+        raise TypeError("known_principal_headers must be a mapping")
     for owner, canary in known_canaries.items():
         if not isinstance(owner, str) or not owner.strip():
             raise ValueError("known canary owner labels must be non-empty strings")
         if not isinstance(canary, str) or not canary:
             raise ValueError("known canary values must be non-empty strings")
+
+    normalized_headers: dict[str, str] = {}
+    for name, value in response_headers.items():
+        if not isinstance(name, str) or not isinstance(value, str):
+            raise TypeError("response header names and values must be strings")
+        normalized_headers[name.lower()] = value
+    foreign_header_match = False
+    for owner, owner_headers in known_principal_headers.items():
+        if not isinstance(owner, str) or not owner.strip() or not isinstance(owner_headers, Mapping):
+            raise ValueError("known principal header entries must map non-empty owner labels to mappings")
+        if owner == principal_label:
+            continue
+        for name, value in owner_headers.items():
+            if not isinstance(name, str) or not isinstance(value, str):
+                raise TypeError("known principal header names and values must be strings")
+            observed = normalized_headers.get(name.lower())
+            if observed is not None and hmac.compare_digest(observed, value):
+                foreign_header_match = True
+                break
+        if foreign_header_match:
+            break
 
     digest = hashlib.sha256(response_body).hexdigest() if response_body is not None else None
     payload: dict | None = None
@@ -103,6 +135,7 @@ def evaluate_recipient(
             returned_principal=returned_principal,
             own_canary_match=own_canary_match,
             foreign_canary_match=foreign_canary_match,
+            foreign_header_match=foreign_header_match,
             body_sha256=digest,
             reason=reason,
         )
@@ -111,6 +144,11 @@ def evaluate_recipient(
         return decision(
             OracleClassification.UNSAFE,
             "response contains a canary assigned to a different principal",
+        )
+    if foreign_header_match:
+        return decision(
+            OracleClassification.UNSAFE,
+            "response contains a principal-specific header value assigned to a different principal",
         )
     if response_status is None:
         return decision(OracleClassification.INCONCLUSIVE, "response status is unavailable")
