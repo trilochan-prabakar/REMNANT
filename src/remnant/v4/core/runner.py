@@ -22,6 +22,7 @@ from remnant.v4.scheduler.cohort import CohortBarrier
 @dataclass(frozen=True, slots=True)
 class SyntheticExperimentResult:
     mode: str
+    journal: EventJournal
     leader_principal: str
     follower_principals: tuple[str, ...]
     response_statuses: tuple[tuple[str, int], ...]
@@ -198,6 +199,7 @@ class SyntheticExperimentRunner:
 
         return SyntheticExperimentResult(
             mode=config.key_mode.value,
+            journal=journal,
             leader_principal=leader_label,
             follower_principals=followers,
             response_statuses=tuple(
