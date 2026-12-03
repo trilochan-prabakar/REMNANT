@@ -1,0 +1,59 @@
+# REMNANT V4 Phase 6 — Identity Discovery and Adapter Contract
+
+**Status:** Initial differential discovery engine and capability-aware adapter contract implemented. Real Squid/Skipper/Trickster adapters remain pending.
+
+## Identity-dimension discovery
+
+`IdentityDiscoveryEngine` performs controlled one-factor-at-a-time comparisons. For each configured dimension it:
+1. Applies the dimension's baseline value to a base request.
+2. Sends the baseline request through an injected asynchronous sender.
+3. Applies the alternate value without changing other request fields.
+4. Sends the variant request.
+5. Compares status, selected response-header digest, and body digest.
+6. Returns only dimension metadata and cryptographic fingerprints, not raw response bodies or header values.
+
+Supported locations:
+- HTTP request header.
+- Query parameter.
+- Host header.
+- HTTP method.
+
+The default selected response headers include Cache-Control, Content-Type, ETag, Location, Set-Cookie, Vary, and the synthetic identity header. Header names are normalized case-insensitively.
+
+### Interpretation boundary
+
+A changed response means that the tested input dimension affected the observed representation in this controlled comparison. It does **not** prove that a proxy uses the dimension in its coalescing key, that it is a security boundary, or that it is safe/unsafe to share. A no-change result is also limited to the tested values, resource, policy, and observation set.
+
+The engine is sequential and one-factor-at-a-time. It does not yet perform combinatorial discovery, automatic candidate generation, cache-key inference, or proxy-specific concurrent coalescing probes.
+
+## Proxy adapter contract
+
+The common contract defines:
+- Start/stop lifecycle.
+- Reset and controlled configuration.
+- Health check.
+- Sending a typed request.
+- Collecting adapter observations.
+- Declared capability phases and response mode.
+
+Supported phase vocabulary includes pre-upstream, upstream request observed, response headers, body streaming, response complete, stale revalidation, and background refresh.
+
+An adapter must declare only phases it can establish with reliable observations. A controlled-origin log proves an upstream request reached the origin; it does not prove the proxy's internal follower queue state. A timing delay is not phase evidence.
+
+The synthetic coalescer remains a test fixture and is not registered as a real proxy adapter.
+
+## Validation
+
+Tests cover:
+- Header, query, host, and method dimension application.
+- Independent per-dimension baseline and variant requests.
+- Changed and unchanged response fingerprints.
+- Case-insensitive response-header fingerprinting.
+- No raw body or probe values in discovery results.
+- Invalid and duplicate dimension rejection.
+- Adapter capability declaration validation.
+- Typed request/response validation.
+
+## Next
+
+Implement a version-pinned Squid 7.x adapter and isolated integration fixture. Its supported phase matrix must be derived from observable Squid behavior and lab evidence, not inferred from the synthetic barrier model.
