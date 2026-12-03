@@ -19,6 +19,16 @@ This is a living register, not a claim that the entire literature or all source 
 
 **Version caveat:** The advisory header lists affected versions through v0.28.36 and fixed v0.28.37, while its detailed description also states a vulnerable range through v0.27.33. Do not select test image versions until the fixing commit, tags, and release artifacts are reconciled.
 
+### Skipper source-level fix and follow-up regression
+
+- Fix commit: https://github.com/zalando/skipper/commit/dbf1338b8f9c5e8459418606aff3d8c4ea96f519 (2026-10-15, PR #4344).
+- The fix introduces a shared `storeDecision` gate and follower-specific independent fetch when the leader response is not storeable and no matching identity is proven by `keyHeaders` or `Vary`.
+- The change adds a regression test named `TestCoalesceCrossUserConfusion` that expects two independent upstream fetches and verifies each user receives its own response.
+- Follow-up commit: https://github.com/zalando/skipper/commit/dde329e0da039d1bd427a997344edfc9977eb2b4 (2026-11-04, PR #4403), which fixes body ownership, incomplete reads, cancellation, and miss accounting for independently fetched followers.
+- A further method-safety fix is present in https://github.com/zalando/skipper/commit/e900bffbcd305ef6834318b06329b92c177cd06a (2026-12-01, PR #4458).
+
+These commits establish that the exact cold-miss disclosure case has been fixed and regression-tested in Skipper. They are mandatory regression targets for PRISM-Cache, not novelty claims.
+
 ## 2. HTTP caching requirements
 
 ### RFC 9111 — HTTP Caching
@@ -71,7 +81,7 @@ This is a living register, not a claim that the entire literature or all source 
 
 ### Hono Cache Middleware Vary leakage
 
-- https://github.com/honojs/hono/security/advisories/GHSA-P77W-8QQV-26RM
+- https://github.com/advisories/GHSA-p77w-8qqv-26rm
 - Describes cross-user cache leakage when Vary: Authorization or Vary: Cookie is not handled as an exclusion/partitioning signal.
 - Related identity-dimension prior art; not the same as a cold-miss singleflight fan-out race.
 
