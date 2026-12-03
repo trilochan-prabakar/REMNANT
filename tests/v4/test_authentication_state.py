@@ -78,7 +78,7 @@ def test_auth_state_events_do_not_store_credentials():
 
     assert all("token" not in dict(event.metadata) for event in journal.snapshot())
     events = journal.snapshot()
-    assert len(events) == 3
+    assert len(events) == 2  # registration and revocation; no authentication evaluation was requested
     assert all("identity_validity" in dict(event.metadata) or "change" in dict(event.metadata) for event in events)
     assert all(not any(secret in key for secret in ("token", "password", "secret")) for event in events for key, _ in event.metadata)
 
