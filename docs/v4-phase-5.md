@@ -52,7 +52,7 @@ A run, its event records, its recipient decisions, and its chain heads are writt
 
 ## CLI integration
 
-The `remnant-v4` command now provides `demo`, `verify`, `list`, and `export` subcommands. The demo runs both the intentionally unsafe resource-only coalescer and the principal-partitioned comparison, then persists the event and recipient-decision evidence. See [V4 usage](v4-usage.md).
+The `remnant-v4` command provides `validate-config`, `demo`, `verify`, `list`, and `export` subcommands. The demo delegates to the reusable multi-principal synthetic experiment runner and persists a separate recipient decision for every participant. The demo runs both the intentionally unsafe resource-only coalescer and the principal-partitioned comparison, then persists the event and recipient-decision evidence. See [V4 usage](v4-usage.md).
 
 ## Important limitation
 
