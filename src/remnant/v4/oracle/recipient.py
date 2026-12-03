@@ -14,6 +14,10 @@ from uuid import uuid4
 _SAFE_LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 
 
+def _constant_time_equal(left: str, right: str) -> bool:
+    return hmac.compare_digest(left.encode("utf-8"), right.encode("utf-8"))
+
+
 class OracleClassification(StrEnum):
     SAFE = "safe"
     UNSAFE = "unsafe"
@@ -100,7 +104,7 @@ def evaluate_recipient(
             if not isinstance(name, str) or not isinstance(value, str):
                 raise TypeError("known principal header names and values must be strings")
             observed = normalized_headers.get(name.lower())
-            if observed is not None and hmac.compare_digest(observed, value):
+            if observed is not None and _constant_time_equal(observed, value):
                 foreign_header_match = True
                 break
         if foreign_header_match:
@@ -125,10 +129,10 @@ def evaluate_recipient(
     own_canary_match = bool(
         expected_canary is not None
         and returned_canary is not None
-        and hmac.compare_digest(returned_canary, expected_canary)
+        and _constant_time_equal(returned_canary, expected_canary)
     )
     foreign_canary_match = any(
-        owner != principal_label and hmac.compare_digest(returned_canary, canary)
+        owner != principal_label and _constant_time_equal(returned_canary, canary)
         for owner, canary in known_canaries.items()
     ) if returned_canary is not None else False
 
