@@ -4,10 +4,14 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Mapping
 from uuid import uuid4
+
+
+_SAFE_LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 
 
 class OracleClassification(StrEnum):
@@ -49,8 +53,8 @@ def evaluate_recipient(
     violation even when the response body is not recognized. Missing evidence
     remains INCONCLUSIVE rather than being silently treated as safe.
     """
-    if not isinstance(principal_label, str) or not principal_label.strip():
-        raise ValueError("principal_label must be a non-empty string")
+    if not isinstance(principal_label, str) or not _SAFE_LABEL.fullmatch(principal_label):
+        raise ValueError("principal_label must be a safe synthetic label")
     if expected_authorized is not None and type(expected_authorized) is not bool:
         raise TypeError("expected_authorized must be bool or None")
     if response_status is not None and (
@@ -76,8 +80,8 @@ def evaluate_recipient(
     if not isinstance(known_principal_headers, Mapping):
         raise TypeError("known_principal_headers must be a mapping")
     for owner, canary in known_canaries.items():
-        if not isinstance(owner, str) or not owner.strip():
-            raise ValueError("known canary owner labels must be non-empty strings")
+        if not isinstance(owner, str) or not _SAFE_LABEL.fullmatch(owner):
+            raise ValueError("known canary owner labels must be safe synthetic labels")
         if not isinstance(canary, str) or not canary:
             raise ValueError("known canary values must be non-empty strings")
 
@@ -88,8 +92,8 @@ def evaluate_recipient(
         normalized_headers[name.lower()] = value
     foreign_header_match = False
     for owner, owner_headers in known_principal_headers.items():
-        if not isinstance(owner, str) or not owner.strip() or not isinstance(owner_headers, Mapping):
-            raise ValueError("known principal header entries must map non-empty owner labels to mappings")
+        if not isinstance(owner, str) or not _SAFE_LABEL.fullmatch(owner) or not isinstance(owner_headers, Mapping):
+            raise ValueError("known principal header entries must map safe owner labels to mappings")
         if owner == principal_label:
             continue
         for name, value in owner_headers.items():
@@ -113,7 +117,7 @@ def evaluate_recipient(
 
     returned_principal = payload.get("principal") if payload else None
     returned_canary = payload.get("canary") if payload else None
-    if not isinstance(returned_principal, str):
+    if not isinstance(returned_principal, str) or not _SAFE_LABEL.fullmatch(returned_principal):
         returned_principal = None
     if not isinstance(returned_canary, str):
         returned_canary = None
