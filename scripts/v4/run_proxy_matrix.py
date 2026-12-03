@@ -109,7 +109,7 @@ def persist_results(results: dict[str, Any]) -> Path:
     output = ROOT / "artifacts" / "v4-proxy-matrix.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(
-        json.dumps(results, indent=2, sort_keys=True) + "\\n",
+        json.dumps(results, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     return output
