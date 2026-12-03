@@ -37,6 +37,7 @@ REMNANT V4 is being developed on the separate `remnant-v4-development` branch un
 - [Phase 4 — synthetic coalescer and recipient oracle](docs/v4-phase-4.md)
 - [Phase 5 — durable evidence and integrity](docs/v4-phase-5.md)
 - [Phase 6 — identity discovery and adapter contract](docs/v4-phase-6.md)
+- [Evaluation metrics and reporting rules](docs/v4-evaluation.md)
 - [V4 usage and CLI](docs/v4-usage.md)
 
 The current V4 implementation is experimental and should not be treated as a production scanner or proxy.
