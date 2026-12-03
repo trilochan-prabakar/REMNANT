@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from remnant.v4.core.events import EventJournal, EventType
 from remnant.v4.scheduler.barriers import AsyncBarrier
+from remnant.v4.scheduler.cohort import CohortBarrier
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,7 +35,7 @@ class OriginLab:
     _grants: dict[str, set[str]] = field(default_factory=dict, repr=False)
     _resources: dict[str, str] = field(default_factory=dict, repr=False)
     _observations: list[OriginObservation] = field(default_factory=list, repr=False)
-    _barriers: dict[str, AsyncBarrier] = field(default_factory=dict, repr=False)
+    _barriers: dict[str, AsyncBarrier | CohortBarrier] = field(default_factory=dict, repr=False)
     _streaming: dict[str, tuple[int, float]] = field(default_factory=dict, repr=False)
     _canary_key: bytes = field(default_factory=lambda: secrets.token_bytes(32), repr=False)
     response_delay_seconds: float = 0.0
@@ -76,11 +77,11 @@ class OriginLab:
         self._validate_delay(seconds)
         self.response_delay_seconds = float(seconds)
 
-    def attach_barrier(self, resource_id: str, barrier: AsyncBarrier) -> None:
-        """Pause requests for a resource at the origin's pre-authorization checkpoint."""
+    def attach_barrier(self, resource_id: str, barrier: AsyncBarrier | CohortBarrier) -> None:
+        """Pause requests at a pre-authorization checkpoint or participant cohort."""
         resource_id = self._validate_label(resource_id, "resource_id")
-        if not isinstance(barrier, AsyncBarrier):
-            raise TypeError("barrier must be an AsyncBarrier")
+        if not isinstance(barrier, (AsyncBarrier, CohortBarrier)):
+            raise TypeError("barrier must be an AsyncBarrier or CohortBarrier")
         if resource_id in self._barriers:
             raise ValueError(f"a barrier is already attached to {resource_id!r}")
         self._barriers[resource_id] = barrier
@@ -135,19 +136,27 @@ class OriginLab:
             )
 
             barrier = self._barriers.get(resource_id)
-            if barrier is not None:
+            if isinstance(barrier, CohortBarrier):
+                await barrier.arrive(principal, request_id=request_id)
+            elif isinstance(barrier, AsyncBarrier):
                 self.journal.record(
                     EventType.BARRIER_REACHED,
                     request_id=request_id,
                     principal_label=principal,
-                    metadata={"barrier": barrier.name, "checkpoint": "origin.pre_authorization"},
+                    metadata={
+                        "barrier": barrier.name,
+                        "checkpoint": "origin.pre_authorization",
+                    },
                 )
                 await barrier.checkpoint()
                 self.journal.record(
                     EventType.BARRIER_RELEASED,
                     request_id=request_id,
                     principal_label=principal,
-                    metadata={"barrier": barrier.name, "checkpoint": "origin.pre_authorization"},
+                    metadata={
+                        "barrier": barrier.name,
+                        "checkpoint": "origin.pre_authorization",
+                    },
                 )
 
             if self.response_delay_seconds:
