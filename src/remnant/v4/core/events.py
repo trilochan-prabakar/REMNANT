@@ -39,6 +39,7 @@ _SAFE_METADATA_KEYS = {
     "controller_release", "reason_code", "key_mode", "leader_principal",
     "follower_count", "origin_status",
 }
+_SAFE_LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 _ALLOWED_VALUE_TYPES = (str, int, float, bool, type(None))
 
 
@@ -82,8 +83,8 @@ class EventJournal:
 
     def __init__(self, experiment_id: str | None = None) -> None:
         self.experiment_id = experiment_id or uuid4().hex
-        if not isinstance(self.experiment_id, str) or not self.experiment_id.strip():
-            raise ValueError("experiment_id must be a non-empty string")
+        if not isinstance(self.experiment_id, str) or not _SAFE_LABEL.fullmatch(self.experiment_id):
+            raise ValueError("experiment_id must be a safe synthetic label")
         self._events: list[ExperimentEvent] = []
         self._lock = Lock()
 
