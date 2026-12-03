@@ -33,6 +33,18 @@ This creates independent principal/resource flights, holds both requests at a co
 
 Both modes are synthetic controlled demonstrations. They do not establish how any real proxy behaves.
 
+## Run a declared experiment configuration
+
+Use the included configuration:
+
+```bash
+remnant-v4 validate-config --path examples/v4/follower-revocation.yml
+remnant-v4 demo --config examples/v4/follower-revocation.yml
+```
+
+The reusable runner accepts 2-16 synthetic principals. The first configured principal is deterministically made the leader for a resource-only flight; the remaining participants are confirmed as followers before the configured revocation transition is applied. With principal/resource keying, the runner waits for the full origin cohort. Every participant receives an independent oracle decision, and all decisions are stored in the run evidence.
+
+
 ## Evidence commands
 
 The default evidence database is `reports/v4-evidence.sqlite3`, which is ignored by Git.
