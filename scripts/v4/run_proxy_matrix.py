@@ -432,7 +432,7 @@ def start_target_container(
         args += ["--volume", f"{config_path}:/etc/trickster/trickster.yaml:ro"]
     args.append(image)
     if route_path is not None:
-        args += ["skipper", "-address", f"127.0.0.1:{port}", "-routes-file=/etc/skipper/routes.eskip"]
+        args += ["skipper", "-address", f"127.0.0.1:{port}", "-routes-file=/routes.eskip"]
     docker(*args)
     wait_container(name)
     return identity
