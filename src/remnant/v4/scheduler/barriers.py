@@ -6,6 +6,7 @@ checkpoint. It does not prove that an external proxy reached an internal phase.
 from __future__ import annotations
 
 import asyncio
+import re
 from dataclasses import dataclass
 
 
@@ -37,8 +38,8 @@ class AsyncBarrier:
     """A reusable-waiter, one-shot gate controlled by the experiment runner."""
 
     def __init__(self, name: str) -> None:
-        if not isinstance(name, str) or not name.strip():
-            raise ValueError("barrier name must be a non-empty string")
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", name):
+            raise ValueError("barrier name must be a safe 1-128 character label")
         self.name = name
         self._reached = asyncio.Event()
         self._released = asyncio.Event()
