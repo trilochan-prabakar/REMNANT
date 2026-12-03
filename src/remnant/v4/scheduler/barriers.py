@@ -21,6 +21,10 @@ class BarrierAlreadyReleased(BarrierError):
     """Raised when a one-shot barrier is released more than once."""
 
 
+class BarrierNotReached(BarrierError):
+    """Raised when a controller attempts to release before participant arrival."""
+
+
 @dataclass(frozen=True, slots=True)
 class BarrierSnapshot:
     name: str
@@ -68,6 +72,8 @@ class AsyncBarrier:
             raise BarrierAborted(self._reason or f"barrier {self.name!r} was aborted")
         if self._released.is_set():
             raise BarrierAlreadyReleased(f"barrier {self.name!r} has already been released")
+        if not self._reached.is_set():
+            raise BarrierNotReached(f"barrier {self.name!r} has not been reached")
         self._released.set()
 
     def abort(self, reason: str) -> None:
