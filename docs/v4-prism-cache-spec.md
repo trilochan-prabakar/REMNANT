@@ -51,22 +51,24 @@ The methodology must distinguish safe sharing, independent upstream execution, f
 
 Prior art already includes HTTP request coalescing, authenticated request deduplication, cross-user leakage, cache-key discovery, cache-poisoning tests, deterministic concurrency tests, cache response eligibility rules, and stale authorization replay.
 
-REMNANT V3 itself already implements cache diagnostics and a cross-identity cached-disclosure oracle. The Skipper GHSA-9hwf-c47m-j4pg advisory already provides a deterministic cross-user cold-miss coalescing reproduction. Related regression work also exists for cache-key collisions and Set-Cookie leakage.
+The Skipper GHSA-9hwf-c47m-j4pg advisory is especially close prior art: it documents a deterministic two-user cold-miss singleflight race, a barrier that holds the leader until the waiter joins, differing Authorization credentials, and disclosure of a private/no-store response. Therefore none of the following is novel by itself: a leader/follower model, deterministic barriers, cross-user cold-miss disclosure, or bypass of private/no-store at the coalesced serve path.
 
-PRISM-Cache must not claim any of these individual mechanisms as new.
+REMNANT V3 already implements cache diagnostics and a cross-identity cached-disclosure oracle. Other advisories document shared-cache Set-Cookie leakage and Vary/identity handling failures. Squid documents collapsed forwarding and authentication-result caching; Trickster documents basic and progressive collapsed forwarding plus explicit refusal conditions.
+
+PRISM-Cache must not claim any of these individual mechanisms as new. The proposed contribution is only a candidate: a reproducible, phase- and authentication-state-aware evaluation methodology that compares per-recipient security outcomes across distinct coalescing architectures, including buffered and progressive streaming behavior. Whether this combined methodology is sufficiently distinct remains subject to further prior-art verification and experimental evidence.
 
 ### 4.2 Proposed contribution
 
-The proposed contribution is an integrated, architecture-aware testing methodology that combines:
+The candidate contribution is an integrated, architecture-aware evaluation methodology that combines:
 
-- Automated differential discovery of response-affecting identity dimensions.
-- Deterministic scheduling of multiple principals around observable coalescing events.
-- Authentication-state transitions positioned at defined lifecycle points.
-- Per-request authorization and response-sharing eligibility oracles for leaders and followers.
-- Cross-architecture evaluation under comparable experimental conditions.
-- Reproducible evidence linking schedules, authentication decisions, origin observations, proxy observations, and individual client outcomes.
+- Differential discovery of response-affecting identity dimensions.
+- Controlled placement of authentication-state changes around supported request-coalescing lifecycle events.
+- Per-recipient authorization and response-sharing eligibility oracles for leaders and followers.
+- Comparison of buffered waitlist fan-out and progressive/streaming fan-out where supported.
+- Cross-architecture evaluation under equivalent policy, principal, and response conditions.
+- Reproducible evidence linking schedules, authentication decisions, origin observations, proxy observations, and each recipient's outcome.
 
-This is a defensible research candidate, not a claim of absolute worldwide uniqueness. The reviewed prior art has not established an exact equivalent of the complete methodology. The implementation and evaluation must demonstrate the contribution rather than assume it.
+Deterministic barriers and the basic cold-miss disclosure scenario are established prior art, not contributions. The research candidate is the systematic interaction matrix and comparative evaluation, particularly whether state transitions at distinct observable lifecycle points expose additional classes of isolation failures beyond static-authentication tests. This candidate is not yet established as novel; implementation and targeted prior-art verification must test it.
 
 ### 4.3 Research questions
 
@@ -290,7 +292,7 @@ Build a controlled target with safe and deliberately faulty modes. Validate SAFE
 Start with Squid 7.x. Determine supported observable phases, execute black-box experiments, and document adapter limitations.
 
 ### Phase 6 — Skipper regression
-Verify affected and patched release identities from the advisory and release artifacts before execution. Reproduce the known issue in an isolated lab and verify the patched behavior. Do not infer versions from inconsistent advisory metadata.
+The advisory page currently contains inconsistent affected-version statements: its summary lists affected versions through v0.28.36 and fixed v0.28.37, while its detailed description also refers to a vulnerable range through v0.27.33. Verify the actual fix commit, tags, release notes, and source diff before selecting affected/patched images. Reproduce the known issue in an isolated lab and verify the patched behavior. Do not infer versions from the summary alone.
 
 ### Phase 7 — Trickster adapter
 Test applicable collapsed and progressive forwarding phases; document where its semantics differ.
