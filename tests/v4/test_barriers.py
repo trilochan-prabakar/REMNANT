@@ -58,3 +58,15 @@ def test_barrier_cannot_be_released_before_participant_arrives():
     barrier = AsyncBarrier("arrival-required")
     with pytest.raises(BarrierNotReached):
         barrier.release()
+
+
+
+def test_abort_unblocks_controller_waiting_for_arrival():
+    async def scenario():
+        barrier = AsyncBarrier("abort-before-arrival")
+        waiter = asyncio.create_task(barrier.wait_until_reached(timeout=1))
+        barrier.abort("experiment cancelled")
+        with pytest.raises(BarrierAborted, match="experiment cancelled"):
+            await waiter
+
+    asyncio.run(scenario())
