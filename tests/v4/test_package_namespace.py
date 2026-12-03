@@ -38,6 +38,8 @@ def test_v4_namespace_exports_phase_one_primitives():
         "PrincipalConfig",
         "V4ConfigLoader",
         "V4ExperimentConfig",
+        "SyntheticExperimentResult",
+        "SyntheticExperimentRunner",
         "EventJournal",
         "V4EvidenceStore",
         "EventType",
