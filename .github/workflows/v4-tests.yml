@@ -1,0 +1,33 @@
+name: REMNANT V4 Tests
+
+on:
+  push:
+    branches: [remnant-v4-development]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  v4-regression:
+    name: Python 3.12 — V1/V2/V3/V4 regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run complete regression suite
+        run: python -m pytest -q
+
+      - name: Compile V4 package
+        run: python -m compileall -q src/remnant/v4
