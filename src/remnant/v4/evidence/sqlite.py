@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,6 +16,7 @@ from remnant.v4.oracle.recipient import RecipientDecision
 
 _ZERO_HASH = "0" * 64
 _SCHEMA_VERSION = 1
+_SAFE_RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 
 
 def _canonical_json(value: object) -> str:
@@ -139,8 +141,8 @@ class V4EvidenceStore:
         started_at: str | None = None,
         completed_at: str | None = None,
     ) -> dict[str, object]:
-        if not isinstance(run_id, str) or not run_id.strip() or len(run_id) > 128:
-            raise ValueError("run_id must be 1-128 non-whitespace characters")
+        if not isinstance(run_id, str) or not _SAFE_RUN_ID.fullmatch(run_id):
+            raise ValueError("run_id must be a safe 1-128 character label")
         if not isinstance(journal, EventJournal):
             raise TypeError("journal must be an EventJournal")
         if not isinstance(status, str) or status not in {
