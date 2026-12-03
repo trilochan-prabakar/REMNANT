@@ -105,6 +105,16 @@ def stop_container(name: str) -> None:
     docker("rm", "-f", name, check=False)
 
 
+def persist_results(results: dict[str, Any]) -> Path:
+    output = ROOT / "artifacts" / "v4-proxy-matrix.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(
+        json.dumps(results, indent=2, sort_keys=True) + "\\n",
+        encoding="utf-8",
+    )
+    return output
+
+
 async def wait_http(url: str, *, timeout: float = 20.0) -> None:
     deadline = time.monotonic() + timeout
     async with httpx.AsyncClient(timeout=1.0, trust_env=False) as client:
@@ -455,7 +465,9 @@ async def main() -> int:
         "overlap_window_seconds": OVERLAP_WINDOW_SECONDS,
         "targets": {},
         "image_identities": {},
+        "target_errors": {},
     }
+    output = persist_results(results)
 
     with tempfile.TemporaryDirectory(prefix="prism-proxy-matrix-") as temp:
         directory = Path(temp)
@@ -476,6 +488,7 @@ async def main() -> int:
                             port=port,
                             route_path=configs["routes"],
                         )
+                        persist_results(results)
                         await wait_proxy_http(
                             container_name, f"http://127.0.0.1:{port}/health"
                         )
@@ -485,20 +498,39 @@ async def main() -> int:
                             authorization=True,
                             control=control,
                         )
+                        persist_results(results)
+                    except Exception as exc:
+                        results["target_errors"][name] = {
+                            "type": type(exc).__name__,
+                            "message": str(exc),
+                        }
+                        persist_results(results)
+                        raise
                     finally:
                         stop_container(container_name)
 
                 # Squid is built locally from the verified upstream 7.8 source archive.
                 squid_image = "remnant-squid:7.8"
-                build = docker(
-                    "build",
-                    "--file",
-                    str(INTEGRATION / "Dockerfile.squid"),
-                    "--tag",
-                    squid_image,
-                    str(INTEGRATION),
+                build = subprocess.run(
+                    [
+                        "docker",
+                        "build",
+                        "--progress=plain",
+                        "--file",
+                        str(INTEGRATION / "Dockerfile.squid"),
+                        "--tag",
+                        squid_image,
+                        str(INTEGRATION),
+                    ],
+                    cwd=ROOT,
+                    text=True,
+                    check=True,
                 )
-                results["squid_build_log_tail"] = build.stdout.splitlines()[-20:]
+                results["squid_build"] = {
+                    "returncode": build.returncode,
+                    "source": "checksum-verified Squid 7.8 source archive",
+                }
+                persist_results(results)
                 squid_identity = image_identity(squid_image)
                 results["image_identities"]["squid-7.8"] = squid_identity
                 squid_name = "prism-squid-7-8"
@@ -514,6 +546,14 @@ async def main() -> int:
                         authorization=False,
                         control=control,
                     )
+                    persist_results(results)
+                except Exception as exc:
+                    results["target_errors"]["squid-7.8"] = {
+                        "type": type(exc).__name__,
+                        "message": str(exc),
+                    }
+                    persist_results(results)
+                    raise
                 finally:
                     stop_container(squid_name)
 
@@ -534,6 +574,14 @@ async def main() -> int:
                         authorization=True,
                         control=control,
                     )
+                    persist_results(results)
+                except Exception as exc:
+                    results["target_errors"]["trickster-2.2.0"] = {
+                        "type": type(exc).__name__,
+                        "message": str(exc),
+                    }
+                    persist_results(results)
+                    raise
                 finally:
                     stop_container(trickster_name)
         finally:
