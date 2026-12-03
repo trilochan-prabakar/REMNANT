@@ -20,6 +20,9 @@ def test_v4_namespace_exports_phase_one_primitives():
         "EventJournal",
         "EventType",
         "ExperimentEvent",
+        "OracleClassification",
+        "RecipientDecision",
+        "evaluate_recipient",
         "OriginLab",
         "OriginObservation",
     }
