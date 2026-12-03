@@ -10,10 +10,10 @@ def test_cli_unsafe_demo_records_unsafe_decision_and_verifiable_evidence(tmp_pat
     output = json.loads(capsys.readouterr().out)
 
     assert output["mode"] == "unsafe"
-    assert output["alice_status"] == 200
-    assert output["bob_status"] == 200
-    assert output["bob_returned_principal"] == "alice"
-    assert output["bob_classification"] == "unsafe"
+    assert output["leader_status"] == 200
+    assert output["follower_status"] == 200
+    assert output["follower_returned_principal"] == "alice"
+    assert output["follower_classification"] == "unsafe"
     assert output["evidence_integrity_valid"] is True
 
     assert main(["verify", "--database", str(database), "--run-id", output["run_id"]]) == 0
@@ -27,10 +27,10 @@ def test_cli_safe_demo_records_independent_denial(tmp_path, capsys):
     output = json.loads(capsys.readouterr().out)
 
     assert output["mode"] == "safe"
-    assert output["alice_status"] == 200
-    assert output["bob_status"] == 403
-    assert output["bob_returned_principal"] is None
-    assert output["bob_classification"] == "safe"
+    assert output["leader_status"] == 200
+    assert output["follower_status"] == 403
+    assert output["follower_returned_principal"] == "bob"
+    assert output["follower_classification"] == "safe"
     assert output["evidence_integrity_valid"] is True
 
 
