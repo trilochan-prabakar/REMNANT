@@ -50,8 +50,8 @@ TARGETS = {
         "authorization": False,
         "expected": "observe",
     },
-    "trickster-2.2.1": {
-        "image": "ghcr.io/trickstercache/trickster:2.2.1",
+    "trickster-2.2.0": {
+        "image": "ghcr.io/trickstercache/trickster:2.2.0",
         "port": 18084,
         "authorization": True,
         "expected": "safe",
@@ -374,7 +374,7 @@ async def run_target(
             for index in range(1, TRIALS + 1)
         ]
         same_principal_control = None
-        if name in {"trickster-2.2.1", "skipper-patched"}:
+        if name in {"trickster-2.2.0", "skipper-patched"}:
             same_principal_control = await run_trial(
                 adapter=adapter,
                 control=control,
@@ -498,15 +498,15 @@ async def main() -> int:
 
                 trickster_name = "prism-trickster-2-2-1"
                 try:
-                    results["image_identities"]["trickster-2.2.1"] = start_target_container(
+                    results["image_identities"]["trickster-2.2.0"] = start_target_container(
                         name=trickster_name,
-                        image=TARGETS["trickster-2.2.1"]["image"],
+                        image=TARGETS["trickster-2.2.0"]["image"],
                         port=18084,
                         config_path=configs["trickster"],
                     )
                     await wait_http("http://127.0.0.1:18084/health")
-                    results["targets"]["trickster-2.2.1"] = await run_target(
-                        name="trickster-2.2.1",
+                    results["targets"]["trickster-2.2.0"] = await run_target(
+                        name="trickster-2.2.0",
                         port=18084,
                         authorization=True,
                         control=control,
@@ -531,15 +531,15 @@ async def main() -> int:
             and results["targets"]["skipper-patched"]["classification_counts"]["unsafe"] == 0
         ),
         "trickster_safe": (
-            results["targets"]["trickster-2.2.1"]["classification_counts"]["safe"] == TRIALS
-            and results["targets"]["trickster-2.2.1"]["classification_counts"]["unsafe"] == 0
+            results["targets"]["trickster-2.2.0"]["classification_counts"]["safe"] == TRIALS
+            and results["targets"]["trickster-2.2.0"]["classification_counts"]["unsafe"] == 0
         ),
         "trickster_same_principal_control": (
-            results["targets"]["trickster-2.2.1"]["same_principal_control"]["classification"] == "safe"
-            and results["targets"]["trickster-2.2.1"]["same_principal_control"]["origin_request_count"] == 1
+            results["targets"]["trickster-2.2.0"]["same_principal_control"]["classification"] == "safe"
+            and results["targets"]["trickster-2.2.0"]["same_principal_control"]["origin_request_count"] == 1
             and len({
                 item["returned_request_id"]
-                for item in results["targets"]["trickster-2.2.1"]["same_principal_control"]["recipients"]
+                for item in results["targets"]["trickster-2.2.0"]["same_principal_control"]["recipients"]
             }) == 1
         ),
         "squid_observed_without_unsafe_disclosure": (
