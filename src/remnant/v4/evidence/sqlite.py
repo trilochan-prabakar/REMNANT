@@ -39,6 +39,11 @@ def _hash_event(previous_hash: str, payload: dict[str, object]) -> str:
     return hashlib.sha256(previous_hash.encode("ascii") + b"\n" + encoded).hexdigest()
 
 
+def _hash_decision(previous_hash: str, payload: dict[str, object]) -> str:
+    encoded = _canonical_json(payload).encode("utf-8")
+    return hashlib.sha256(previous_hash.encode("ascii") + b"\n" + encoded).hexdigest()
+
+
 class V4EvidenceStore:
     """V4-only evidence database; does not migrate or modify V1/V2/V3 schemas."""
 
@@ -80,7 +85,8 @@ class V4EvidenceStore:
                     configuration_sha256 TEXT,
                     event_count INTEGER NOT NULL DEFAULT 0,
                     decision_count INTEGER NOT NULL DEFAULT 0,
-                    chain_head TEXT NOT NULL
+                    chain_head TEXT NOT NULL,
+                    decision_chain_head TEXT NOT NULL
                 );
 
                 CREATE TABLE IF NOT EXISTS v4_events (
@@ -109,7 +115,9 @@ class V4EvidenceStore:
                     foreign_canary_match INTEGER NOT NULL,
                     foreign_header_match INTEGER NOT NULL,
                     body_sha256 TEXT,
-                    reason TEXT NOT NULL
+                    reason TEXT NOT NULL,
+                    previous_hash TEXT NOT NULL,
+                    decision_hash TEXT NOT NULL
                 );
 
                 CREATE INDEX IF NOT EXISTS idx_v4_events_run_sequence
@@ -185,23 +193,42 @@ class V4EvidenceStore:
             )
             previous_hash = event_hash
 
-        decision_rows = [
-            (
-                item.decision_id,
-                run_id,
-                item.principal_label,
-                item.classification.value,
-                None if item.expected_authorized is None else int(item.expected_authorized),
-                item.response_status,
-                item.returned_principal,
-                int(item.own_canary_match),
-                int(item.foreign_canary_match),
-                int(item.foreign_header_match),
-                item.body_sha256,
-                item.reason,
+        previous_decision_hash = _ZERO_HASH
+        decision_rows: list[tuple[object, ...]] = []
+        for item in decisions:
+            decision_payload = {
+                "decision_id": item.decision_id,
+                "principal_label": item.principal_label,
+                "classification": item.classification.value,
+                "expected_authorized": item.expected_authorized,
+                "response_status": item.response_status,
+                "returned_principal": item.returned_principal,
+                "own_canary_match": item.own_canary_match,
+                "foreign_canary_match": item.foreign_canary_match,
+                "foreign_header_match": item.foreign_header_match,
+                "body_sha256": item.body_sha256,
+                "reason": item.reason,
+            }
+            decision_hash = _hash_decision(previous_decision_hash, decision_payload)
+            decision_rows.append(
+                (
+                    item.decision_id,
+                    run_id,
+                    item.principal_label,
+                    item.classification.value,
+                    None if item.expected_authorized is None else int(item.expected_authorized),
+                    item.response_status,
+                    item.returned_principal,
+                    int(item.own_canary_match),
+                    int(item.foreign_canary_match),
+                    int(item.foreign_header_match),
+                    item.body_sha256,
+                    item.reason,
+                    previous_decision_hash,
+                    decision_hash,
+                )
             )
-            for item in decisions
-        ]
+            previous_decision_hash = decision_hash
 
         with self._lock:
             cursor = self._connection.cursor()
@@ -211,8 +238,8 @@ class V4EvidenceStore:
                     """
                     INSERT INTO v4_runs (
                         run_id, experiment_id, status, started_at, completed_at,
-                        configuration_sha256, event_count, decision_count, chain_head
-                    ) VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?)
+                        configuration_sha256, event_count, decision_count, chain_head, decision_chain_head
+                    ) VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
                     """,
                     (
                         run_id,
@@ -221,6 +248,7 @@ class V4EvidenceStore:
                         started_at,
                         completed_at,
                         configuration_sha256,
+                        _ZERO_HASH,
                         _ZERO_HASH,
                     ),
                 )
@@ -239,22 +267,23 @@ class V4EvidenceStore:
                         decision_id, run_id, principal_label, classification,
                         expected_authorized, response_status, returned_principal,
                         own_canary_match, foreign_canary_match, foreign_header_match,
-                        body_sha256, reason
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        body_sha256, reason, previous_hash, decision_hash
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     decision_rows,
                 )
                 cursor.execute(
                     """
                     UPDATE v4_runs
-                    SET event_count = ?, decision_count = ?, chain_head = ?
+                    SET event_count = ?, decision_count = ?, chain_head = ?, decision_chain_head = ?
                     WHERE run_id = ?
                     """,
-                    (len(event_rows), len(decision_rows), previous_hash, run_id),
+                    (len(event_rows), len(decision_rows), previous_hash, previous_decision_hash, run_id),
                 )
                 cursor.execute("COMMIT")
             except Exception:
-                cursor.execute("ROLLBACK")
+                if self._connection.in_transaction:
+                    cursor.execute("ROLLBACK")
                 raise
             finally:
                 cursor.close()
@@ -324,7 +353,37 @@ class V4EvidenceStore:
             if calculated != event["event_hash"]:
                 return False
             previous_hash = calculated
-        return previous_hash == run["chain_head"]
+        if previous_hash != run["chain_head"]:
+            return False
+
+        decisions = self.get_decisions(run_id)
+        if len(decisions) != run["decision_count"]:
+            return False
+        previous_decision_hash = _ZERO_HASH
+        for item in decisions:
+            if item["previous_hash"] != previous_decision_hash:
+                return False
+            payload = {
+                "decision_id": item["decision_id"],
+                "principal_label": item["principal_label"],
+                "classification": item["classification"],
+                "expected_authorized": (
+                    None if item["expected_authorized"] is None
+                    else bool(item["expected_authorized"])
+                ),
+                "response_status": item["response_status"],
+                "returned_principal": item["returned_principal"],
+                "own_canary_match": bool(item["own_canary_match"]),
+                "foreign_canary_match": bool(item["foreign_canary_match"]),
+                "foreign_header_match": bool(item["foreign_header_match"]),
+                "body_sha256": item["body_sha256"],
+                "reason": item["reason"],
+            }
+            calculated = _hash_decision(previous_decision_hash, payload)
+            if calculated != item["decision_hash"]:
+                return False
+            previous_decision_hash = calculated
+        return previous_decision_hash == run["decision_chain_head"]
 
     def export_run(self, run_id: str) -> dict[str, object]:
         """Return a body-free JSON-compatible export for review or reporting."""
