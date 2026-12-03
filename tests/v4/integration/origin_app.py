@@ -85,6 +85,7 @@ async def resource(
     resource_id: str,
     x_remnant_principal: str | None = Header(default=None, alias="X-REMNANT-PRINCIPAL"),
     x_remnant_request_id: str | None = Header(default=None, alias="X-REMNANT-REQUEST-ID"),
+    x_remnant_cacheable: str | None = Header(default=None, alias="X-REMNANT-CACHEABLE"),
     authorization: str | None = Header(default=None),
 ):
     if not resource_id or len(resource_id) > 128 or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-" for c in resource_id):
@@ -100,12 +101,16 @@ async def resource(
     if not x_remnant_request_id or len(x_remnant_request_id) > 128:
         raise HTTPException(status_code=400, detail="request correlation id required")
 
+    if x_remnant_cacheable not in {None, "true"}:
+        raise HTTPException(status_code=400, detail="invalid synthetic cacheability flag")
+
     await state.record(
         {
             "resource_id": resource_id,
             "principal": principal,
             "request_id": x_remnant_request_id,
             "authorization_present": bool(authorization),
+            "cacheable": x_remnant_cacheable == "true",
             "arrival_monotonic_ns": time.monotonic_ns(),
         }
     )
@@ -120,7 +125,11 @@ async def resource(
         status_code=200,
         content=payload,
         headers={
-            "Cache-Control": "private, no-store",
+            "Cache-Control": (
+                "public, max-age=60"
+                if x_remnant_cacheable == "true"
+                else "private, no-store"
+            ),
             "Content-Type": "application/json",
         },
     )
