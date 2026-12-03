@@ -29,7 +29,7 @@ def test_cli_safe_demo_records_independent_denial(tmp_path, capsys):
     assert output["mode"] == "safe"
     assert output["leader_status"] == 200
     assert output["follower_status"] == 403
-    assert output["follower_returned_principal"] == "bob"
+    assert output["follower_returned_principal"] is None  # denial response carries no principal representation
     assert output["follower_classification"] == "safe"
     assert output["evidence_integrity_valid"] is True
 
