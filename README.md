@@ -36,6 +36,7 @@ REMNANT V4 is being developed on the separate `remnant-v4-development` branch un
 - [Phase 3 — deterministic cohort scheduling](docs/v4-phase-3.md)
 - [Phase 4 — synthetic coalescer and recipient oracle](docs/v4-phase-4.md)
 - [Phase 5 — durable evidence and integrity](docs/v4-phase-5.md)
+- [V4 usage and CLI](docs/v4-usage.md)
 
 The current V4 implementation is experimental and should not be treated as a production scanner or proxy.
 
