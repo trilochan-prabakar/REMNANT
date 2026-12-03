@@ -37,6 +37,7 @@ class OriginLab:
     auth_controller: AuthStateController | None = None
     _grants: dict[str, set[str]] = field(default_factory=dict, repr=False)
     _resources: dict[str, str] = field(default_factory=dict, repr=False)
+    _principal_headers: dict[tuple[str, str], dict[str, str]] = field(default_factory=dict, repr=False)
     _observations: list[OriginObservation] = field(default_factory=list, repr=False)
     _barriers: dict[str, AsyncBarrier | CohortBarrier] = field(default_factory=dict, repr=False)
     _streaming: dict[str, tuple[int, float]] = field(default_factory=dict, repr=False)
@@ -78,6 +79,23 @@ class OriginLab:
         if not isinstance(content, str) or not content.strip() or len(content) > 4096:
             raise ValueError("content must contain 1-4096 characters")
         self._resources[resource_id] = content
+
+    def set_principal_response_header(
+        self, principal: str, resource_id: str, name: str, value: str
+    ) -> None:
+        """Configure a synthetic principal-specific response header for leakage tests."""
+        principal = self._validate_label(principal, "principal")
+        resource_id = self._validate_label(resource_id, "resource_id")
+        if not isinstance(name, str) or name.lower() not in {"set-cookie", "x-remnant-identity"}:
+            raise ValueError("only Set-Cookie and X-REMNANT-IDENTITY are supported")
+        if (
+            not isinstance(value, str)
+            or not value
+            or len(value) > 512
+            or any(ord(char) < 32 or ord(char) == 127 for char in value)
+        ):
+            raise ValueError("header value must be 1-512 characters without control characters")
+        self._principal_headers.setdefault((principal, resource_id), {})[name.lower()] = value
 
     def set_response_delay(self, seconds: float) -> None:
         self._validate_delay(seconds)
@@ -206,6 +224,7 @@ class OriginLab:
                 "request_id": request_id,
             }
             encoded = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+            response_headers = self._principal_headers.get((principal, resource_id), {})
             self.journal.record(
                 EventType.ORIGIN_RESPONSE_READY,
                 request_id=request_id,
@@ -215,7 +234,7 @@ class OriginLab:
 
             stream_config = self._streaming.get(resource_id)
             if stream_config is None:
-                return JSONResponse(status_code=200, content=payload)
+                return JSONResponse(status_code=200, content=payload, headers=response_headers)
 
             chunk_size, delay = stream_config
 
@@ -236,6 +255,8 @@ class OriginLab:
                     if delay:
                         await asyncio.sleep(delay)
 
-            return StreamingResponse(body_chunks(), status_code=200, media_type="application/json")
+            return StreamingResponse(
+                body_chunks(), status_code=200, media_type="application/json", headers=response_headers
+            )
 
         return app
