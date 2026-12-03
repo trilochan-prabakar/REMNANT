@@ -14,11 +14,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && useradd --system --home-dir /var/spool/squid --shell /usr/sbin/nologin proxy
 
 RUN curl --fail --location --silent --show-error \
-      "https://www.squid-cache.org/Versions/v7/squid-\${SQUID_VERSION}.tar.xz" \
+      "https://www.squid-cache.org/Versions/v7/squid-${SQUID_VERSION}.tar.xz" \
       --output /tmp/squid.tar.xz \
-    && echo "\${SQUID_SHA256}  /tmp/squid.tar.xz" | sha256sum --check - \
+    && echo "${SQUID_SHA256}  /tmp/squid.tar.xz" | sha256sum --check - \
     && tar -xJf /tmp/squid.tar.xz -C /tmp \
-    && cd "/tmp/squid-\${SQUID_VERSION}" \
+    && cd "/tmp/squid-${SQUID_VERSION}" \
     && ./configure \
       --prefix=/usr \
       --sysconfdir=/etc/squid \
@@ -30,7 +30,7 @@ RUN curl --fail --location --silent --show-error \
       --disable-arch-native \
     && make -j2 \
     && make install \
-    && rm -rf "/tmp/squid-\${SQUID_VERSION}" /tmp/squid.tar.xz
+    && rm -rf "/tmp/squid-${SQUID_VERSION}" /tmp/squid.tar.xz
 
 RUN if ! getent passwd proxy >/dev/null; then useradd --system --home-dir /var/spool/squid --shell /usr/sbin/nologin proxy; fi \
     && mkdir -p /var/spool/squid /var/log/squid /run/squid \
