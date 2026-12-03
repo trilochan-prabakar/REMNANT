@@ -9,7 +9,7 @@
 |---|---:|---|---|
 | Squid | 7.8 | Documented collapsed-forwarding control | Explicitly documents the collapsed-forwarding lifecycle and only reuses a response when it is cacheable |
 | Skipper | 0.28.36 and 0.28.37 | Known-vulnerable / patched regression pair | Upstream advisory and adjacent tagged source expose a concrete cross-user cold-miss coalescing defect and fix |
-| Trickster | 2.2.1 | Identity-aware object-cache architecture comparison | Generic reverse-proxy cache uses ObjectProxyCache and singleflight, with Authorization included in the derived key by default and Vary-aware waiter checks |
+| Trickster | 2.2.0 | Identity-aware object-cache architecture comparison | Generic reverse-proxy cache uses ObjectProxyCache and singleflight, with Authorization included in the derived key by default and Vary-aware waiter checks |
 
 Versions must remain pinned per experiment. The CI run must record the pulled image's repository digest, architecture, and image-reported version. A floating `latest` tag is not acceptable.
 
@@ -60,11 +60,11 @@ The patched tag contains the upstream regression test `TestCoalesceCrossUserConf
 - For the patched version, expect separate origin fetches for different credentials. Verify same-principal requests can still coalesce as a separate control.
 - Preserve the upstream PoC as a regression reference; do not present this known issue as a novel REMNANT discovery.
 
-## Trickster 2.2.1
+## Trickster 2.2.0
 
-Trickster 2.2.1 (released 3 November 2026) is used through its generic `reverseproxycache` provider, which uses the ObjectProxyCache path. Do not use the DeltaProxyCache engine as the generic HTTP adapter: it is a time-series-specific path.
+Trickster 2.2.0 (released 3 November 2026) is used through its generic `reverseproxycache` provider, which uses the ObjectProxyCache path. Do not use the DeltaProxyCache engine as the generic HTTP adapter: it is a time-series-specific path.
 
-Tagged source inspection of v2.2.1 establishes:
+Tagged source inspection of v2.2.0 establishes:
 - ObjectProxyCache uses `opcGroup` singleflight for cache lookup and handler work.
 - The request-derived cache key includes the effective Authorization header by default unless the configured path rewrites/replaces that header.
 - A credential-free shared key is separately derived for authorized requests, but an authenticated response is stored there only if the origin marks it shareable.
