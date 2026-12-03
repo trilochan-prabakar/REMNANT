@@ -1,0 +1,125 @@
+# REMNANT V4 — Prior-Art Register
+
+**Review date:** 2026-12-03  
+**Purpose:** Record close prior art, separate related problem classes, and prevent unsupported novelty claims.
+
+This is a living register, not a claim that the entire literature or all source repositories have been exhaustively searched. A candidate novelty claim remains provisional until targeted searches and source-level verification are complete.
+
+## 1. Directly overlapping request-coalescing disclosure
+
+### Zalando Skipper GHSA-9hwf-c47m-j4pg
+
+- Advisory: https://github.com/zalando/skipper/security/advisories/GHSA-9hwf-c47m-j4pg
+- Published: 2026-10-15
+- Describes cross-user response disclosure through cold-miss request collapsing in the `cache()` filter.
+- Different Authorization credentials can map to one route+URL singleflight key unless configured identity headers are included.
+- The coalesced serve path can return the leader's response to followers even when the response is `Cache-Control: private, no-store`.
+- The advisory includes a deterministic Go proof of concept: a miss-counting barrier holds the leader while a second principal joins; the test verifies one upstream fetch and cross-user body disclosure.
+- This is direct prior art for leader/follower coalescing, deterministic barriers, cross-user cold-miss leakage, and private/no-store bypass at the fan-out path.
+
+**Version caveat:** The advisory header lists affected versions through v0.28.36 and fixed v0.28.37, while its detailed description also states a vulnerable range through v0.27.33. Do not select test image versions until the fixing commit, tags, and release artifacts are reconciled.
+
+## 2. HTTP caching requirements
+
+### RFC 9111 — HTTP Caching
+
+- https://www.rfc-editor.org/rfc/rfc9111.html
+- Section 3.5 constrains shared-cache reuse of responses to requests carrying Authorization.
+- Section 4 describes response reuse requirements, including URI/method matching and Vary matching.
+- Section 4 explicitly recognizes request collapsing as a way to combine incoming requests on a cache miss, while requiring that a response be reusable for each request it satisfies.
+- This is the normative basis for response-sharing eligibility checks. PRISM-Cache must model policy exceptions accurately rather than treating all authenticated responses as categorically unshareable.
+
+## 3. Existing proxy coalescing architectures
+
+### Squid collapsed forwarding
+
+- https://www.squid-cache.org/Doc/config/collapsed_forwarding/
+- The directive is documented for Squid v7 through v4 and older releases; it is unavailable in v8.
+- With the feature enabled, concurrent requests for the same URI may be held behind the first request before response headers are known.
+- The documentation defines the relevant race window as after the first request headers are parsed and before the corresponding response headers are parsed.
+- Squid also documents `collapsed_forwarding_access`, an eligibility ACL evaluated before response headers arrive: https://www.squid-cache.org/Doc/config/collapsed_forwarding_access/
+
+### Trickster collapsed forwarding
+
+- https://trickstercache.org/docs/object-caching/collapsed-forwarding/
+- Documents Basic waitlist-based collapsed forwarding and Progressive Collapsed Forwarding, which streams bytes to simultaneous clients while the upstream response is still downloading.
+- Documents refusal conditions including private/no-store, Set-Cookie, Authorization without applicable shared-cache permission, Vary mismatches, event streams, and response size limits.
+- This makes Trickster a useful contrasting architecture, but it must be tested to verify current release behavior rather than assuming documentation guarantees every runtime path.
+
+## 4. Authentication-state and helper behavior
+
+### Squid proxy authentication
+
+- https://wiki.squid-cache.org/Features/Authentication
+- Documents successful Basic authentication result caching (one hour by default) and the configurable `credentialsttl`.
+- Describes NTLM and Negotiate results as connection-state-associated, with different caching semantics.
+- This is prior art for credential/result caching and expiry windows. It does not by itself establish the interaction with a coalesced response's per-recipient authorization.
+
+### Squid helper queues
+
+- https://wiki.squid-cache.org/KnowledgeBase/TooManyQueued
+- Documents concurrency and queue limits for authentication helpers, including stateful NTLM/Negotiate behavior.
+- Relevant to helper delay and queueing, but not evidence of a coalescing disclosure.
+
+## 5. Related cache-isolation vulnerabilities (not identical mechanisms)
+
+### Undici shared-cache Set-Cookie disclosure
+
+- https://github.com/nodejs/undici/security/advisories/GHSA-2jfj-6hjv-fm6j
+- Describes a shared-cache interceptor storing and re-serving Set-Cookie across callers.
+- This is shared-cache response leakage, not necessarily an in-flight request-coalescing defect.
+
+### Hono Cache Middleware Vary leakage
+
+- https://github.com/honojs/hono/security/advisories/GHSA-P77W-8QQV-26RM
+- Describes cross-user cache leakage when Vary: Authorization or Vary: Cookie is not handled as an exclusion/partitioning signal.
+- Related identity-dimension prior art; not the same as a cold-miss singleflight fan-out race.
+
+### OWASP Web Security Testing Guide
+
+- https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/14-Web_Cache_Poisoning/
+- Provides established procedures for authenticated/personalized content, two-user cache tests, and tenant-isolation checks.
+- Differential identity probing and cache-key discovery are not novel by themselves.
+
+### OWASP Web Cache Security Cheat Sheet
+
+- https://cheatsheetseries.owasp.org/cheatsheets/Web_Cache_Security_Cheat_Sheet.html
+- Covers cross-tenant leakage, cache-key completeness, response classification, and authorization checks before serving cached application data.
+
+## 6. Adjacent but distinct coalescing problem
+
+### HTTP/3 connection coalescing / connection contamination
+
+- https://datatracker.ietf.org/doc/draft-rajappa-httpbis-connection-contamination/
+- Discusses reuse of a QUIC connection across origins and possible cross-tenant routing contamination.
+- This is connection coalescing, not HTTP request collapsing/singleflight. It is outside the current V4 implementation scope but should be considered as adjacent future work, not conflated with request coalescing.
+
+## 7. Current novelty assessment
+
+### Not novel on its own
+- Concurrent leader/follower request coordination.
+- A deterministic barrier that guarantees a follower joins an in-flight leader.
+- Cross-user disclosure on a cold cache miss.
+- Serving a private/no-store leader response to a follower.
+- Basic cache-key/identity-dimension discovery.
+- General cross-user and cross-tenant cache testing.
+- Basic versus progressive collapsed forwarding.
+
+### Candidate contribution requiring further verification
+A systematic evaluation methodology that combines:
+1. A structured matrix of supported coalescing lifecycle points (including response-header and streaming/body phases where observable).
+2. Independent credential-validity and authentication-result state transitions placed at those points.
+3. Per-recipient authorization and response-sharing oracles.
+4. Cross-architecture comparison of buffered and progressive fan-out behavior.
+5. Correlated evidence from each client, the authentication helper, origin, and proxy adapter.
+6. Ablation against a single cold-miss race test and static-authentication baselines.
+
+This candidate is not declared novel yet. Further searches must include academic databases, proxy source histories, regression suites, and prior security advisories for each target adapter. If an equivalent framework or methodology is found, the research claim must be narrowed or replaced.
+
+## 8. Next targeted prior-art tasks
+
+- Resolve the Skipper advisory's affected/fixed version discrepancy from the fix commit and tagged source.
+- Search academic work for stateful authentication, revocation, and concurrent request coalescing interactions.
+- Inspect Squid, Trickster, Varnish, Apache Traffic Server, and Skipper source paths for per-recipient authorization and response fan-out behavior.
+- Search test suites for follower-specific checks, response eligibility re-evaluation, and progressive-stream cancellation/revocation.
+- Identify whether any published framework already automates a cross-proxy phase/state matrix. Record negative searches as search logs, not proof of absence.
