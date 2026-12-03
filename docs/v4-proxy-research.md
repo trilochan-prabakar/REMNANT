@@ -1,0 +1,100 @@
+# PRISM-Cache V4 — Real Proxy Research and Versioned Test Matrix
+
+**Research snapshot:** 3 December 2026  
+**Scope:** official upstream documentation, release metadata, tagged source, and the upstream Skipper regression test. This is a reproducibility record, not a claim that all integrations have already executed.
+
+## Selected targets
+
+| Target | Pinned test version | Role | Why it belongs |
+|---|---:|---|---|
+| Squid | 7.8 | Documented collapsed-forwarding control | Explicitly documents the collapsed-forwarding lifecycle and only reuses a response when it is cacheable |
+| Skipper | 0.28.36 and 0.28.37 | Known-vulnerable / patched regression pair | Upstream advisory and adjacent tagged source expose a concrete cross-user cold-miss coalescing defect and fix |
+| Trickster | 2.2.1 | Identity-aware object-cache architecture comparison | Generic reverse-proxy cache uses ObjectProxyCache and singleflight, with Authorization included in the derived key by default and Vary-aware waiter checks |
+
+Versions must remain pinned per experiment. The CI run must record the pulled image's repository digest, architecture, and image-reported version. A floating `latest` tag is not acceptable.
+
+## Squid 7.8
+
+Squid 7.8 is the current Squid 7 release in the research snapshot. The official `collapsed_forwarding` directive is available in Squid v7; the documentation explicitly says it is not available in Squid v8.
+
+The documented merge window is bounded by two observable proxy events:
+- the first request's headers have been parsed;
+- the corresponding response headers have not yet been parsed.
+
+The documentation describes a collapsed request as waiting for the first request and reusing the response if that response is cacheable. Therefore, a response marked `private, no-store` is an important negative control: the experiment must not assume that Squid shares it merely because a request was delayed or only one upstream request was observed.
+
+The separate `collapsed_forwarding_access` directive can restrict eligible requests but cannot force collapsing; all other collapse preconditions still apply. The test configuration must keep the directive on and record the exact ACL and cache configuration.
+
+**Build provenance:** the Squid 7.8 upstream source tarball SHA-256 recorded by Debian's source-package metadata is `52cd716f568faccbd3e237d77fd3518cbfe1548dfa2ebd8871b5a112e8ab0063`. The integration image should build from that exact source archive, verify the digest before extraction, report `squid -v`, and validate configuration with `squid -k parse`.
+
+**Observation boundary:** the controlled origin can prove which requests reached it and what each returned. Squid access logs can add client-visible cache result information. Neither an origin barrier nor a single origin request, by itself, proves that a particular request was internally admitted as a collapsed follower. That internal phase remains unsupported unless the exact Squid build exposes a reliable, correlated observation.
+
+## Skipper 0.28.36 / 0.28.37
+
+The upstream advisory GHSA-9hwf-c47m-j4pg identifies:
+- affected versions: `<= v0.28.36`;
+- patched version: `v0.28.37`;
+- impact: a cross-user response disclosure during cold-miss request collapsing when the `cache()` filter is applied to per-user routes and the identity header is not in `keyHeaders`.
+
+The advisory's detailed description contains a conflicting historical range ending at `v0.27.33`. The advisory metadata at the top, release tags, and the tagged source comparison are the version authority for this project: test `v0.28.36` against `v0.28.37`, and record the conflicting prose as an upstream advisory inconsistency rather than silently repeating it.
+
+### Tagged source comparison
+
+The GitHub comparison of `v0.28.36...v0.28.37` contains one commit and changes:
+- `filters/cache/filter.go`;
+- `filters/cache/filter_test.go`;
+- adds `filters/cache/poc_ghsa-9hwf-c47m-j4pg_test.go`.
+
+In `v0.28.36`, the cold-miss singleflight result is served to every waiter even when the response is non-storeable. In `v0.28.37`, the result records storeability, the leader request and Vary dimensions. A waiter may reuse an unstoreable response only when identity is established by configured `keyHeaders` or matching `Vary`; otherwise it performs an independent fetch.
+
+The patched tag contains the upstream regression test `TestCoalesceCrossUserConfusion`. It uses two different Authorization credentials, a `private, no-store` response, a deterministic storage-miss barrier, and requires two independent upstream fetches and each caller's own response.
+
+### PRISM-Cache integration requirements
+
+- Run the exact same controlled scenario against both tags.
+- Use unique cold-miss paths per trial and separate processes/cache state between versions.
+- Keep Authorization out of `keyHeaders` for the published vulnerable/patched regression.
+- Confirm the origin's response is explicitly `private, no-store`.
+- Correlate each caller's request ID, origin request ID, response canary, and recipient decision.
+- For the vulnerable version, only report UNSAFE when a recipient receives another principal's canary. One origin fetch alone is not a security finding.
+- For the patched version, expect separate origin fetches for different credentials. Verify same-principal requests can still coalesce as a separate control.
+- Preserve the upstream PoC as a regression reference; do not present this known issue as a novel REMNANT discovery.
+
+## Trickster 2.2.1
+
+Trickster 2.2.1 (released 3 November 2026) is used through its generic `reverseproxycache` provider, which uses the ObjectProxyCache path. Do not use the DeltaProxyCache engine as the generic HTTP adapter: it is a time-series-specific path.
+
+Tagged source inspection of v2.2.1 establishes:
+- ObjectProxyCache uses `opcGroup` singleflight for cache lookup and handler work.
+- The request-derived cache key includes the effective Authorization header by default unless the configured path rewrites/replaces that header.
+- A credential-free shared key is separately derived for authorized requests, but an authenticated response is stored there only if the origin marks it shareable.
+- Vary-selected response variants are checked for waiters; a waiter selecting a different Vary variant re-runs under a variant-specific key.
+- `private` / `no-store` responses are not made shareable merely because the cache engine uses singleflight.
+
+The integration scenario should use distinct synthetic Authorization credentials and an origin response marked `private, no-store`. The expected architecture control is independent per-credential work and no cross-principal canary transfer. A same-credential concurrent case may verify same-identity coalescing separately.
+
+Trickster's internal singleflight admission is not exposed as a stable public phase by the black-box adapter. Do not report an internal follower phase unless a reliable upstream trace or instrumentation is added and separately validated.
+
+## Cross-target test design
+
+For each proxy/version:
+1. Start an isolated proxy process/container and an isolated controlled origin.
+2. Reset proxy and origin state; use a fresh path/key for each trial.
+3. Give each principal a unique synthetic credential and unique response canary.
+4. Use a controlled origin hold to create a bounded overlap window.
+5. Start a synchronized client cohort; record client send/receive times and request IDs.
+6. Record every origin arrival and the request ID/principal associated with it.
+7. Release the origin and evaluate every recipient independently.
+8. Repeat; record all attempts, valid trials, inconclusive trials, and invalid trials.
+
+The origin hold establishes that the leader's upstream work was in flight. It does not prove that every other client reached an internal coalescing queue. If the proxy exposes no reliable waiter-admission signal, report only client cohort overlap, origin observations, and recipient outcomes. A non-reproduction on a real proxy is INCONCLUSIVE unless the experiment establishes that the intended coalescing condition was reached.
+
+## Security and evidence requirements
+
+- Only loopback/isolated Docker-network targets are allowed.
+- Credentials are synthetic and never written to logs or evidence; store principal labels and keyed/redacted fingerprints instead.
+- Each run records exact source version, container image digest, configuration hash, origin fixture hash, OS/architecture, and trial seed.
+- Separate synthetic injected faults, published known-vulnerability reproduction, and ordinary proxy behavior in every report.
+- Do not infer internal phase support from sleeps, elapsed time, a HIT/MISS header, or a reduced origin-fetch count.
+- A response body/header canary crossing principal boundaries is the decisive disclosure evidence.
+- Absence of leakage in a race-conditioned trial is not proof of safety; report the number of valid overlaps and the inconclusive rate.
