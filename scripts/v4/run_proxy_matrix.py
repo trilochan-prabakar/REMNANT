@@ -511,21 +511,29 @@ async def main() -> int:
 
                 # Squid is built locally from the verified upstream 7.8 source archive.
                 squid_image = "remnant-squid:7.8"
-                build = subprocess.run(
-                    [
-                        "docker",
-                        "build",
-                        "--progress=plain",
-                        "--file",
-                        str(INTEGRATION / "Dockerfile.squid"),
-                        "--tag",
-                        squid_image,
-                        str(INTEGRATION),
-                    ],
-                    cwd=ROOT,
-                    text=True,
-                    check=True,
-                )
+                try:
+                    build = subprocess.run(
+                        [
+                            "docker",
+                            "build",
+                            "--progress=plain",
+                            "--file",
+                            str(INTEGRATION / "Dockerfile.squid"),
+                            "--tag",
+                            squid_image,
+                            str(INTEGRATION),
+                        ],
+                        cwd=ROOT,
+                        text=True,
+                        check=True,
+                    )
+                except Exception as exc:
+                    results["target_errors"]["squid-build"] = {
+                        "type": type(exc).__name__,
+                        "message": str(exc),
+                    }
+                    persist_results(results)
+                    raise
                 results["squid_build"] = {
                     "returncode": build.returncode,
                     "source": "checksum-verified Squid 7.8 source archive",
@@ -618,9 +626,7 @@ async def main() -> int:
         ),
     }
 
-    output = ROOT / "artifacts" / "v4-proxy-matrix.json"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(results, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    output = persist_results(results)
     print(json.dumps({"output": str(output), "acceptance": results["acceptance"]}, indent=2))
 
     if not all(
