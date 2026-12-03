@@ -25,7 +25,7 @@ def test_journal_rejects_sensitive_metadata_keys():
 def test_journal_rejects_nested_or_non_scalar_metadata():
     journal = EventJournal()
     with pytest.raises(TypeError, match="scalar"):
-        journal.record(EventType.REQUEST_RECEIVED, metadata={"labels": ["alice", "bob"]})
+        journal.record(EventType.REQUEST_RECEIVED, metadata={"resource_id": ["alice", "bob"]})
 
 
 def test_event_records_are_immutable():
@@ -33,3 +33,9 @@ def test_event_records_are_immutable():
     event = journal.record(EventType.EXPERIMENT_STARTED)
     with pytest.raises((AttributeError, TypeError)):
         event.sequence = 99
+
+
+def test_journal_rejects_unapproved_metadata_fields():
+    journal = EventJournal()
+    with pytest.raises(ValueError, match="approved evidence schema"):
+        journal.record(EventType.REQUEST_RECEIVED, metadata={"note": "free-form data"})
