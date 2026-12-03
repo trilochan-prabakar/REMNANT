@@ -14,6 +14,14 @@ from remnant.v4.authentication.state import (
 from remnant.v4.core.config import ConfigFormatError, PrincipalConfig, V4ConfigLoader, V4ExperimentConfig
 from remnant.v4.core.events import EventJournal, EventType, ExperimentEvent
 from remnant.v4.evidence.sqlite import V4EvidenceStore
+from remnant.v4.identity.discovery import (
+    DiscoveryResult, IdentityDimension, IdentityDimensionLocation,
+    IdentityDiscoveryEngine, ProbeRequest, ProbeResponse, ResponseFingerprint,
+)
+from remnant.v4.adapters.base import (
+    AdapterCapabilities, AdapterPhase, ProxyAdapter, ProxyObservation,
+    ProxyRequest, ProxyResponse,
+)
 from remnant.v4.origin.lab import OriginLab, OriginObservation
 from remnant.v4.oracle.recipient import (
     OracleClassification,
@@ -31,6 +39,19 @@ from remnant.v4.scheduler.barriers import (
 
 __all__ = [
     "AsyncBarrier",
+    "AdapterCapabilities",
+    "AdapterPhase",
+    "ProxyAdapter",
+    "ProxyObservation",
+    "ProxyRequest",
+    "ProxyResponse",
+    "DiscoveryResult",
+    "IdentityDimension",
+    "IdentityDimensionLocation",
+    "IdentityDiscoveryEngine",
+    "ProbeRequest",
+    "ProbeResponse",
+    "ResponseFingerprint",
     "CoalescingKeyMode",
     "SyntheticCoalescer",
     "AuthDecision",
