@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && if ! getent group proxy >/dev/null; then groupadd --system proxy; fi \
     && if ! getent passwd proxy >/dev/null; then useradd --system --gid proxy --home-dir /var/spool/squid --shell /usr/sbin/nologin proxy; fi
 
-RUN curl --fail --location --silent --show-error \
+RUN curl --fail --location --silent --show-error --connect-timeout 10 --max-time 180 --retry 3 --retry-delay 2 \
       "https://deb.debian.org/debian/pool/main/s/squid/squid_${SQUID_VERSION}.orig.tar.xz" \
       --output /tmp/squid.tar.xz \
     && echo "${SQUID_SHA256}  /tmp/squid.tar.xz" | sha256sum --check - \
@@ -29,7 +29,7 @@ RUN curl --fail --location --silent --show-error \
       --with-default-user=proxy \
       --with-openssl \
       --disable-arch-native \
-    && make -j2 \
+    && make -j4 \
     && make install \
     && rm -rf "/tmp/squid-${SQUID_VERSION}" /tmp/squid.tar.xz
 
