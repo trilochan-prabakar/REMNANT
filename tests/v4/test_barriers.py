@@ -48,10 +48,16 @@ def test_abort_unblocks_waiter_and_is_observable():
 
 
 def test_barrier_is_one_shot():
-    barrier = AsyncBarrier("once")
-    barrier.release()
-    with pytest.raises(BarrierAlreadyReleased):
+    async def scenario():
+        barrier = AsyncBarrier("once")
+        waiter = asyncio.create_task(barrier.checkpoint(timeout=1))
+        await barrier.wait_until_reached(timeout=1)
         barrier.release()
+        await waiter
+        with pytest.raises(BarrierAlreadyReleased):
+            barrier.release()
+
+    asyncio.run(scenario())
 
 
 def test_barrier_cannot_be_released_before_participant_arrives():
