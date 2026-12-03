@@ -292,7 +292,7 @@ Build a controlled target with safe and deliberately faulty modes. Validate SAFE
 Start with Squid 7.x. Determine supported observable phases, execute black-box experiments, and document adapter limitations.
 
 ### Phase 6 — Skipper regression
-The advisory page currently contains inconsistent affected-version statements: its summary lists affected versions through v0.28.36 and fixed v0.28.37, while its detailed description also refers to a vulnerable range through v0.27.33. Verify the actual fix commit, tags, release notes, and source diff before selecting affected/patched images. Reproduce the known issue in an isolated lab and verify the patched behavior. Do not infer versions from the summary alone.
+The advisory's affected-version header lists through v0.28.36 and fixed v0.28.37; its detailed description also contains a stale/inconsistent range through v0.27.33. Source-level fix commit `dbf1338b8f9c5e8459418606aff3d8c4ea96f519` (PR #4344) and release v0.28.37 confirm the patched target. Use v0.28.36 as the pre-fix candidate and v0.28.37 as the patched candidate, verify image digests, and reproduce the published case in an isolated lab.
 
 ### Phase 7 — Trickster adapter
 Test applicable collapsed and progressive forwarding phases; document where its semantics differ.
