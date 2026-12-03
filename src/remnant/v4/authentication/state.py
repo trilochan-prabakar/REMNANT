@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import StrEnum
+import re
 from threading import RLock
 from uuid import uuid4
 
@@ -86,10 +87,8 @@ class AuthStateController:
 
     @staticmethod
     def _principal(principal: str) -> str:
-        if not isinstance(principal, str) or not principal.strip() or len(principal) > 128:
-            raise ValueError("principal must be 1-128 non-whitespace characters")
-        if any(ord(char) < 32 or ord(char) == 127 for char in principal):
-            raise ValueError("principal must not contain control characters")
+        if not isinstance(principal, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", principal):
+            raise ValueError("principal must be a safe 1-128 character synthetic label")
         return principal
 
     def register(
