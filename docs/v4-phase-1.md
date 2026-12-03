@@ -22,7 +22,7 @@
 - Per-principal, per-resource HMAC-derived canaries.
 - Explicit authorization observations and correlated event records.
 - Resource content updates for controlled experiments.
-- Optional pre-authorization barrier per resource.
+- Optional pre-authorization barrier per resource, supporting both a one-participant gate and a named multi-principal cohort.
 - Optional bounded response delay for timing experiments (not treated as phase evidence).
 - Optional chunked response streaming with per-chunk event records.
 - Health endpoint and no interactive API documentation.
@@ -70,6 +70,7 @@ The V4 GitHub Actions workflow runs the complete existing V1/V2/V3/V4 test suite
 ## Known limitations
 
 - The origin fixture is in-process and intended for deterministic unit/integration tests; it is not yet a standalone lab service.
+- An optional authentication controller can share the origin's event journal; authentication decisions are evaluated after the pre-authorization barrier and correlated with the origin request ID.
 - The barrier currently gates the origin's pre-authorization point. Proxy-internal coalescing lifecycle points require adapter-specific instrumentation or independently observable events and are not inferred from this origin barrier.
 - Authentication state transitions are a later phase.
 - The event journal is currently in-memory; durable V4 evidence storage is a later phase.
