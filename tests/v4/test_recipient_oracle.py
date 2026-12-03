@@ -146,3 +146,34 @@ def test_invalid_inputs_are_rejected():
             response_status=200,
             response_body=b"{}",
         )
+
+
+
+def test_foreign_set_cookie_value_is_unsafe_even_without_foreign_body_canary():
+    result = evaluate_recipient(
+        principal_label="bob",
+        expected_authorized=False,
+        response_status=403,
+        response_body=b'{"error":"forbidden"}',
+        response_headers={"Set-Cookie": "session=alice-secret"},
+        known_principal_headers={
+            "alice": {"set-cookie": "session=alice-secret"},
+            "bob": {"set-cookie": "session=bob-secret"},
+        },
+    )
+    assert result.classification is OracleClassification.UNSAFE
+    assert result.foreign_header_match
+    assert "alice-secret" not in repr(result)
+
+
+def test_response_header_comparison_is_case_insensitive():
+    result = evaluate_recipient(
+        principal_label="bob",
+        expected_authorized=False,
+        response_status=403,
+        response_body=b'{"error":"forbidden"}',
+        response_headers={"SET-COOKIE": "session=alice-secret"},
+        known_principal_headers={"alice": {"Set-Cookie": "session=alice-secret"}},
+    )
+    assert result.foreign_header_match
+    assert result.classification is OracleClassification.UNSAFE
