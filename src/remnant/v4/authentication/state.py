@@ -80,7 +80,7 @@ class AuthStateController:
     """
 
     def __init__(self, journal: EventJournal | None = None) -> None:
-        self.journal = journal or EventJournal()
+        self.journal = journal if journal is not None else EventJournal()
         self._states: dict[str, _PrincipalAuthState] = {}
         self._lock = RLock()
 
