@@ -10,7 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libssl-dev libexpat1-dev libxml2-dev libkrb5-dev libldap2-dev \
     libpam0g-dev libcap2-dev libdb-dev libnetfilter-conntrack-dev \
     libgnutls28-dev libsystemd-dev libcppunit-dev \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --home-dir /var/spool/squid --shell /usr/sbin/nologin proxy
 
 RUN curl --fail --location --silent --show-error \
       "https://www.squid-cache.org/Versions/v7/squid-\${SQUID_VERSION}.tar.xz" \
