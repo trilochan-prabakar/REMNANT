@@ -12,13 +12,14 @@ def test_scheduler_coordinates_multiple_named_phases():
     async def scenario():
         journal = EventJournal()
         scheduler = PhaseScheduler(journal)
-        leader = scheduler.register_phase("leader-in-flight", ["alice"])
+        leader = scheduler.register_phase("leader-in-flight", ["alice", "leader-observer"])
         followers = scheduler.register_phase("followers-joined", ["bob", "carol"])
 
         alice = asyncio.create_task(leader.arrive("alice", timeout=1))
+        observer = asyncio.create_task(leader.arrive("leader-observer", timeout=1))
         await scheduler.wait_for_phase("leader-in-flight", timeout=1)
         scheduler.release_phase("leader-in-flight")
-        await alice
+        await asyncio.gather(alice, observer)
 
         bob = asyncio.create_task(followers.arrive("bob", timeout=1))
         carol = asyncio.create_task(followers.arrive("carol", timeout=1))
