@@ -7,6 +7,7 @@ from remnant.v4.scheduler.barriers import (
     AsyncBarrier,
     BarrierAborted,
     BarrierAlreadyReleased,
+    BarrierNotReached,
 )
 
 
@@ -50,4 +51,10 @@ def test_barrier_is_one_shot():
     barrier = AsyncBarrier("once")
     barrier.release()
     with pytest.raises(BarrierAlreadyReleased):
+        barrier.release()
+
+
+def test_barrier_cannot_be_released_before_participant_arrives():
+    barrier = AsyncBarrier("arrival-required")
+    with pytest.raises(BarrierNotReached):
         barrier.release()
