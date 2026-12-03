@@ -3,6 +3,13 @@
 The V4 API is additive. V1/V2/V3 packages and public contracts remain unchanged.
 """
 
+from remnant.v4.authentication.state import (
+    AuthDecision,
+    AuthDecisionStatus,
+    AuthStateController,
+    AuthenticationResultState,
+    CredentialState,
+)
 from remnant.v4.core.events import EventJournal, EventType, ExperimentEvent
 from remnant.v4.origin.lab import OriginLab, OriginObservation
 from remnant.v4.scheduler.barriers import (
@@ -14,6 +21,11 @@ from remnant.v4.scheduler.barriers import (
 
 __all__ = [
     "AsyncBarrier",
+    "AuthDecision",
+    "AuthDecisionStatus",
+    "AuthStateController",
+    "AuthenticationResultState",
+    "CredentialState",
     "BarrierAborted",
     "BarrierAlreadyReleased",
     "BarrierNotReached",
