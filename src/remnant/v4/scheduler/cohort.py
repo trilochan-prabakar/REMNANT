@@ -133,7 +133,7 @@ class CohortBarrier:
         self._released.set()
         self.journal.record(
             EventType.ERROR,
-            metadata={"component": "cohort_barrier", "barrier": self.name, "reason": reason[:256]},
+            metadata={"component": "cohort_barrier", "barrier": self.name, "reason_code": "cohort_aborted"},
         )
 
     def snapshot(self) -> CohortSnapshot:
