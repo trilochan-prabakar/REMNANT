@@ -1,4 +1,5 @@
-"""Core orchestration primitives for PRISM-Cache V4."""
-from remnant.v4.core.runner import SyntheticExperimentResult, SyntheticExperimentRunner
+"""Core orchestration primitives for PRISM-Cache V4.
 
-__all__ = ["SyntheticExperimentResult", "SyntheticExperimentRunner"]
+Submodules are imported explicitly to avoid initialization cycles between
+configuration, adapters, and the experiment runner.
+"""
