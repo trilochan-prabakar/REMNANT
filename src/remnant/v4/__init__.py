@@ -25,6 +25,7 @@ from remnant.v4.adapters.base import (
     ProxyRequest, ProxyResponse,
 )
 from remnant.v4.origin.lab import OriginLab, OriginObservation
+from remnant.v4.reporting.metrics import EvaluationCase, EvaluationMetrics, evaluate_cases, wilson_interval
 from remnant.v4.oracle.recipient import (
     OracleClassification,
     RecipientDecision,
@@ -79,6 +80,10 @@ __all__ = [
     "V4EvidenceStore",
     "EventType",
     "ExperimentEvent",
+    "EvaluationCase",
+    "EvaluationMetrics",
+    "evaluate_cases",
+    "wilson_interval",
     "OracleClassification",
     "RecipientDecision",
     "evaluate_recipient",
