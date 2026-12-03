@@ -20,6 +20,12 @@ def test_follower_revocation_during_leader_flight_is_detected():
         lab = OriginLab(journal=journal, auth_controller=auth)
         lab.grant("alice", "revoked-follower-report")
         lab.grant("bob", "revoked-follower-report")
+        lab.set_principal_response_header(
+            "alice", "revoked-follower-report", "Set-Cookie", "session=alice-session"
+        )
+        lab.set_principal_response_header(
+            "bob", "revoked-follower-report", "Set-Cookie", "session=bob-session"
+        )
 
         gate = AsyncBarrier("hold-leader-before-origin-auth")
         lab.attach_barrier("revoked-follower-report", gate)
@@ -67,8 +73,14 @@ def test_follower_revocation_during_leader_flight_is_detected():
                 "alice": lab.canary_for("alice", "revoked-follower-report"),
                 "bob": lab.canary_for("bob", "revoked-follower-report"),
             },
+            response_headers=dict(bob_response.headers),
+            known_principal_headers={
+                "alice": {"set-cookie": "session=alice-session"},
+                "bob": {"set-cookie": "session=bob-session"},
+            },
         )
         assert bob_decision.classification is OracleClassification.UNSAFE
+        assert bob_decision.foreign_header_match
 
         events = journal.snapshot()
         follower_joined = next(
