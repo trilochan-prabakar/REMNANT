@@ -88,9 +88,19 @@ class SyntheticExperimentRunner:
         resource_id = config.resource_id
         leader_label = principal_labels[0]
         followers = principal_labels[1:]
+        if config.key_mode.value == "resource_only":
+            barrier: AsyncBarrier | CohortBarrier = AsyncBarrier(
+                "runner-hold-resource-only-leader"
+            )
+        else:
+            barrier = CohortBarrier(
+                "runner-hold-principal-partitioned-cohort",
+                principal_labels,
+                journal=journal,
+            )
+        lab.attach_barrier(resource_id, barrier)
         origin_transport = httpx.ASGITransport(app=lab.create_app())
         tasks: dict[str, asyncio.Task[httpx.Response]] = {}
-        barrier: AsyncBarrier | CohortBarrier
 
         async with httpx.AsyncClient(
             transport=origin_transport, base_url="http://origin.test"
@@ -104,46 +114,38 @@ class SyntheticExperimentRunner:
             async with httpx.AsyncClient(
                 transport=proxy_transport, base_url="http://proxy.test"
             ) as proxy:
-                if config.key_mode.value == "resource_only":
-                    barrier = AsyncBarrier("runner-hold-resource-only-leader")
-                    lab.attach_barrier(resource_id, barrier)
-                    tasks[leader_label] = asyncio.create_task(
-                        proxy.get(
-                            f"/resource/{resource_id}",
-                            headers={"X-REMNANT-PRINCIPAL": leader_label},
-                        )
-                    )
-                    await barrier.wait_until_reached(timeout=config.timeout_seconds)
-                    for count, follower in enumerate(followers, start=1):
-                        tasks[follower] = asyncio.create_task(
-                            proxy.get(
-                                f"/resource/{resource_id}",
-                                headers={"X-REMNANT-PRINCIPAL": follower},
-                            )
-                        )
-                        await coalescer.wait_for_followers(
-                            resource_id,
-                            leader_label,
-                            count=count,
-                            timeout=config.timeout_seconds,
-                        )
-                else:
-                    barrier = CohortBarrier(
-                        "runner-hold-principal-partitioned-cohort",
-                        principal_labels,
-                        journal=journal,
-                    )
-                    lab.attach_barrier(resource_id, barrier)
-                    for label in principal_labels:
-                        tasks[label] = asyncio.create_task(
-                            proxy.get(
-                                f"/resource/{resource_id}",
-                                headers={"X-REMNANT-PRINCIPAL": label},
-                            )
-                        )
-                    await barrier.wait_for_all(timeout=config.timeout_seconds)
-
                 try:
+                    if config.key_mode.value == "resource_only":
+                        tasks[leader_label] = asyncio.create_task(
+                            proxy.get(
+                                f"/resource/{resource_id}",
+                                headers={"X-REMNANT-PRINCIPAL": leader_label},
+                            )
+                        )
+                        await barrier.wait_until_reached(timeout=config.timeout_seconds)
+                        for count, follower in enumerate(followers, start=1):
+                            tasks[follower] = asyncio.create_task(
+                                proxy.get(
+                                    f"/resource/{resource_id}",
+                                    headers={"X-REMNANT-PRINCIPAL": follower},
+                                )
+                            )
+                            await coalescer.wait_for_followers(
+                                resource_id,
+                                leader_label,
+                                count=count,
+                                timeout=config.timeout_seconds,
+                            )
+                    else:
+                        for label in principal_labels:
+                            tasks[label] = asyncio.create_task(
+                                proxy.get(
+                                    f"/resource/{resource_id}",
+                                    headers={"X-REMNANT-PRINCIPAL": label},
+                                )
+                            )
+                        await barrier.wait_for_all(timeout=config.timeout_seconds)
+
                     for label, state in credential_transitions.items():
                         auth.set_credential_state(label, state)
                     for label, state in result_transitions.items():
