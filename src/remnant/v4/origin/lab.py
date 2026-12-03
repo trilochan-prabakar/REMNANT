@@ -4,15 +4,17 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import hmac
+import json
 import secrets
 from dataclasses import dataclass, field
-from typing import Callable
+from typing import AsyncIterator
 from uuid import uuid4
 
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from remnant.v4.core.events import EventJournal, EventType
+from remnant.v4.scheduler.barriers import AsyncBarrier
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +34,8 @@ class OriginLab:
     _grants: dict[str, set[str]] = field(default_factory=dict, repr=False)
     _resources: dict[str, str] = field(default_factory=dict, repr=False)
     _observations: list[OriginObservation] = field(default_factory=list, repr=False)
+    _barriers: dict[str, AsyncBarrier] = field(default_factory=dict, repr=False)
+    _streaming: dict[str, tuple[int, float]] = field(default_factory=dict, repr=False)
     _canary_key: bytes = field(default_factory=lambda: secrets.token_bytes(32), repr=False)
     response_delay_seconds: float = 0.0
 
@@ -49,7 +53,7 @@ class OriginLab:
     @staticmethod
     def _validate_delay(value: float) -> None:
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 10:
-            raise ValueError("response_delay_seconds must be between 0 and 10")
+            raise ValueError("delay must be between 0 and 10 seconds")
 
     def grant(self, principal: str, resource_id: str) -> None:
         principal = self._validate_label(principal, "principal")
@@ -72,11 +76,29 @@ class OriginLab:
         self._validate_delay(seconds)
         self.response_delay_seconds = float(seconds)
 
+    def attach_barrier(self, resource_id: str, barrier: AsyncBarrier) -> None:
+        """Pause requests for a resource at the origin's pre-authorization checkpoint."""
+        resource_id = self._validate_label(resource_id, "resource_id")
+        if not isinstance(barrier, AsyncBarrier):
+            raise TypeError("barrier must be an AsyncBarrier")
+        if resource_id in self._barriers:
+            raise ValueError(f"a barrier is already attached to {resource_id!r}")
+        self._barriers[resource_id] = barrier
+
+    def configure_streaming(
+        self, resource_id: str, *, chunk_size: int = 32, inter_chunk_delay_seconds: float = 0.0
+    ) -> None:
+        resource_id = self._validate_label(resource_id, "resource_id")
+        if type(chunk_size) is not int or not 1 <= chunk_size <= 65536:
+            raise ValueError("chunk_size must be an integer between 1 and 65536")
+        self._validate_delay(inter_chunk_delay_seconds)
+        self._streaming[resource_id] = (chunk_size, float(inter_chunk_delay_seconds))
+
     def is_authorized(self, principal: str, resource_id: str) -> bool:
         return resource_id in self._grants.get(principal, set())
 
     def canary_for(self, principal: str, resource_id: str) -> str:
-        """Return a stable, synthetic canary; callers must not persist its value."""
+        """Return a stable synthetic canary; callers must not persist its value."""
         message = f"{principal}\0{resource_id}".encode("utf-8")
         return hmac.new(self._canary_key, message, hashlib.sha256).hexdigest()
 
@@ -111,6 +133,23 @@ class OriginLab:
                 principal_label=principal,
                 metadata={"resource_id": resource_id},
             )
+
+            barrier = self._barriers.get(resource_id)
+            if barrier is not None:
+                self.journal.record(
+                    EventType.BARRIER_REACHED,
+                    request_id=request_id,
+                    principal_label=principal,
+                    metadata={"barrier": barrier.name, "checkpoint": "origin.pre_authorization"},
+                )
+                await barrier.checkpoint()
+                self.journal.record(
+                    EventType.BARRIER_RELEASED,
+                    request_id=request_id,
+                    principal_label=principal,
+                    metadata={"barrier": barrier.name, "checkpoint": "origin.pre_authorization"},
+                )
+
             if self.response_delay_seconds:
                 await asyncio.sleep(self.response_delay_seconds)
 
@@ -126,22 +165,51 @@ class OriginLab:
                 OriginObservation(request_id, principal, resource_id, allowed, status)
             )
             if not allowed:
-                return JSONResponse(status_code=403, content={"error": "forbidden", "request_id": request_id})
+                return JSONResponse(
+                    status_code=403,
+                    content={"error": "forbidden", "request_id": request_id},
+                )
 
-            content = self._resources.get(resource_id, f"synthetic-content:{resource_id}:v1")
-            canary = self.canary_for(principal, resource_id)
+            payload = {
+                "resource_id": resource_id,
+                "principal": principal,
+                "content": self._resources.get(
+                    resource_id, f"synthetic-content:{resource_id}:v1"
+                ),
+                "canary": self.canary_for(principal, resource_id),
+                "request_id": request_id,
+            }
+            encoded = json.dumps(payload, separators=(",", ":")).encode("utf-8")
             self.journal.record(
                 EventType.ORIGIN_RESPONSE_READY,
                 request_id=request_id,
                 principal_label=principal,
                 metadata={"resource_id": resource_id, "status_code": 200},
             )
-            return {
-                "resource_id": resource_id,
-                "principal": principal,
-                "content": content,
-                "canary": canary,
-                "request_id": request_id,
-            }
+
+            stream_config = self._streaming.get(resource_id)
+            if stream_config is None:
+                return JSONResponse(status_code=200, content=payload)
+
+            chunk_size, delay = stream_config
+
+            async def body_chunks() -> AsyncIterator[bytes]:
+                for index, offset in enumerate(range(0, len(encoded), chunk_size), start=1):
+                    chunk = encoded[offset : offset + chunk_size]
+                    self.journal.record(
+                        EventType.ORIGIN_BODY_CHUNK_EMITTED,
+                        request_id=request_id,
+                        principal_label=principal,
+                        metadata={
+                            "resource_id": resource_id,
+                            "chunk_index": index,
+                            "chunk_bytes": len(chunk),
+                        },
+                    )
+                    yield chunk
+                    if delay:
+                        await asyncio.sleep(delay)
+
+            return StreamingResponse(body_chunks(), status_code=200, media_type="application/json")
 
         return app
