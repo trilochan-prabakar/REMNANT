@@ -168,8 +168,10 @@ class AuthStateController:
                 },
             )
 
-    def evaluate(self, principal: str) -> AuthDecision:
+    def evaluate(self, principal: str, *, request_id: str | None = None) -> AuthDecision:
         principal = self._principal(principal)
+        if request_id is not None and (not isinstance(request_id, str) or not request_id.strip()):
+            raise ValueError("request_id must be a non-empty string or None")
         with self._lock:
             state = self._states.get(principal)
             if state is None:
@@ -207,7 +209,7 @@ class AuthStateController:
             )
             self.journal.record(
                 EventType.AUTHENTICATION_EVALUATED,
-                request_id=decision.decision_id,
+                request_id=request_id or decision.decision_id,
                 principal_label=principal,
                 metadata={
                     "component": "authentication_controller",
