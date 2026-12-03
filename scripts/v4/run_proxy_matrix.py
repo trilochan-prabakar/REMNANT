@@ -124,7 +124,7 @@ async def start_origin() -> subprocess.Popen[str]:
             "uvicorn",
             "origin_app:app",
             "--host",
-            "0.0.0.0",
+            "127.0.0.1",
             "--port",
             "18080",
             "--no-access-log",
@@ -416,12 +416,12 @@ def start_target_container(
     identity = image_identity(image)
     args = ["run", "--detach", "--network", "host", "--name", name]
     if route_path is not None:
-        args += ["--volume", f"{route_path}:/etc/skipper/routes.eskip:ro"]
+        args += ["--volume", f"{route_path}:/routes.eskip:ro"]
     if config_path is not None:
         args += ["--volume", f"{config_path}:/etc/trickster/trickster.yaml:ro"]
     args.append(image)
     if route_path is not None:
-        args += ["skipper", "-address", f":{port}", "-routes-file=/etc/skipper/routes.eskip"]
+        args += ["skipper", "-address", f"127.0.0.1:{port}", "-routes-file=/etc/skipper/routes.eskip"]
     docker(*args)
     wait_container(name)
     return identity
