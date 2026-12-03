@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import hmac
 import json
+import re
 import secrets
 from dataclasses import dataclass, field
 from typing import AsyncIterator
@@ -52,10 +53,8 @@ class OriginLab:
 
     @staticmethod
     def _validate_label(value: str, field_name: str) -> str:
-        if not isinstance(value, str) or not value.strip() or len(value) > 128:
-            raise ValueError(f"{field_name} must be 1-128 non-whitespace characters")
-        if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
-            raise ValueError(f"{field_name} must not contain control characters")
+        if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", value):
+            raise ValueError(f"{field_name} must be a safe 1-128 character synthetic label")
         return value
 
     @staticmethod
