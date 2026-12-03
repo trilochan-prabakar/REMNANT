@@ -33,6 +33,9 @@ The result stores only a SHA-256 body digest and boolean canary-match outcomes. 
 
 ## Demonstrated synthetic scenarios
 
+### Authentication transition during an in-flight flight
+The integration test starts with Alice and Bob valid, holds Alice at the origin pre-authorization barrier, joins Bob as a follower, revokes Bob, and then releases the leader. The intentionally unsafe resource-only coalescer returns Alice's representation to Bob. The per-recipient oracle classifies this as UNSAFE, and the shared event journal proves the follower joined before Bob's revocation. It also records that Bob never received an independent origin authentication evaluation in this synthetic mode.
+
 ### Intentionally unsafe resource-only coalescing
 1. Alice is authorized for a synthetic resource; Bob is not.
 2. Alice becomes leader and is held at the origin pre-authorization barrier.
@@ -64,6 +67,7 @@ Tests cover:
 - Follower cancellation isolation.
 - Leader cancellation and follower unblocking.
 - Canary non-persistence in event metadata.
+- Follower credential revocation while the leader is in flight, with a correlated cross-component event timeline.
 - Path-safe synthetic resource identifiers.
 
 ## Research boundary
