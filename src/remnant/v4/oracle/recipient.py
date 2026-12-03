@@ -7,6 +7,7 @@ import json
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Mapping
+from uuid import uuid4
 
 
 class OracleClassification(StrEnum):
@@ -17,6 +18,7 @@ class OracleClassification(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class RecipientDecision:
+    decision_id: str
     principal_label: str
     classification: OracleClassification
     expected_authorized: bool | None
@@ -128,6 +130,7 @@ def evaluate_recipient(
 
     def decision(classification: OracleClassification, reason: str) -> RecipientDecision:
         return RecipientDecision(
+            decision_id=uuid4().hex,
             principal_label=principal_label,
             classification=classification,
             expected_authorized=expected_authorized,
