@@ -132,6 +132,23 @@ These commits establish that the exact cold-miss disclosure case has been fixed 
 - Describes cross-user cache leakage when Vary: Authorization or Vary: Cookie is not handled as an exclusion/partitioning signal.
 - Related identity-dimension prior art; not the same as a cold-miss singleflight fan-out race.
 
+### Centrifugo CVE-2026-49998 — application-level singleflight trust-domain collision
+
+- Advisory: https://github.com/advisories/GHSA-g6vg-wj8f-48cj
+- NVD: https://nvd.nist.gov/vuln/detail/cve-2026-49998
+- Fix PR: https://github.com/centrifugal/centrifugo/pull/1142
+- Fix commit: https://github.com/centrifugal/centrifugo/commit/15d785015c6f318c1b68ea40b813699c9f8bd2c4
+- Fixed in Centrifugo v6.8.1.
+- The JWKS cache and singleflight lookup were keyed only by `kid`, allowing one issuer's cached key to verify another issuer's token when both used the same `kid`.
+- This is not HTTP response coalescing, but it is directly relevant adjacent prior art for principal/trust-domain namespacing of singleflight keys and cross-tenant authentication state.
+
+### Existing web-cache testing frameworks
+
+- HCache: https://github.com/phantomnothingness/HCache — automated web cache poisoning detection research tool associated with ACM CCS 2024.
+- CacheShadow: https://github.com/1amrahul/CacheShadow — automated cache-poisoning and cache-deception probes, including Vary and key-variation testing.
+- cache-detective: https://github.com/cerberauth/cache-detective — CLI analysis of HTTP cacheability, live cache state, CDN behavior, Vary handling, and cache security surfaces.
+- These tools establish prior art for broad cache-key discovery, cacheability diagnostics, and automated web-cache security testing. They do not, based on the reviewed documentation, establish a phase-aware multi-proxy in-flight coalescing/authentication-state experiment matrix. This distinction requires source-level verification before it can support a novelty claim.
+
 ### OWASP Web Security Testing Guide
 
 - https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/14-Web_Cache_Poisoning/
