@@ -496,7 +496,7 @@ async def main() -> int:
                 finally:
                     stop_container(squid_name)
 
-                trickster_name = "prism-trickster-2-2-1"
+                trickster_name = "prism-trickster-2-2-0"
                 try:
                     results["image_identities"]["trickster-2.2.0"] = start_target_container(
                         name=trickster_name,
