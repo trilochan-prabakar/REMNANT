@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from dataclasses import dataclass
 
 from remnant.v4.core.events import EventJournal, EventType
@@ -31,12 +32,12 @@ class CohortBarrier:
         *,
         journal: EventJournal | None = None,
     ) -> None:
-        if not isinstance(name, str) or not name.strip():
-            raise ValueError("barrier name must be non-empty")
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", name):
+            raise ValueError("barrier name must be a safe 1-128 character label")
         if not isinstance(participants, (tuple, list)) or not 2 <= len(participants) <= 64:
             raise ValueError("participants must contain between 2 and 64 labels")
-        if any(not isinstance(item, str) or not item.strip() or len(item) > 128 for item in participants):
-            raise ValueError("participant labels must be 1-128 non-whitespace characters")
+        if any(not isinstance(item, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", item) for item in participants):
+            raise ValueError("participant labels must be safe 1-128 character labels")
         if len(set(participants)) != len(participants):
             raise ValueError("participant labels must be unique")
 
