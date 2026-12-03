@@ -3,6 +3,7 @@
 The V4 API is additive. V1/V2/V3 packages and public contracts remain unchanged.
 """
 
+from remnant.v4.adapters.synthetic import CoalescingKeyMode, SyntheticCoalescer
 from remnant.v4.authentication.state import (
     AuthDecision,
     AuthDecisionStatus,
@@ -28,6 +29,8 @@ from remnant.v4.scheduler.barriers import (
 
 __all__ = [
     "AsyncBarrier",
+    "CoalescingKeyMode",
+    "SyntheticCoalescer",
     "AuthDecision",
     "AuthDecisionStatus",
     "AuthStateController",
