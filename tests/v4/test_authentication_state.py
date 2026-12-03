@@ -1,0 +1,88 @@
+"""Tests for the V4 authentication state controller."""
+import pytest
+
+from remnant.v4.authentication.state import (
+    AuthDecisionStatus,
+    AuthStateController,
+    AuthenticationResultState,
+    CredentialState,
+)
+from remnant.v4.core.events import EventJournal
+
+
+def test_fresh_and_cached_success_are_allowed():
+    controller = AuthStateController()
+    controller.register("alice")
+    assert controller.evaluate("alice").status is AuthDecisionStatus.ALLOW
+
+    controller.set_result_state("alice", AuthenticationResultState.CACHED)
+    decision = controller.evaluate("alice")
+    assert decision.status is AuthDecisionStatus.ALLOW
+    assert decision.result_state is AuthenticationResultState.CACHED
+
+
+@pytest.mark.parametrize(
+    ("credential_state", "expected"),
+    [
+        (CredentialState.EXPIRED, AuthDecisionStatus.DENY),
+        (CredentialState.REVOKED, AuthDecisionStatus.DENY),
+    ],
+)
+def test_expired_or_revoked_credential_overrides_cached_success(credential_state, expected):
+    controller = AuthStateController()
+    controller.register("alice", result_state=AuthenticationResultState.CACHED)
+    controller.set_credential_state("alice", credential_state)
+
+    decision = controller.evaluate("alice")
+    assert decision.status is expected
+    assert decision.result_state is AuthenticationResultState.CACHED
+    assert "cannot override" in decision.reason
+
+
+def test_delayed_authentication_is_pending_not_allowed():
+    controller = AuthStateController()
+    controller.register("alice")
+    controller.set_result_state("alice", AuthenticationResultState.DELAYED)
+
+    assert controller.evaluate("alice").status is AuthDecisionStatus.PENDING
+
+
+def test_failed_authentication_is_denied():
+    controller = AuthStateController()
+    controller.register("alice")
+    controller.set_result_state("alice", AuthenticationResultState.FAILED)
+
+    assert controller.evaluate("alice").status is AuthDecisionStatus.DENY
+
+
+def test_revocation_then_new_credential_rotation_can_restore_validity():
+    controller = AuthStateController()
+    controller.register("alice")
+    controller.set_credential_state("alice", CredentialState.REVOKED)
+    controller.set_credential_state("alice", CredentialState.VALID)
+    assert controller.evaluate("alice").status is AuthDecisionStatus.ALLOW
+
+
+def test_invalid_state_transitions_are_rejected():
+    controller = AuthStateController()
+    controller.register("alice")
+    with pytest.raises(ValueError, match="invalid credential transition"):
+        controller.set_credential_state("alice", CredentialState.VALID)
+
+
+def test_auth_state_events_do_not_store_credentials():
+    journal = EventJournal()
+    controller = AuthStateController(journal)
+    controller.register("alice")
+    controller.set_credential_state("alice", CredentialState.REVOKED)
+
+    assert all("token" not in dict(event.metadata) for event in journal.snapshot())
+    assert all("credential" not in dict(event.metadata) for event in journal.snapshot())
+
+
+def test_unknown_principal_is_denied_without_implicit_registration():
+    controller = AuthStateController()
+    decision = controller.evaluate("unknown")
+    assert decision.status is AuthDecisionStatus.DENY
+    with pytest.raises(KeyError, match="not registered"):
+        controller.snapshot("unknown")
