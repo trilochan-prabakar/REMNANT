@@ -17,11 +17,12 @@ This is a living register, not a claim that the entire literature or all source 
 - The advisory includes a deterministic Go proof of concept: a miss-counting barrier holds the leader while a second principal joins; the test verifies one upstream fetch and cross-user body disclosure.
 - This is direct prior art for leader/follower coalescing, deterministic barriers, cross-user cold-miss leakage, and private/no-store bypass at the fan-out path.
 
-**Version caveat:** The advisory header lists affected versions through v0.28.36 and fixed v0.28.37, while its detailed description also states a vulnerable range through v0.27.33. Do not select test image versions until the fixing commit, tags, and release artifacts are reconciled.
+**Version verification:** The release record for v0.28.37 explicitly labels it a security fix for GHSA-9hwf-c47m-j4pg and points to target commit `dbf1338b8f9c5e8459418606aff3d8c4ea96f519`. This confirms v0.28.37 as the patched test target. The advisory header lists affected versions through v0.28.36, while its detailed description also contains a stale/inconsistent statement through v0.27.33. For controlled regression, use v0.28.36 as the pre-fix candidate and v0.28.37 as the patched candidate, and verify both image digests before recording results.
 
 ### Skipper source-level fix and follow-up regression
 
 - Fix commit: https://github.com/zalando/skipper/commit/dbf1338b8f9c5e8459418606aff3d8c4ea96f519 (2026-10-15, PR #4344).
+- Patched release: https://github.com/zalando/skipper/releases/tag/v0.28.37; the release explicitly identifies the GHSA as the security fix and points to the fixing commit.
 - The fix introduces a shared `storeDecision` gate and follower-specific independent fetch when the leader response is not storeable and no matching identity is proven by `keyHeaders` or `Vary`.
 - The change adds a regression test named `TestCoalesceCrossUserConfusion` that expects two independent upstream fetches and verifies each user receives its own response.
 - Follow-up commit: https://github.com/zalando/skipper/commit/dde329e0da039d1bd427a997344edfc9977eb2b4 (2026-11-04, PR #4403), which fixes body ownership, incomplete reads, cancellation, and miss accounting for independently fetched followers.
