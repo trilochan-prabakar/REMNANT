@@ -50,6 +50,10 @@ The tests deliberately modify an event row and a decision row and verify that in
 
 A run, its event records, its recipient decisions, and its chain heads are written in one `BEGIN IMMEDIATE` transaction. A failed or duplicate run insert rolls back without corrupting an existing run.
 
+## CLI integration
+
+The `remnant-v4` command now provides `demo`, `verify`, `list`, and `export` subcommands. The demo runs both the intentionally unsafe resource-only coalescer and the principal-partitioned comparison, then persists the event and recipient-decision evidence. See [V4 usage](v4-usage.md).
+
 ## Important limitation
 
 The hash chains are tamper-evident against accidental or partial modification. They are not a cryptographic signature or an external trust anchor: an attacker with write access to the entire database could rewrite all rows and recompute both chains. A later phase should support optional signed/externally anchored chain heads. SQLite file permissions and secure storage remain the operator's responsibility.
