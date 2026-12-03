@@ -177,3 +177,17 @@ def test_response_header_comparison_is_case_insensitive():
     )
     assert result.foreign_header_match
     assert result.classification is OracleClassification.UNSAFE
+
+
+
+def test_untrusted_response_identity_is_not_copied_into_decision():
+    result = evaluate_recipient(
+        principal_label="alice",
+        expected_authorized=True,
+        response_status=200,
+        response_body=b'{"principal":"Bearer-secret-value","canary":"alice-canary"}',
+        expected_canary="alice-canary",
+    )
+    assert result.returned_principal is None
+    assert "Bearer-secret-value" not in repr(result)
+    assert result.classification is OracleClassification.INCONCLUSIVE
