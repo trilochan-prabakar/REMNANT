@@ -20,6 +20,7 @@ def test_v4_namespace_exports_phase_one_primitives():
         "BarrierAlreadyReleased",
         "BarrierNotReached",
         "EventJournal",
+        "V4EvidenceStore",
         "EventType",
         "ExperimentEvent",
         "OracleClassification",
