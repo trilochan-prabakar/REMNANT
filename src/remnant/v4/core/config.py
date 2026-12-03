@@ -21,6 +21,25 @@ from remnant.v4.authentication.state import (
 _SAFE_LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 
 
+class _UniqueKeyLoader(yaml.SafeLoader):
+    pass
+
+
+def _construct_unique_mapping(loader, node, deep=False):
+    mapping = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in mapping:
+            raise ConfigFormatError(f"duplicate YAML mapping key: {key!r}")
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+_UniqueKeyLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _construct_unique_mapping
+)
+
+
 class ConfigFormatError(ValueError):
     """Raised when a V4 experiment configuration is invalid or unsafe."""
 
@@ -103,7 +122,7 @@ class V4ConfigLoader:
         if not isinstance(source, str) or not source.strip():
             raise ConfigFormatError("configuration cannot be empty")
         try:
-            raw = yaml.safe_load(source)
+            raw = yaml.load(source, Loader=_UniqueKeyLoader)
         except yaml.YAMLError as exc:
             raise ConfigFormatError(f"invalid YAML: {exc}") from exc
 
