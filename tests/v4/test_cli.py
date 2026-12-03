@@ -61,3 +61,37 @@ def test_cli_list_and_export_are_body_free(tmp_path, capsys):
     assert "recipient_decisions" in exported
     assert '"canary":' not in repr(exported)
     assert "synthetic-content:cli-demo-report:v1" not in repr(exported)
+
+
+
+def test_cli_validates_and_fingerprints_yaml_config(tmp_path, capsys):
+    config_path = tmp_path / "experiment.yml"
+    config_path.write_text(
+        """
+schema_version: 1
+experiment:
+  id: cli-config
+  name: CLI config validation
+resource:
+  id: report-1
+coalescing:
+  key_mode: principal_resource
+schedule:
+  timeout_seconds: 3
+principals:
+  - label: alice
+    credential_state: valid
+    result_state: fresh
+    resources: [report-1]
+  - label: bob
+    credential_state: valid
+    result_state: cached
+    resources: [report-1]
+""",
+        encoding="utf-8",
+    )
+    assert main(["validate-config", "--path", str(config_path)]) == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["experiment_id"] == "cli-config"
+    assert output["key_mode"] == "principal_resource"
+    assert len(output["configuration_sha256"]) == 64
