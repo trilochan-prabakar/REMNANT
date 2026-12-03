@@ -29,7 +29,7 @@ Cohort arrival events can carry the origin request ID, allowing the origin timel
 - `UNSAFE`: a known foreign canary is observed, the response identifies another principal, or a successful response is returned to a principal expected to be denied.
 - `INCONCLUSIVE`: expected authorization or required response evidence is missing, or a successful response cannot be tied to a known principal-specific representation.
 
-The result stores only a SHA-256 body digest and boolean canary-match outcomes. It does not store raw bodies or canary values.
+The result stores only a SHA-256 body digest and boolean body/header match outcomes. It can detect known foreign principal-specific response headers (including Set-Cookie) without storing their raw values. It does not store raw bodies, canaries, or sensitive header values.
 
 ## Demonstrated synthetic scenarios
 
