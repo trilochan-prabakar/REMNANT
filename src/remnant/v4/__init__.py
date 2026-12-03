@@ -1,6 +1,25 @@
-"""REMNANT V4: PRISM-Cache phase-aware principal-isolation research framework.
+"""REMNANT V4: PRISM-Cache phase-aware principal-isolation framework.
 
-V4 is additive. The V1/V2/V3 packages and their public contracts remain unchanged.
+The V4 API is additive. V1/V2/V3 packages and public contracts remain unchanged.
 """
 
-__all__: list[str] = []
+from remnant.v4.core.events import EventJournal, EventType, ExperimentEvent
+from remnant.v4.origin.lab import OriginLab, OriginObservation
+from remnant.v4.scheduler.barriers import (
+    AsyncBarrier,
+    BarrierAborted,
+    BarrierAlreadyReleased,
+    BarrierNotReached,
+)
+
+__all__ = [
+    "AsyncBarrier",
+    "BarrierAborted",
+    "BarrierAlreadyReleased",
+    "BarrierNotReached",
+    "EventJournal",
+    "EventType",
+    "ExperimentEvent",
+    "OriginLab",
+    "OriginObservation",
+]
