@@ -119,12 +119,13 @@ The harness:
 - Runs five trials per target with four synthetic principals and unique cold-miss paths.
 - Holds origin responses while a synchronized client cohort enters a bounded 250 ms overlap opportunity window.
 - Correlates each caller's request ID, returned principal/request ID, canary, origin arrival, and client-visible completion observation.
-- Runs a same-principal coalescing control for patched Skipper and Trickster.
+- Runs a separate same-principal coalescing control for patched Skipper and Trickster using an explicitly cacheable `public, max-age=60` response. The cross-principal vulnerability trials retain the upstream PoC's `private, no-store` response semantics.
 
 The harness acceptance conditions are deliberately asymmetric:
 - Skipper v0.28.36 must reproduce at least one cross-principal canary mismatch.
 - Skipper v0.28.37 must classify all five cross-principal trials SAFE.
-- Trickster v2.2.0 must classify all five cross-principal trials SAFE and demonstrate same-principal coalescing in its control.
+- Patched Skipper v0.28.37 and Trickster v2.2.0 must each demonstrate same-principal coalescing in the separate cacheable control.
+- Trickster v2.2.0 must classify all five cross-principal trials SAFE.
 - Squid must not produce a cross-principal mismatch. If it returns fewer origin requests than principals without leaking a canary, the trial is INCONCLUSIVE; the CI job does not convert that outcome into a safety claim.
 
 The machine-readable evidence is written to `artifacts/v4-proxy-matrix.json` and uploaded by the V4 GitHub Actions workflow. A nonzero exit indicates that a required acceptance condition was not met. The artifact includes trial-level evidence, including inconclusive runs.
