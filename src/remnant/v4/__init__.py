@@ -13,6 +13,7 @@ from remnant.v4.authentication.state import (
 )
 from remnant.v4.core.config import ConfigFormatError, PrincipalConfig, V4ConfigLoader, V4ExperimentConfig
 from remnant.v4.core.events import EventJournal, EventType, ExperimentEvent
+from remnant.v4.core.runner import SyntheticExperimentResult, SyntheticExperimentRunner
 from remnant.v4.evidence.sqlite import V4EvidenceStore
 from remnant.v4.identity.discovery import (
     DiscoveryResult, IdentityDimension, IdentityDimensionLocation,
@@ -72,6 +73,8 @@ __all__ = [
     "PrincipalConfig",
     "V4ConfigLoader",
     "V4ExperimentConfig",
+    "SyntheticExperimentResult",
+    "SyntheticExperimentRunner",
     "EventJournal",
     "V4EvidenceStore",
     "EventType",
