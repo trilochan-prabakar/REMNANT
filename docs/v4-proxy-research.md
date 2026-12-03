@@ -25,7 +25,7 @@ The documentation describes a collapsed request as waiting for the first request
 
 The separate `collapsed_forwarding_access` directive can restrict eligible requests but cannot force collapsing; all other collapse preconditions still apply. The test configuration must keep the directive on and record the exact ACL and cache configuration.
 
-**Build provenance:** the Squid 7.8 upstream source tarball SHA-256 recorded by Debian's source-package metadata is `52cd716f568faccbd3e237d77fd3518cbfe1548dfa2ebd8871b5a112e8ab0063`. The integration image should build from that exact source archive, verify the digest before extraction, report `squid -v`, and validate configuration with `squid -k parse`.
+**Build provenance:** the Squid 7.8 upstream source tarball SHA-256 recorded by Debian's source-package metadata is `52cd716f568faccbd3e237d77fd3518cbfe1548dfa2ebd8871b5a112e8ab0063`. The integration image downloads `https://deb.debian.org/debian/pool/main/s/squid/squid_7.8.orig.tar.xz`, verifies the digest before extraction, reports `squid -v`, and validates configuration with `squid -k parse`.
 
 **Observation boundary:** the controlled origin can prove which requests reached it and what each returned. Squid access logs can add client-visible cache result information. Neither an origin barrier nor a single origin request, by itself, proves that a particular request was internally admitted as a collapsed follower. That internal phase remains unsupported unless the exact Squid build exposes a reliable, correlated observation.
 
