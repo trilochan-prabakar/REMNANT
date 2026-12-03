@@ -13,6 +13,7 @@ def test_v4_namespace_exports_phase_one_primitives():
         "CredentialState",
         "CohortBarrier",
         "CohortSnapshot",
+        "PhaseScheduler",
         "BarrierAborted",
         "BarrierAlreadyReleased",
         "BarrierNotReached",
