@@ -1,6 +1,6 @@
 # REMNANT V4 Phase 3 — Deterministic Cohort Scheduling
 
-**Status:** Initial multi-participant barriers and named multi-phase coordinator implemented; integrated leader/follower task runner remains in progress.
+**Status:** Multi-participant barriers, named multi-phase coordinator, and reusable synthetic experiment runner implemented; CI verification is tracked by commit.
 
 ## Delivered
 
