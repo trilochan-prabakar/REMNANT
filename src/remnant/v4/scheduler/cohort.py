@@ -50,9 +50,13 @@ class CohortBarrier:
         self._aborted = asyncio.Event()
         self._abort_reason: str | None = None
 
-    async def arrive(self, participant: str, *, timeout: float = 10.0) -> None:
+    async def arrive(
+        self, participant: str, *, request_id: str | None = None, timeout: float = 10.0
+    ) -> None:
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
             raise ValueError("timeout must be a positive number")
+        if request_id is not None and (not isinstance(request_id, str) or not request_id.strip()):
+            raise ValueError("request_id must be a non-empty string or None")
         if participant not in self.expected:
             raise ValueError(f"unknown participant {participant!r} for barrier {self.name!r}")
 
@@ -65,6 +69,7 @@ class CohortBarrier:
             self._arrived.add(participant)
             self.journal.record(
                 EventType.BARRIER_REACHED,
+                request_id=request_id,
                 principal_label=participant,
                 metadata={
                     "barrier": self.name,
@@ -85,6 +90,7 @@ class CohortBarrier:
         self._raise_if_aborted()
         self.journal.record(
             EventType.BARRIER_RELEASED,
+            request_id=request_id,
             principal_label=participant,
             metadata={"barrier": self.name, "participant": participant},
         )
