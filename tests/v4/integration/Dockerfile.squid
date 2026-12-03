@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && if ! getent passwd proxy >/dev/null; then useradd --system --gid proxy --home-dir /var/spool/squid --shell /usr/sbin/nologin proxy; fi
 
 RUN curl --fail --location --silent --show-error \
-      "https://www.squid-cache.org/Versions/v7/squid-${SQUID_VERSION}.tar.xz" \
+      "https://deb.debian.org/debian/pool/main/s/squid/squid_${SQUID_VERSION}.orig.tar.xz" \
       --output /tmp/squid.tar.xz \
     && echo "${SQUID_SHA256}  /tmp/squid.tar.xz" | sha256sum --check - \
     && tar -xJf /tmp/squid.tar.xz -C /tmp \
