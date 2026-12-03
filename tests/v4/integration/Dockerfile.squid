@@ -11,7 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpam0g-dev libcap2-dev libdb-dev libnetfilter-conntrack-dev \
     libgnutls28-dev libsystemd-dev libcppunit-dev \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --home-dir /var/spool/squid --shell /usr/sbin/nologin proxy
+    && if ! getent group proxy >/dev/null; then groupadd --system proxy; fi \
+    && if ! getent passwd proxy >/dev/null; then useradd --system --gid proxy --home-dir /var/spool/squid --shell /usr/sbin/nologin proxy; fi
 
 RUN curl --fail --location --silent --show-error \
       "https://www.squid-cache.org/Versions/v7/squid-${SQUID_VERSION}.tar.xz" \
@@ -32,8 +33,7 @@ RUN curl --fail --location --silent --show-error \
     && make install \
     && rm -rf "/tmp/squid-${SQUID_VERSION}" /tmp/squid.tar.xz
 
-RUN if ! getent passwd proxy >/dev/null; then useradd --system --home-dir /var/spool/squid --shell /usr/sbin/nologin proxy; fi \
-    && mkdir -p /var/spool/squid /var/log/squid /run/squid \
+RUN mkdir -p /var/spool/squid /var/log/squid /run/squid \
     && chown -R proxy:proxy /var/spool/squid /var/log/squid /run/squid
 
 COPY squid.conf /etc/squid/squid.conf
