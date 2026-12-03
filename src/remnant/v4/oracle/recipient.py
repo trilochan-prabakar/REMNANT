@@ -126,10 +126,10 @@ def evaluate_recipient(
                 OracleClassification.UNSAFE,
                 "recipient was expected to be denied but received a successful response",
             )
-        if denied and response_body is not None:
+        if denied and response_body is not None and payload is not None and returned_canary is None:
             return decision(
                 OracleClassification.SAFE,
-                "recipient was denied and no known foreign canary was observed",
+                "recipient was denied and the structured response contains no resource canary",
             )
         return decision(
             OracleClassification.INCONCLUSIVE,
