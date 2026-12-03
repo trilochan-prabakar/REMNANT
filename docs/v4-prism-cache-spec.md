@@ -301,8 +301,8 @@ Build an isolated image from the verified Squid 7.8 source archive. Test `collap
 ### Phase 8 — Skipper 0.28.36 / 0.28.37 security regression
 Run the published GHSA-9hwf-c47m-j4pg reproduction against the vulnerable and patched tags. The upstream advisory metadata says affected through v0.28.36 and patched in v0.28.37; its description body also includes an inconsistent older range through v0.27.33. The merged fix is PR #4344, merge commit `dbf1338b8f9c5e8459418606aff3d8c4ea96f519`. The v0.28.37 tag adds `poc_ghsa-9hwf-c47m-j4pg_test.go` and changes the coalesced waiter path to independently fetch when an unstoreable response cannot be proven identity-equivalent. Treat this as a known-vulnerability regression, never as a new REMNANT finding.
 
-### Phase 9 — Trickster 2.2.1 adapter
-Use the generic `reverseproxycache` / ObjectProxyCache path, not the time-series DeltaProxyCache engine. Verify the tagged v2.2.1 Authorization-aware key derivation, shareability rules, and Vary waiter checks. Test it as an identity-aware architecture comparison. Declare internal singleflight admission unsupported to the black-box adapter unless reliable instrumentation is added.
+### Phase 9 — Trickster 2.2.0 adapter
+Use the generic `reverseproxycache` / ObjectProxyCache path, not the time-series DeltaProxyCache engine. Verify the tagged v2.2.0 Authorization-aware key derivation, shareability rules, and Vary waiter checks. Test it as an identity-aware architecture comparison. Declare internal singleflight admission unsupported to the black-box adapter unless reliable instrumentation is added.
 
 ### Phase 10 — Interaction discovery and experimental orchestration
 Extend identity probing to selected combinations, phase/authentication interaction schedules, negative controls, and controlled fault injection. Include public sharing, private/no-store, Vary, Set-Cookie, and stale/revalidation controls where the target supports them.
