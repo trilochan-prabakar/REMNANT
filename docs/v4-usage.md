@@ -50,6 +50,45 @@ remnant-v4 export --run-id <RUN_ID> --output reports/v4-export.json
 
 Override the database path with `--database` on any command.
 
+## Experiment configuration
+
+V4 includes a strict YAML configuration loader. It accepts only synthetic principal labels, resource labels, authentication state labels, coalescing key mode, and a bounded schedule timeout. It does not accept target URLs, credentials, arbitrary headers, executable content, or control-plane endpoints.
+
+Example:
+
+```yaml
+schema_version: 1
+experiment:
+  id: auth-transition-demo
+  name: Authentication transition during coalescing
+resource:
+  id: report-1
+coalescing:
+  key_mode: resource_only
+schedule:
+  timeout_seconds: 5
+principals:
+  - label: alice
+    credential_state: valid
+    result_state: fresh
+    resources: [report-1]
+  - label: bob
+    credential_state: valid
+    result_state: cached
+    resources: [report-1]
+```
+
+Load and fingerprint it:
+
+```python
+from remnant.v4 import V4ConfigLoader
+
+config = V4ConfigLoader().loads(open("experiment.yml", encoding="utf-8").read())
+print(config.sha256)
+```
+
+The SHA-256 digest is suitable for linking a sanitized configuration to an evidence run. The raw YAML is not automatically persisted.
+
 ## Python API
 
 ```python
