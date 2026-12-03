@@ -144,16 +144,26 @@ class IdentityDiscoveryEngine:
         names = [item.name for item in dimensions]
         if len(names) != len(set(names)):
             raise ValueError("dimension names must be unique within a discovery run")
-        baseline_response = await sender(baseline_request)
-        if not isinstance(baseline_response, ProbeResponse):
-            raise TypeError("sender must return ProbeResponse")
-        baseline = self._fingerprint(baseline_response)
         results = []
         for dimension in dimensions:
-            variant_request = self._apply(baseline_request, dimension, dimension.variant_value)
+            dimension_baseline_request = self._apply(
+                baseline_request, dimension, dimension.baseline_value
+            )
+            baseline_response = await sender(dimension_baseline_request)
+            if not isinstance(baseline_response, ProbeResponse):
+                raise TypeError("sender must return ProbeResponse")
+            baseline = self._fingerprint(baseline_response)
+
+            variant_request = self._apply(
+                baseline_request, dimension, dimension.variant_value
+            )
             variant_response = await sender(variant_request)
             if not isinstance(variant_response, ProbeResponse):
                 raise TypeError("sender must return ProbeResponse")
             variant = self._fingerprint(variant_response)
-            results.append(DiscoveryResult(dimension.name, dimension.location, variant != baseline, baseline, variant))
+            results.append(
+                DiscoveryResult(
+                    dimension.name, dimension.location, variant != baseline, baseline, variant
+                )
+            )
         return tuple(results)
