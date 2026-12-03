@@ -114,6 +114,17 @@ async def wait_http(url: str, *, timeout: float = 20.0) -> None:
     raise TimeoutError(f"endpoint did not become healthy: {url}")
 
 
+async def wait_proxy_http(name: str, url: str, *, timeout: float = 20.0) -> None:
+    try:
+        await wait_http(url, timeout=timeout)
+    except Exception as exc:
+        logs = docker("logs", name, check=False).stdout
+        raise RuntimeError(
+            f"proxy container {name} did not become healthy at {url}: {exc}\\n"
+            f"container logs:\\n{logs}"
+        ) from exc
+
+
 async def start_origin() -> subprocess.Popen[str]:
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
@@ -459,7 +470,9 @@ async def main() -> int:
                             port=port,
                             route_path=configs["routes"],
                         )
-                        await wait_http(f"http://127.0.0.1:{port}/health")
+                        await wait_proxy_http(
+                            container_name, f"http://127.0.0.1:{port}/health"
+                        )
                         results["targets"][name] = await run_target(
                             name=name,
                             port=port,
@@ -486,7 +499,9 @@ async def main() -> int:
                 try:
                     docker("run", "--detach", "--network", "host", "--name", squid_name, squid_image)
                     wait_container(squid_name, timeout=60)
-                    await wait_http("http://127.0.0.1:18083/health", timeout=30)
+                    await wait_proxy_http(
+                        squid_name, "http://127.0.0.1:18083/health", timeout=30
+                    )
                     results["targets"]["squid-7.8"] = await run_target(
                         name="squid-7.8",
                         port=18083,
@@ -504,7 +519,9 @@ async def main() -> int:
                         port=18084,
                         config_path=configs["trickster"],
                     )
-                    await wait_http("http://127.0.0.1:18084/health")
+                    await wait_proxy_http(
+                        trickster_name, "http://127.0.0.1:18084/health"
+                    )
                     results["targets"]["trickster-2.2.0"] = await run_target(
                         name="trickster-2.2.0",
                         port=18084,
