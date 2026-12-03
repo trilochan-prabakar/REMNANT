@@ -143,7 +143,7 @@ class SyntheticCoalescer:
 
         assert flight is not None
         if not is_leader:
-            snapshot = await flight.future
+            snapshot = await asyncio.shield(flight.future)
             return self._to_response(snapshot)
 
         try:
@@ -161,7 +161,7 @@ class SyntheticCoalescer:
                     ),
                     body=upstream.content,
                 )
-            except httpx.HTTPError:
+            except Exception:
                 snapshot = ResponseSnapshot(
                     status_code=502,
                     headers=(("content-type", "application/json"),),
