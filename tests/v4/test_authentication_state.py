@@ -65,9 +65,9 @@ def test_revocation_then_new_credential_rotation_can_restore_validity():
 
 def test_invalid_state_transitions_are_rejected():
     controller = AuthStateController()
-    controller.register("alice")
-    with pytest.raises(ValueError, match="invalid credential transition"):
-        controller.set_credential_state("alice", CredentialState.VALID)
+    controller.register("alice", result_state=AuthenticationResultState.FAILED)
+    with pytest.raises(ValueError, match="invalid authentication-result transition"):
+        controller.set_result_state("alice", AuthenticationResultState.CACHED)
 
 
 def test_auth_state_events_do_not_store_credentials():
@@ -89,3 +89,11 @@ def test_unknown_principal_is_denied_without_implicit_registration():
     assert decision.status is AuthDecisionStatus.DENY
     with pytest.raises(KeyError, match="not registered"):
         controller.snapshot("unknown")
+
+
+def test_repeating_current_state_is_idempotent():
+    controller = AuthStateController()
+    controller.register("alice")
+    before = len(controller.journal)
+    controller.set_credential_state("alice", CredentialState.VALID)
+    assert len(controller.journal) == before
