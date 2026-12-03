@@ -78,7 +78,13 @@ principals:
     resources: [report-1]
 ```
 
-Load and fingerprint it:
+Validate and fingerprint it from the CLI:
+
+```bash
+remnant-v4 validate-config --path experiment.yml
+```
+
+Load and fingerprint it from Python:
 
 ```python
 from remnant.v4 import V4ConfigLoader
