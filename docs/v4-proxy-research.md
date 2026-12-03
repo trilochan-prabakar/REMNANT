@@ -62,7 +62,7 @@ The patched tag contains the upstream regression test `TestCoalesceCrossUserConf
 
 ## Trickster 2.2.0
 
-Trickster 2.2.0 (released 3 November 2026) is used through its generic `reverseproxycache` provider, which uses the ObjectProxyCache path. Do not use the DeltaProxyCache engine as the generic HTTP adapter: it is a time-series-specific path.
+Trickster 2.2.0 (released 26 October 2026) is used through its generic `reverseproxycache` provider, which uses the ObjectProxyCache path. Do not use the DeltaProxyCache engine as the generic HTTP adapter: it is a time-series-specific path.
 
 Tagged source inspection of v2.2.0 establishes:
 - ObjectProxyCache uses `opcGroup` singleflight for cache lookup and handler work.
