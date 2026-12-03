@@ -12,6 +12,7 @@ import httpx
 
 from remnant.v4.adapters.synthetic import CoalescingKeyMode, SyntheticCoalescer
 from remnant.v4.authentication.state import AuthStateController, CredentialState
+from remnant.v4.core.config import V4ConfigLoader
 from remnant.v4.core.events import EventJournal
 from remnant.v4.evidence.sqlite import V4EvidenceStore
 from remnant.v4.origin.lab import OriginLab
@@ -172,12 +173,40 @@ def _export(args: argparse.Namespace) -> int:
     return 0 if exported["integrity_valid"] else 1
 
 
+def _validate_config(args: argparse.Namespace) -> int:
+    source = Path(args.path).read_text(encoding="utf-8")
+    config = V4ConfigLoader().loads(source)
+    output = {
+        "experiment_id": config.experiment_id,
+        "name": config.name,
+        "resource_id": config.resource_id,
+        "key_mode": config.key_mode.value,
+        "timeout_seconds": config.timeout_seconds,
+        "principals": [
+            {
+                "label": item.label,
+                "credential_state": item.credential_state.value,
+                "result_state": item.result_state.value,
+                "resources": list(item.resources),
+            }
+            for item in config.principals
+        ],
+        "configuration_sha256": config.sha256,
+    }
+    print(json.dumps(output, indent=2, sort_keys=True))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="remnant-v4",
         description="PRISM-Cache controlled request-coalescing experiments",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    validate = subparsers.add_parser("validate-config", help="validate and fingerprint a YAML experiment")
+    validate.add_argument("--path", required=True)
+    validate.set_defaults(handler=_validate_config)
 
     demo = subparsers.add_parser("demo", help="run the synthetic safe/unsafe comparison")
     demo.add_argument("--mode", choices=("unsafe", "safe"), default="unsafe")
