@@ -1,6 +1,6 @@
 # REMNANT V4 Phase 3 — Deterministic Cohort Scheduling
 
-**Status:** Initial multi-participant barrier primitive implemented; integrated leader/follower schedule runner remains in progress.
+**Status:** Initial multi-participant barriers and named multi-phase coordinator implemented; integrated leader/follower task runner remains in progress.
 
 ## Delivered
 
@@ -31,6 +31,10 @@ The scheduler can use separate cohort barriers for lifecycle checkpoints such as
 
 The actual proxy coalescing event must be established through an adapter-supported observation or controlled proxy instrumentation. Timing-only inference is not accepted.
 
+## Named phase coordinator
+
+`PhaseScheduler` registers distinct named cohorts, provides lookup and wait/release operations, can abort all unreleased phases, and returns stable sorted snapshots. It shares one event journal across the registered phases so a multi-phase schedule can be reconstructed from a single ordered timeline.
+
 ## Tests
 
 - Two-participant coordinated arrival and release.
@@ -38,6 +42,7 @@ The actual proxy coalescing event must be established through an adapter-support
 - Unknown and duplicate participant rejection.
 - Participant timeout and cohort abort.
 - Controller timeout waiting for all participants.
+- Multiple named phases, duplicate/unknown phase rejection, and abort-all behavior.
 - Unblocking of all waiters on abort.
 
 ## Remaining work
