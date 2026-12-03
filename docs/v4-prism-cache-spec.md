@@ -295,14 +295,14 @@ Persist event and recipient-decision evidence in a V4-only transactional SQLite 
 ### Phase 6 — Identity discovery and adapter contract
 Implement one-factor-at-a-time response-dimension discovery and a common capability-aware adapter interface. Document which observations are real and which phases remain unsupported. Initial implementation added; expanded interaction discovery remains pending.
 
-### Phase 7 — Squid 7.x adapter
-Build a version-pinned isolated Squid fixture. Verify the exact Squid release, configuration, collapsed-forwarding eligibility, and supported observable phases. Do not use origin barriers as proof of Squid internal phases. Run per-recipient authorization and response eligibility experiments.
+### Phase 7 — Squid 7.8 adapter
+Build an isolated image from the verified Squid 7.8 source archive. Test `collapsed_forwarding`, cacheability, and the documented request-header-to-response-header merge window. Record exact image digest and `squid -v` output. The Squid v7 directive is unavailable in v8. Do not treat origin barriers as proof of internal follower admission.
 
-### Phase 8 — Skipper security regression
-The advisory's affected-version header lists through v0.28.36 and fixed v0.28.37; its detailed description also contains a stale/inconsistent range through v0.27.33. Source-level fix commit dbf1338b8f9c5e8459418606aff3d8c4ea96f519 (PR #4344) and release v0.28.37 confirm the patched target. Use v0.28.36 as the pre-fix candidate and v0.28.37 as the patched candidate, verify image digests, and reproduce the published case in an isolated lab. Treat this as known-vulnerability regression, not a new finding.
+### Phase 8 — Skipper 0.28.36 / 0.28.37 security regression
+Run the published GHSA-9hwf-c47m-j4pg reproduction against the vulnerable and patched tags. The upstream advisory metadata says affected through v0.28.36 and patched in v0.28.37; its description body also includes an inconsistent older range through v0.27.33. The merged fix is PR #4344, merge commit `dbf1338b8f9c5e8459418606aff3d8c4ea96f519`. The v0.28.37 tag adds `poc_ghsa-9hwf-c47m-j4pg_test.go` and changes the coalesced waiter path to independently fetch when an unstoreable response cannot be proven identity-equivalent. Treat this as a known-vulnerability regression, never as a new REMNANT finding.
 
-### Phase 9 — Trickster adapter
-Test applicable collapsed and progressive forwarding phases; document where its semantics differ and declare unsupported phases explicitly.
+### Phase 9 — Trickster 2.2.1 adapter
+Use the generic `reverseproxycache` / ObjectProxyCache path, not the time-series DeltaProxyCache engine. Verify the tagged v2.2.1 Authorization-aware key derivation, shareability rules, and Vary waiter checks. Test it as an identity-aware architecture comparison. Declare internal singleflight admission unsupported to the black-box adapter unless reliable instrumentation is added.
 
 ### Phase 10 — Interaction discovery and experimental orchestration
 Extend identity probing to selected combinations, phase/authentication interaction schedules, negative controls, and controlled fault injection. Include public sharing, private/no-store, Vary, Set-Cookie, and stale/revalidation controls where the target supports them.
