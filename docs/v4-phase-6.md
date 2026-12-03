@@ -42,6 +42,12 @@ An adapter must declare only phases it can establish with reliable observations.
 
 The synthetic coalescer remains a test fixture and is not registered as a real proxy adapter.
 
+## HTTPX black-box client
+
+`HTTPXBlackBoxAdapter` implements the common protocol for an already-running HTTP proxy. It sends origin-form requests through a configured proxy endpoint, captures the client-visible status/headers/body and elapsed time, and emits only a `RESPONSE_COMPLETE` observation.
+
+It deliberately declares response mode as unknown unless the target adapter has stronger evidence. The adapter does not launch or reconfigure a proxy. Cache reset requires an explicit external callback, and non-empty proxy configuration is rejected rather than silently ignored. The client observation does not prove leader/follower admission, internal queue state, response-header timing, or progressive streaming inside the proxy.
+
 ## Validation
 
 Tests cover:
@@ -52,6 +58,7 @@ Tests cover:
 - No raw body or probe values in discovery results.
 - Invalid and duplicate dimension rejection.
 - Adapter capability declaration validation.
+- HTTPX proxy-client lifecycle, response capture, duplicate Set-Cookie preservation, and explicit unsupported reset/configuration behavior.
 - Typed request/response validation.
 
 ## Next
