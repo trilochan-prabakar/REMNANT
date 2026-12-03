@@ -11,6 +11,7 @@ from remnant.v4.authentication.state import (
     AuthenticationResultState,
     CredentialState,
 )
+from remnant.v4.core.config import ConfigFormatError, PrincipalConfig, V4ConfigLoader, V4ExperimentConfig
 from remnant.v4.core.events import EventJournal, EventType, ExperimentEvent
 from remnant.v4.evidence.sqlite import V4EvidenceStore
 from remnant.v4.origin.lab import OriginLab, OriginObservation
@@ -43,6 +44,10 @@ __all__ = [
     "BarrierAborted",
     "BarrierAlreadyReleased",
     "BarrierNotReached",
+    "ConfigFormatError",
+    "PrincipalConfig",
+    "V4ConfigLoader",
+    "V4ExperimentConfig",
     "EventJournal",
     "V4EvidenceStore",
     "EventType",
