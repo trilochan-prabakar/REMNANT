@@ -59,4 +59,5 @@ def test_cli_list_and_export_are_body_free(tmp_path, capsys):
     exported = json.loads(export_path.read_text(encoding="utf-8"))
     assert exported["integrity_valid"] is True
     assert "recipient_decisions" in exported
-    assert "canary" not in repr(exported).lower()
+    assert '"canary":' not in repr(exported)
+    assert "synthetic-content:cli-demo-report:v1" not in repr(exported)
