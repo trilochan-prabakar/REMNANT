@@ -98,3 +98,37 @@ The origin hold establishes that the leader's upstream work was in flight. It do
 - Do not infer internal phase support from sleeps, elapsed time, a HIT/MISS header, or a reduced origin-fetch count.
 - A response body/header canary crossing principal boundaries is the decisive disclosure evidence.
 - Absence of leakage in a race-conditioned trial is not proof of safety; report the number of valid overlaps and the inconclusive rate.
+
+
+## Automated integration harness
+
+The versioned black-box harness is implemented at `scripts/v4/run_proxy_matrix.py`, with its loopback-only origin, Squid config, and Squid source-build Dockerfile under `tests/v4/integration/`.
+
+Run it on Linux with Docker and an editable REMNANT install:
+
+```bash
+python -m pip install -e ".[dev]"
+python scripts/v4/run_proxy_matrix.py
+```
+
+The harness:
+- Builds Squid 7.8 from the checksum-verified upstream source archive.
+- Pulls Skipper v0.28.36 and v0.28.37 and Trickster v2.2.0 by version tag.
+- Records each pulled image's repository digest, image ID, OS, and architecture.
+- Starts the controlled origin and every proxy on loopback only.
+- Runs five trials per target with four synthetic principals and unique cold-miss paths.
+- Holds origin responses while a synchronized client cohort enters a bounded 250 ms overlap opportunity window.
+- Correlates each caller's request ID, returned principal/request ID, canary, origin arrival, and client-visible completion observation.
+- Runs a same-principal coalescing control for patched Skipper and Trickster.
+
+The harness acceptance conditions are deliberately asymmetric:
+- Skipper v0.28.36 must reproduce at least one cross-principal canary mismatch.
+- Skipper v0.28.37 must classify all five cross-principal trials SAFE.
+- Trickster v2.2.0 must classify all five cross-principal trials SAFE and demonstrate same-principal coalescing in its control.
+- Squid must not produce a cross-principal mismatch. If it returns fewer origin requests than principals without leaking a canary, the trial is INCONCLUSIVE; the CI job does not convert that outcome into a safety claim.
+
+The machine-readable evidence is written to `artifacts/v4-proxy-matrix.json` and uploaded by the V4 GitHub Actions workflow. A nonzero exit indicates that a required acceptance condition was not met. The artifact includes trial-level evidence, including inconclusive runs.
+
+### Limits of the real-proxy schedule
+
+The 250 ms interval is an experimentally bounded opportunity window, not an internal follower-admission signal. The origin gate proves the leader's upstream work remained in flight; it does not prove that every client entered a proxy's internal coalescing queue. The Skipper vulnerable reproduction is therefore accepted only when a cross-principal canary mismatch is directly observed. A missing mismatch alone is not evidence of safety. Squid's unsupported internal phase remains explicitly inconclusive when origin counts do not establish independent forwarding.
