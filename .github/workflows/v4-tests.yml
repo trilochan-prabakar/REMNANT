@@ -46,7 +46,7 @@ jobs:
         run: python -m compileall -q src/remnant/v4
 
   real-proxy-integration:
-    name: Squid 7.8 / Skipper 0.28.36-0.28.37 / Trickster 2.2.1
+    name: Squid 7.8 / Skipper 0.28.36-0.28.37 / Trickster 2.2.0
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
