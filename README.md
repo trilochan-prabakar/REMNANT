@@ -25,6 +25,19 @@ V3 is integrated into `main`. It adds controlled HTTP scenario execution, HTTP c
 
 > **Important scope boundary:** REMNANT is a controlled research and testing harness—not a general-purpose vulnerability scanner or production authorization system. It tests only the principal, resource, origin, cache path, and conditions exercised in a run. A negative result does not prove that a target is free of cache-related authorization flaws.
 
+## V4 development
+
+REMNANT V4 is being developed on the separate `remnant-v4-development` branch under the working research name **PRISM-Cache**. Its candidate direction is phase- and authentication-state-aware evaluation of HTTP request-coalescing isolation. V4 is not released, and no absolute novelty claim is made. The V4 work is additive; V1/V2/V3 source, tests, schemas, and report contracts remain unchanged.
+
+- [V4 research and engineering specification](docs/v4-prism-cache-spec.md)
+- [V4 prior-art register and novelty caveats](docs/v4-prior-art-register.md)
+- [Phase 1 — controlled origin and event model](docs/v4-phase-1.md)
+- [Phase 2 — authentication state controller](docs/v4-phase-2.md)
+- [Phase 3 — deterministic cohort scheduling](docs/v4-phase-3.md)
+- [Phase 4 — synthetic coalescer and recipient oracle](docs/v4-phase-4.md)
+
+The current V4 implementation is experimental and should not be treated as a production scanner or proxy.
+
 ## Why this matters
 
 Imagine an employee opens a confidential report and a reverse proxy or application cache stores the successful response. Later, their role is downgraded or access is revoked. The origin now returns HTTP 403, but a cache path that does not re-check authorization may continue serving the old response until expiry. This is a confidentiality issue, not merely a stale-page issue. The closest broad weakness association is [MITRE CWE-524](https://cwe.mitre.org/data/definitions/524.html), which concerns sensitive information in a cache being accessible outside its intended control sphere. This is a conceptual association, not an automatic CWE mapping for every replay. [CWE-613](https://cwe.mitre.org/data/definitions/613.html) is deprecated by MITRE and is not used as a V2 mapping.
