@@ -67,6 +67,12 @@ Tests cover:
 - Unknown principals.
 - Redacted state-change and evaluation evidence.
 
+## Origin integration
+
+The controlled origin can optionally use this controller for each request. It evaluates the authentication state after a configured pre-authorization barrier, records the decision with the origin request ID, and maps a pending helper result to HTTP 503 rather than treating it as success. This enables a deterministic test in which a credential is revoked while a request is held at the pre-authorization checkpoint.
+
+The origin and controller must share one `EventJournal`; separate journals are rejected so the evidence timeline remains correlatable.
+
 ## Scope boundary
 
 This is a deterministic test-state controller, not an authentication provider and not a cryptographic credential validator. It does not decide real-world token expiry from JWTs or call external identity providers. Experiments explicitly set the synthetic state and record when transitions occur. Integration with scheduler checkpoints is developed in the subsequent orchestration phase.
