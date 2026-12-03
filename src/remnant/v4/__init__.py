@@ -18,6 +18,7 @@ from remnant.v4.identity.discovery import (
     DiscoveryResult, IdentityDimension, IdentityDimensionLocation,
     IdentityDiscoveryEngine, ProbeRequest, ProbeResponse, ResponseFingerprint,
 )
+from remnant.v4.adapters.httpx_client import AdapterOperationUnsupported, HTTPXBlackBoxAdapter
 from remnant.v4.adapters.base import (
     AdapterCapabilities, AdapterPhase, ProxyAdapter, ProxyObservation,
     ProxyRequest, ProxyResponse,
@@ -39,6 +40,8 @@ from remnant.v4.scheduler.barriers import (
 
 __all__ = [
     "AsyncBarrier",
+    "AdapterOperationUnsupported",
+    "HTTPXBlackBoxAdapter",
     "AdapterCapabilities",
     "AdapterPhase",
     "ProxyAdapter",
