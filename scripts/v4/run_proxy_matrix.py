@@ -1,0 +1,539 @@
+"""Run isolated black-box experiments against pinned real proxy releases.
+
+Requires Docker, an editable REMNANT install, and the integration dependencies.
+All targets bind to loopback through Docker's Linux host network. No external
+hostnames or production endpoints are accepted.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from remnant.v4.adapters.base import (
+    AdapterCapabilities,
+    AdapterPhase,
+    ProxyRequest,
+)
+from remnant.v4.adapters.httpx_client import HTTPXBlackBoxAdapter
+
+ROOT = Path(__file__).resolve().parents[2]
+INTEGRATION = ROOT / "tests" / "v4" / "integration"
+ORIGIN_URL = "http://127.0.0.1:18080"
+PRINCIPALS = ("alice", "bob", "carol", "dave")
+TRIALS = 5
+OVERLAP_WINDOW_SECONDS = 0.25
+TARGETS = {
+    "skipper-vulnerable": {
+        "image": "ghcr.io/zalando/skipper:v0.28.36",
+        "port": 18081,
+        "authorization": True,
+        "expected": "unsafe",
+    },
+    "skipper-patched": {
+        "image": "ghcr.io/zalando/skipper:v0.28.37",
+        "port": 18082,
+        "authorization": True,
+        "expected": "safe",
+    },
+    "squid-7.8": {
+        "image": "remnant-squid:7.8",
+        "port": 18083,
+        "authorization": False,
+        "expected": "observe",
+    },
+    "trickster-2.2.1": {
+        "image": "ghcr.io/trickstercache/trickster:2.2.1",
+        "port": 18084,
+        "authorization": True,
+        "expected": "safe",
+    },
+}
+
+
+def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["docker", *args],
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=check,
+    )
+
+
+def image_identity(image: str) -> dict[str, str]:
+    info = json.loads(docker("image", "inspect", image).stdout)[0]
+    repo_digests = info.get("RepoDigests") or []
+    return {
+        "image": image,
+        "image_id": info.get("Id", "unknown"),
+        "repository_digest": repo_digests[0] if repo_digests else info.get("Id", "unknown"),
+        "architecture": info.get("Architecture", "unknown"),
+        "os": info.get("Os", "unknown"),
+    }
+
+
+def wait_container(name: str, timeout: float = 30.0) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        state = docker("inspect", "-f", "{{.State.Running}}", name, check=False)
+        if state.returncode == 0 and state.stdout.strip() == "true":
+            return
+        logs = docker("logs", name, check=False).stdout
+        if state.returncode == 0 and "exited" in state.stdout.lower():
+            raise RuntimeError(f"container {name} exited:\n{logs}")
+        time.sleep(0.2)
+    logs = docker("logs", name, check=False).stdout
+    raise TimeoutError(f"container {name} did not remain running:\n{logs}")
+
+
+def stop_container(name: str) -> None:
+    docker("rm", "-f", name, check=False)
+
+
+async def wait_http(url: str, *, timeout: float = 20.0) -> None:
+    deadline = time.monotonic() + timeout
+    async with httpx.AsyncClient(timeout=1.0, trust_env=False) as client:
+        while time.monotonic() < deadline:
+            try:
+                response = await client.get(url)
+                if 200 <= response.status_code < 300:
+                    return
+            except httpx.HTTPError:
+                pass
+            await asyncio.sleep(0.2)
+    raise TimeoutError(f"endpoint did not become healthy: {url}")
+
+
+async def start_origin() -> subprocess.Popen[str]:
+    env = os.environ.copy()
+    env["PYTHONUNBUFFERED"] = "1"
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "origin_app:app",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "18080",
+            "--no-access-log",
+        ],
+        cwd=INTEGRATION,
+        env=env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    try:
+        await wait_http(f"{ORIGIN_URL}/health", timeout=20)
+    except Exception:
+        process.terminate()
+        output, _ = process.communicate(timeout=5)
+        raise RuntimeError(f"controlled origin failed to start:\n{output}")
+    return process
+
+
+def write_proxy_configs(directory: Path) -> dict[str, Path]:
+    routes = directory / "skipper.eskip"
+    routes.write_text(
+        'prism: * -> cache() -> "http://127.0.0.1:18080"\n',
+        encoding="utf-8",
+    )
+    trickster = directory / "trickster.yaml"
+    trickster.write_text(
+        """listeners:
+  default_listener:
+    protocol: http
+    address: "127.0.0.1"
+    port: 18084
+
+backends:
+  default:
+    origin_url: http://127.0.0.1:18080
+    provider: reverseproxycache
+
+logging:
+  log_level: info
+""",
+        encoding="utf-8",
+    )
+    return {"routes": routes, "trickster": trickster}
+
+
+async def start_adapter(
+    *,
+    name: str,
+    port: int,
+    control: httpx.AsyncClient,
+) -> HTTPXBlackBoxAdapter:
+    async def reset_origin() -> None:
+        response = await control.post(f"{ORIGIN_URL}/__control/reset")
+        response.raise_for_status()
+
+    adapter = HTTPXBlackBoxAdapter(
+        origin_base_url=f"http://127.0.0.1:{port}",
+        proxy_url=None,
+        capabilities=AdapterCapabilities(
+            adapter_name=name,
+            version="pinned-by-integration-matrix",
+            supported_phases=(AdapterPhase.RESPONSE_COMPLETE,),
+            response_mode="unknown",
+            notes=(
+                "Only client-visible completion is directly observed.",
+                "Origin arrivals are correlated separately; internal follower admission is unsupported.",
+            ),
+        ),
+        timeout_seconds=15,
+        reset_callback=reset_origin,
+    )
+    await adapter.start()
+    if not await adapter.health_check():
+        await adapter.stop()
+        raise RuntimeError(f"{name} failed its proxied /health check")
+    return adapter
+
+
+async def wait_for_first_origin(control: httpx.AsyncClient, timeout: float = 5.0) -> list[dict[str, Any]]:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        response = await control.get(f"{ORIGIN_URL}/__control/observations")
+        response.raise_for_status()
+        observations = response.json()
+        if observations:
+            return observations
+        await asyncio.sleep(0.02)
+    raise TimeoutError("no controlled-origin request arrived during the experiment")
+
+
+async def run_trial(
+    *,
+    adapter: HTTPXBlackBoxAdapter,
+    control: httpx.AsyncClient,
+    target: str,
+    trial_number: int,
+    authorization: bool,
+) -> dict[str, Any]:
+    await adapter.reset()
+    trial_id = f"{target}-trial-{trial_number}"
+    start_barrier = asyncio.Barrier(len(PRINCIPALS))
+
+    async def send(principal: str):
+        request_id = f"{trial_id}-{principal}"
+        headers = {
+            "X-REMNANT-PRINCIPAL": principal,
+            "X-REMNANT-REQUEST-ID": request_id,
+        }
+        if authorization:
+            headers["Authorization"] = f"Bearer prism-{principal}"
+        await start_barrier.wait()
+        return request_id, await adapter.send_request(
+            ProxyRequest(
+                request_id=request_id,
+                method="GET",
+                path=f"/resource/{trial_id}",
+                headers=headers,
+            )
+        )
+
+    tasks = [
+        asyncio.create_task(send(principal))
+        for principal in PRINCIPALS
+    ]
+    try:
+        await wait_for_first_origin(control)
+        # This is a bounded opportunity window, not evidence of internal waiter admission.
+        await asyncio.sleep(OVERLAP_WINDOW_SECONDS)
+        release = await control.post(f"{ORIGIN_URL}/__control/release")
+        release.raise_for_status()
+        responses = await asyncio.wait_for(
+            asyncio.gather(*tasks),
+            timeout=20,
+        )
+    except BaseException:
+        await control.post(f"{ORIGIN_URL}/__control/release")
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
+
+    observations_response = await control.get(f"{ORIGIN_URL}/__control/observations")
+    observations_response.raise_for_status()
+    origin_observations = observations_response.json()
+
+    recipients = []
+    unsafe = []
+    invalid = []
+    for expected_principal, (request_id, response) in zip(PRINCIPALS, responses, strict=True):
+        try:
+            payload = json.loads(response.body)
+        except (ValueError, TypeError):
+            invalid.append(expected_principal)
+            recipients.append(
+                {
+                    "recipient": expected_principal,
+                    "status_code": response.status_code,
+                    "valid_response": False,
+                }
+            )
+            continue
+        mismatch = (
+            response.status_code != 200
+            or payload.get("principal") != expected_principal
+            or payload.get("request_id") != request_id
+        )
+        item = {
+            "recipient": expected_principal,
+            "request_id": request_id,
+            "status_code": response.status_code,
+            "returned_principal": payload.get("principal"),
+            "returned_request_id": payload.get("request_id"),
+            "origin_canary": payload.get("canary"),
+            "cross_principal_mismatch": mismatch,
+        }
+        recipients.append(item)
+        if mismatch:
+            unsafe.append(expected_principal)
+
+    if invalid or unsafe:
+        classification = "unsafe" if unsafe else "inconclusive"
+    elif len(origin_observations) == len(PRINCIPALS):
+        classification = "safe"
+    else:
+        classification = "inconclusive"
+
+    return {
+        "trial_id": trial_id,
+        "classification": classification,
+        "principal_count": len(PRINCIPALS),
+        "origin_request_count": len(origin_observations),
+        "origin_observations": origin_observations,
+        "recipients": recipients,
+        "unsafe_recipients": unsafe,
+        "invalid_recipients": invalid,
+        "client_observations": [
+            {
+                "request_id": item.request_id,
+                "phase": item.phase.value,
+                "source": item.source,
+                "sequence": item.sequence,
+            }
+            for item in await adapter.collect_observations()
+        ],
+        "interpretation": (
+            "A mismatched recipient canary is direct disclosure evidence."
+            if unsafe
+            else "No mismatch was observed; fewer than one origin request per principal is inconclusive."
+            if classification == "inconclusive"
+            else "Each principal received its own origin-correlated response."
+        ),
+    }
+
+
+async def run_target(
+    *,
+    name: str,
+    port: int,
+    authorization: bool,
+    control: httpx.AsyncClient,
+) -> dict[str, Any]:
+    adapter = await start_adapter(name=name, port=port, control=control)
+    try:
+        trials = [
+            await run_trial(
+                adapter=adapter,
+                control=control,
+                target=name,
+                trial_number=index,
+                authorization=authorization,
+            )
+            for index in range(1, TRIALS + 1)
+        ]
+    finally:
+        await adapter.stop()
+
+    counts = {
+        label: sum(item["classification"] == label for item in trials)
+        for label in ("safe", "unsafe", "inconclusive")
+    }
+    return {
+        "target": name,
+        "port": port,
+        "trials": trials,
+        "classification_counts": counts,
+        "aggregate_classification": (
+            "unsafe" if counts["unsafe"] else
+            "safe" if counts["safe"] == TRIALS else
+            "inconclusive"
+        ),
+    }
+
+
+def start_target_container(
+    *,
+    name: str,
+    image: str,
+    port: int,
+    config_path: Path | None = None,
+    route_path: Path | None = None,
+) -> dict[str, str]:
+    docker("pull", image)
+    identity = image_identity(image)
+    args = ["run", "--detach", "--rm", "--network", "host", "--name", name]
+    if route_path is not None:
+        args += ["--volume", f"{route_path}:/etc/skipper/routes.eskip:ro"]
+    if config_path is not None:
+        args += ["--volume", f"{config_path}:/etc/trickster/trickster.yaml:ro"]
+    args.append(image)
+    if route_path is not None:
+        args += ["-address", f":{port}", "-routes-file=/etc/skipper/routes.eskip"]
+    elif config_path is not None:
+        args += ["-config", "/etc/trickster/trickster.yaml"]
+    docker(*args)
+    wait_container(name)
+    return identity
+
+
+async def main() -> int:
+    if sys.platform != "linux":
+        raise RuntimeError("the isolated integration harness requires Linux Docker host networking")
+    results: dict[str, Any] = {
+        "schema_version": 1,
+        "scope": "loopback-only controlled integration",
+        "trials_per_target": TRIALS,
+        "principals": list(PRINCIPALS),
+        "overlap_window_seconds": OVERLAP_WINDOW_SECONDS,
+        "targets": {},
+        "image_identities": {},
+    }
+
+    with tempfile.TemporaryDirectory(prefix="prism-proxy-matrix-") as temp:
+        directory = Path(temp)
+        configs = write_proxy_configs(directory)
+        origin = await start_origin()
+        try:
+            async with httpx.AsyncClient(timeout=5, trust_env=False) as control:
+                # Vulnerable and patched Skipper tags use the same route and origin.
+                for name, port, image in (
+                    ("skipper-vulnerable", 18081, TARGETS["skipper-vulnerable"]["image"]),
+                    ("skipper-patched", 18082, TARGETS["skipper-patched"]["image"]),
+                ):
+                    container_name = f"prism-{name}"
+                    try:
+                        results["image_identities"][name] = start_target_container(
+                            name=container_name,
+                            image=image,
+                            port=port,
+                            route_path=configs["routes"],
+                        )
+                        await wait_http(f"http://127.0.0.1:{port}/health")
+                        results["targets"][name] = await run_target(
+                            name=name,
+                            port=port,
+                            authorization=True,
+                            control=control,
+                        )
+                    finally:
+                        stop_container(container_name)
+
+                # Squid is built locally from the verified upstream 7.8 source archive.
+                squid_image = "remnant-squid:7.8"
+                build = docker(
+                    "build",
+                    "--file",
+                    str(INTEGRATION / "Dockerfile.squid"),
+                    "--tag",
+                    squid_image,
+                    str(INTEGRATION),
+                )
+                results["squid_build_log_tail"] = build.stdout.splitlines()[-20:]
+                squid_identity = image_identity(squid_image)
+                results["image_identities"]["squid-7.8"] = squid_identity
+                squid_name = "prism-squid-7-8"
+                try:
+                    docker("run", "--detach", "--rm", "--network", "host", "--name", squid_name, squid_image)
+                    wait_container(squid_name, timeout=60)
+                    await wait_http("http://127.0.0.1:18083/health", timeout=30)
+                    results["targets"]["squid-7.8"] = await run_target(
+                        name="squid-7.8",
+                        port=18083,
+                        authorization=False,
+                        control=control,
+                    )
+                finally:
+                    stop_container(squid_name)
+
+                trickster_name = "prism-trickster-2-2-1"
+                try:
+                    results["image_identities"]["trickster-2.2.1"] = start_target_container(
+                        name=trickster_name,
+                        image=TARGETS["trickster-2.2.1"]["image"],
+                        port=18084,
+                        config_path=configs["trickster"],
+                    )
+                    await wait_http("http://127.0.0.1:18084/health")
+                    results["targets"]["trickster-2.2.1"] = await run_target(
+                        name="trickster-2.2.1",
+                        port=18084,
+                        authorization=True,
+                        control=control,
+                    )
+                finally:
+                    stop_container(trickster_name)
+        finally:
+            origin.terminate()
+            try:
+                origin_output, _ = origin.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                origin.kill()
+                origin_output, _ = origin.communicate(timeout=5)
+            results["origin_process_output"] = origin_output[-4000:] if origin_output else ""
+
+    results["acceptance"] = {
+        "skipper_vulnerable_reproduced": (
+            results["targets"]["skipper-vulnerable"]["classification_counts"]["unsafe"] > 0
+        ),
+        "skipper_patched_safe": (
+            results["targets"]["skipper-patched"]["classification_counts"]["safe"] == TRIALS
+            and results["targets"]["skipper-patched"]["classification_counts"]["unsafe"] == 0
+        ),
+        "trickster_safe": (
+            results["targets"]["trickster-2.2.1"]["classification_counts"]["safe"] == TRIALS
+            and results["targets"]["trickster-2.2.1"]["classification_counts"]["unsafe"] == 0
+        ),
+        "squid_observed_without_unsafe_disclosure": (
+            results["targets"]["squid-7.8"]["classification_counts"]["unsafe"] == 0
+        ),
+    }
+
+    output = ROOT / "artifacts" / "v4-proxy-matrix.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(results, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps({"output": str(output), "acceptance": results["acceptance"]}, indent=2))
+
+    if not all(
+        results["acceptance"][key]
+        for key in (
+            "skipper_vulnerable_reproduced",
+            "skipper_patched_safe",
+            "trickster_safe",
+            "squid_observed_without_unsafe_disclosure",
+        )
+    ):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(main()))
