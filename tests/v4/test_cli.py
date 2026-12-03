@@ -95,3 +95,42 @@ principals:
     assert output["experiment_id"] == "cli-config"
     assert output["key_mode"] == "principal_resource"
     assert len(output["configuration_sha256"]) == 64
+
+
+
+def test_cli_runs_two_principal_yaml_experiment(tmp_path, capsys):
+    config_path = tmp_path / "experiment.yml"
+    config_path.write_text(
+        """
+schema_version: 1
+experiment:
+  id: cli-run-config
+  name: Config-driven follower revocation
+resource:
+  id: report-1
+coalescing:
+  key_mode: resource_only
+schedule:
+  timeout_seconds: 2
+principals:
+  - label: alice
+    credential_state: valid
+    result_state: fresh
+    resources: [report-1]
+  - label: bob
+    credential_state: valid
+    result_state: cached
+    resources: [report-1]
+""",
+        encoding="utf-8",
+    )
+    database = tmp_path / "config-run.sqlite3"
+    assert main(
+        ["demo", "--config", str(config_path), "--database", str(database)]
+    ) == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["mode"] == "unsafe"
+    assert output["leader_principal"] == "alice"
+    assert output["follower_principal"] == "bob"
+    assert output["follower_classification"] == "unsafe"
+    assert output["evidence_integrity_valid"] is True
