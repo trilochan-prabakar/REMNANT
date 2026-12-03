@@ -38,8 +38,11 @@ RUN mkdir -p /var/spool/squid /var/log/squid /run/squid \
 
 COPY squid.conf /etc/squid/squid.conf
 
-RUN squid -k parse -f /etc/squid/squid.conf
+RUN squid -k parse -f /etc/squid/squid.conf \
+    && squid -z -N -f /etc/squid/squid.conf \
+    && rm -f /var/run/squid.pid /run/squid.pid \
+    && chown -R proxy:proxy /var/spool/squid /var/log/squid /run/squid
 
 EXPOSE 18083
 
-CMD ["sh", "-c", "squid -z -f /etc/squid/squid.conf && exec squid -N -f /etc/squid/squid.conf"]
+CMD ["squid", "-N", "-f", "/etc/squid/squid.conf"]
