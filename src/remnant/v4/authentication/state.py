@@ -113,7 +113,7 @@ class AuthStateController:
                 principal_label=principal,
                 metadata={
                     "change": "registered",
-                    "credential_state": credential_state.value,
+                    "identity_validity": credential_state.value,
                     "result_state": result_state.value,
                 },
             )
@@ -164,7 +164,7 @@ class AuthStateController:
                     "change": "authentication_result",
                     "previous_state": current.result_state.value,
                     "current_state": new_state.value,
-                    "credential_state": current.credential_state.value,
+                    "identity_validity": current.credential_state.value,
                 },
             )
 
@@ -206,12 +206,12 @@ class AuthStateController:
                 evaluated_at=datetime.now(timezone.utc).isoformat(),
             )
             self.journal.record(
-                EventType.AUTHORIZATION_DECIDED,
+                EventType.AUTHENTICATION_EVALUATED,
                 request_id=decision.decision_id,
                 principal_label=principal,
                 metadata={
                     "component": "authentication_controller",
-                    "credential_state": credential_state.value,
+                    "identity_validity": credential_state.value,
                     "result_state": result_state.value,
                     "decision": status.value,
                 },
