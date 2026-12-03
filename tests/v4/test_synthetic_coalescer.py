@@ -177,3 +177,93 @@ def test_response_snapshot_does_not_persist_in_event_metadata():
         assert lab.canary_for("alice", "private-report") not in metadata_text
 
     asyncio.run(scenario())
+
+
+
+def test_cancelled_follower_does_not_cancel_shared_flight_for_other_waiters():
+    async def scenario():
+        lab = OriginLab()
+        lab.grant("alice", "cancel-report")
+        origin_transport = httpx.ASGITransport(app=lab.create_app())
+        async with httpx.AsyncClient(
+            transport=origin_transport, base_url="http://origin.test"
+        ) as origin:
+            gate = AsyncBarrier("hold-shared-flight")
+            lab.attach_barrier("cancel-report", gate)
+            coalescer = SyntheticCoalescer(origin_client=origin)
+            proxy_transport = httpx.ASGITransport(app=coalescer.create_app())
+            async with httpx.AsyncClient(
+                transport=proxy_transport, base_url="http://proxy.test"
+            ) as proxy:
+                leader = asyncio.create_task(
+                    proxy.get("/resource/cancel-report", headers={"X-REMNANT-PRINCIPAL": "alice"})
+                )
+                await gate.wait_until_reached(timeout=1)
+                cancelled_follower = asyncio.create_task(
+                    proxy.get("/resource/cancel-report", headers={"X-REMNANT-PRINCIPAL": "bob"})
+                )
+                surviving_follower = asyncio.create_task(
+                    proxy.get("/resource/cancel-report", headers={"X-REMNANT-PRINCIPAL": "carol"})
+                )
+                await coalescer.wait_for_followers("cancel-report", "alice", count=2, timeout=1)
+                cancelled_follower.cancel()
+                try:
+                    await cancelled_follower
+                except asyncio.CancelledError:
+                    pass
+                else:
+                    raise AssertionError("cancelled follower did not propagate cancellation")
+                gate.release()
+                leader_response, survivor_response = await asyncio.gather(leader, surviving_follower)
+
+        assert leader_response.status_code == 200
+        assert survivor_response.status_code == 200
+        assert survivor_response.json()["principal"] == "alice"
+
+    asyncio.run(scenario())
+
+
+def test_cancelled_leader_unblocks_followers_with_gateway_error():
+    async def scenario():
+        lab = OriginLab()
+        lab.grant("alice", "leader-cancel-report")
+        origin_transport = httpx.ASGITransport(app=lab.create_app())
+        async with httpx.AsyncClient(
+            transport=origin_transport, base_url="http://origin.test"
+        ) as origin:
+            gate = AsyncBarrier("hold-cancelled-leader")
+            lab.attach_barrier("leader-cancel-report", gate)
+            coalescer = SyntheticCoalescer(origin_client=origin)
+            proxy_transport = httpx.ASGITransport(app=coalescer.create_app())
+            async with httpx.AsyncClient(
+                transport=proxy_transport, base_url="http://proxy.test"
+            ) as proxy:
+                leader = asyncio.create_task(
+                    proxy.get(
+                        "/resource/leader-cancel-report",
+                        headers={"X-REMNANT-PRINCIPAL": "alice"},
+                    )
+                )
+                await gate.wait_until_reached(timeout=1)
+                follower = asyncio.create_task(
+                    proxy.get(
+                        "/resource/leader-cancel-report",
+                        headers={"X-REMNANT-PRINCIPAL": "bob"},
+                    )
+                )
+                await coalescer.wait_for_followers(
+                    "leader-cancel-report", "alice", count=1, timeout=1
+                )
+                leader.cancel()
+                try:
+                    await leader
+                except asyncio.CancelledError:
+                    pass
+                else:
+                    raise AssertionError("cancelled leader did not propagate cancellation")
+                follower_response = await follower
+
+        assert follower_response.status_code == 502
+        assert follower_response.json()["error"] == "leader_cancelled"
+
+    asyncio.run(scenario())
