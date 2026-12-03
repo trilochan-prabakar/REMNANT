@@ -85,11 +85,11 @@ def image_identity(image: str) -> dict[str, str]:
 def wait_container(name: str, timeout: float = 30.0) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        state = docker("inspect", "-f", "{{.State.Running}}", name, check=False)
-        if state.returncode == 0 and state.stdout.strip() == "true":
+        state = docker("inspect", "-f", "{{.State.Status}}", name, check=False)
+        if state.returncode == 0 and state.stdout.strip() == "running":
             return
-        logs = docker("logs", name, check=False).stdout
-        if state.returncode == 0 and "exited" in state.stdout.lower():
+        if state.returncode == 0 and state.stdout.strip() in {"exited", "dead"}:
+            logs = docker("logs", name, check=False).stdout
             raise RuntimeError(f"container {name} exited:\n{logs}")
         time.sleep(0.2)
     logs = docker("logs", name, check=False).stdout
@@ -373,6 +373,16 @@ async def run_target(
             )
             for index in range(1, TRIALS + 1)
         ]
+        same_principal_control = None
+        if name in {"trickster-2.2.1", "skipper-patched"}:
+            same_principal_control = await run_trial(
+                adapter=adapter,
+                control=control,
+                target=f"{name}-same-principal",
+                trial_number=1,
+                authorization=authorization,
+                principals=("alice", "alice", "alice", "alice"),
+            )
     finally:
         await adapter.stop()
 
@@ -380,17 +390,6 @@ async def run_target(
         label: sum(item["classification"] == label for item in trials)
         for label in ("safe", "unsafe", "inconclusive")
     }
-    same_principal_control = None
-    if name in {"trickster-2.2.1", "skipper-patched"}:
-        same_principal_control = await run_trial(
-            adapter=adapter,
-            control=control,
-            target=f"{name}-same-principal",
-            trial_number=1,
-            authorization=authorization,
-            principals=("alice", "alice", "alice", "alice"),
-        )
-
     return {
         "target": name,
         "port": port,
@@ -415,7 +414,7 @@ def start_target_container(
 ) -> dict[str, str]:
     docker("pull", image)
     identity = image_identity(image)
-    args = ["run", "--detach", "--rm", "--network", "host", "--name", name]
+    args = ["run", "--detach", "--network", "host", "--name", name]
     if route_path is not None:
         args += ["--volume", f"{route_path}:/etc/skipper/routes.eskip:ro"]
     if config_path is not None:
@@ -485,7 +484,7 @@ async def main() -> int:
                 results["image_identities"]["squid-7.8"] = squid_identity
                 squid_name = "prism-squid-7-8"
                 try:
-                    docker("run", "--detach", "--rm", "--network", "host", "--name", squid_name, squid_image)
+                    docker("run", "--detach", "--network", "host", "--name", squid_name, squid_image)
                     wait_container(squid_name, timeout=60)
                     await wait_http("http://127.0.0.1:18083/health", timeout=30)
                     results["targets"]["squid-7.8"] = await run_target(
@@ -538,11 +537,10 @@ async def main() -> int:
         "trickster_same_principal_control": (
             results["targets"]["trickster-2.2.1"]["same_principal_control"]["classification"] == "safe"
             and results["targets"]["trickster-2.2.1"]["same_principal_control"]["origin_request_count"] == 1
-            and all(
-                not item["response_request_id_matches"]
-                or item["returned_principal"] == "alice"
+            and len({
+                item["returned_request_id"]
                 for item in results["targets"]["trickster-2.2.1"]["same_principal_control"]["recipients"]
-            )
+            }) == 1
         ),
         "squid_observed_without_unsafe_disclosure": (
             results["targets"]["squid-7.8"]["classification_counts"]["unsafe"] == 0
