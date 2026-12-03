@@ -58,8 +58,8 @@ def _safe_metadata(metadata: dict[str, Any] | None) -> tuple[tuple[str, str | in
             raise ValueError(f"metadata key is not in the approved evidence schema: {key}")
         if not isinstance(value, _ALLOWED_VALUE_TYPES):
             raise TypeError(f"metadata value for {key!r} must be a scalar")
-        if isinstance(value, str) and len(value) > 512:
-            raise ValueError(f"metadata value for {key!r} exceeds 512 characters")
+        if isinstance(value, str) and not _SAFE_LABEL.fullmatch(value):
+            raise ValueError(f"metadata value for {key!r} must be a safe synthetic label")
         safe.append((key, value))
     return tuple(sorted(safe))
 
