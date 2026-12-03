@@ -106,3 +106,30 @@ def test_adapter_rejects_credentials_embedded_in_endpoint_urls():
             capabilities=_capabilities(),
             transport=httpx.MockTransport(lambda request: httpx.Response(200)),
         )
+
+
+def test_httpx_adapter_accepts_direct_reverse_proxy_endpoint_mode():
+    adapter = HTTPXBlackBoxAdapter(
+        origin_base_url="http://127.0.0.1:8080",
+        proxy_url=None,
+        capabilities=_capabilities(),
+        direct_endpoint=True,
+    )
+    assert adapter.direct_endpoint is True
+    assert adapter.proxy_url is None
+
+
+def test_httpx_adapter_requires_explicit_direct_mode_without_forward_proxy():
+    with pytest.raises(ValueError, match="direct_endpoint=True"):
+        HTTPXBlackBoxAdapter(
+            origin_base_url="http://127.0.0.1:8080",
+            proxy_url=None,
+            capabilities=_capabilities(),
+        )
+    with pytest.raises(ValueError, match="cannot be combined"):
+        HTTPXBlackBoxAdapter(
+            origin_base_url="http://127.0.0.1:8080",
+            proxy_url="http://127.0.0.1:3128",
+            capabilities=_capabilities(),
+            direct_endpoint=True,
+        )
