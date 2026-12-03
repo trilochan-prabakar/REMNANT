@@ -1,7 +1,18 @@
-"""V4 package-boundary smoke tests."""
+"""V4 package-boundary and public API smoke tests."""
 
 
-def test_v4_namespace_imports_without_loading_legacy_modules():
+def test_v4_namespace_exports_phase_one_primitives():
     import remnant.v4
 
-    assert remnant.v4.__all__ == []
+    assert set(remnant.v4.__all__) == {
+        "AsyncBarrier",
+        "BarrierAborted",
+        "BarrierAlreadyReleased",
+        "BarrierNotReached",
+        "EventJournal",
+        "EventType",
+        "ExperimentEvent",
+        "OriginLab",
+        "OriginObservation",
+    }
+    assert remnant.v4.OriginLab is not None
