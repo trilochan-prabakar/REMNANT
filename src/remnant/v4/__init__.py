@@ -12,6 +12,11 @@ from remnant.v4.authentication.state import (
 )
 from remnant.v4.core.events import EventJournal, EventType, ExperimentEvent
 from remnant.v4.origin.lab import OriginLab, OriginObservation
+from remnant.v4.oracle.recipient import (
+    OracleClassification,
+    RecipientDecision,
+    evaluate_recipient,
+)
 from remnant.v4.scheduler.cohort import CohortBarrier, CohortSnapshot
 from remnant.v4.scheduler.phase_scheduler import PhaseScheduler
 from remnant.v4.scheduler.barriers import (
@@ -37,6 +42,9 @@ __all__ = [
     "EventJournal",
     "EventType",
     "ExperimentEvent",
+    "OracleClassification",
+    "RecipientDecision",
+    "evaluate_recipient",
     "OriginLab",
     "OriginObservation",
 ]
