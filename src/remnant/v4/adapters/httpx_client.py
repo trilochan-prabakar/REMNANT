@@ -140,14 +140,15 @@ class HTTPXBlackBoxAdapter:
             body=response.content,
             elapsed_seconds=elapsed,
         )
-        observation = ProxyObservation(
-            observation_id=f"client-response-{len(self._observations) + 1}",
-            request_id=request.request_id,
-            phase=AdapterPhase.RESPONSE_COMPLETE,
-            source="client_observation",
-            sequence=len(self._observations) + 1,
-        )
         async with self._lock:
+            sequence = len(self._observations) + 1
+            observation = ProxyObservation(
+                observation_id=f"client-response-{sequence}",
+                request_id=request.request_id,
+                phase=AdapterPhase.RESPONSE_COMPLETE,
+                source="client_observation",
+                sequence=sequence,
+            )
             self._observations.append(observation)
         return result
 
