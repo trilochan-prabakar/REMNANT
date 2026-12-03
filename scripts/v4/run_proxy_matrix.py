@@ -251,6 +251,7 @@ async def run_trial(
     trial_number: int,
     authorization: bool,
     principals: tuple[str, ...] = PRINCIPALS,
+    cacheable: bool = False,
 ) -> dict[str, Any]:
     await adapter.reset()
     trial_id = f"{target}-trial-{trial_number}"
@@ -264,6 +265,8 @@ async def run_trial(
         }
         if authorization:
             headers["Authorization"] = f"Bearer prism-{principal}"
+        if cacheable:
+            headers["X-REMNANT-CACHEABLE"] = "true"
         await start_barrier.wait()
         return request_id, await adapter.send_request(
             ProxyRequest(
@@ -409,6 +412,7 @@ async def run_target(
                 trial_number=1,
                 authorization=authorization,
                 principals=("alice", "alice", "alice", "alice"),
+                cacheable=True,
             )
     finally:
         await adapter.stop()
@@ -613,6 +617,14 @@ async def main() -> int:
             results["targets"]["trickster-2.2.0"]["classification_counts"]["safe"] == TRIALS
             and results["targets"]["trickster-2.2.0"]["classification_counts"]["unsafe"] == 0
         ),
+        "skipper_patched_same_principal_control": (
+            results["targets"]["skipper-patched"]["same_principal_control"]["classification"] == "safe"
+            and results["targets"]["skipper-patched"]["same_principal_control"]["origin_request_count"] == 1
+            and len({
+                item["returned_request_id"]
+                for item in results["targets"]["skipper-patched"]["same_principal_control"]["recipients"]
+            }) == 1
+        ),
         "trickster_same_principal_control": (
             results["targets"]["trickster-2.2.0"]["same_principal_control"]["classification"] == "safe"
             and results["targets"]["trickster-2.2.0"]["same_principal_control"]["origin_request_count"] == 1
@@ -635,6 +647,7 @@ async def main() -> int:
             "skipper_vulnerable_reproduced",
             "skipper_patched_safe",
             "trickster_safe",
+            "skipper_patched_same_principal_control",
             "trickster_same_principal_control",
             "squid_observed_without_unsafe_disclosure",
         )
