@@ -170,12 +170,12 @@ src/remnant/v4/
   identity/         dimensions, differential probes, discovery
   scheduler/        barriers, phases, event timeline
   authentication/   credentials, state machine, helper controller
-  adapters/         base contract and proxy-specific adapters
+  adapters/         capability contract and proxy-specific adapters
   origin/           controlled server, canaries, logs, streaming
-  oracle/            authorization, response eligibility, isolation
-  evidence/          events, collector, storage, integrity
-  reporting/         metrics, JSON/HTML reports
-  cli/               command entry point
+  oracle/           authorization, response eligibility, isolation
+  evidence/         events, collector, storage, integrity
+  reporting/        metrics, JSON/HTML reports
+  cli/              command entry point
 ```
 
 Adapter contract (conceptual):
@@ -271,42 +271,50 @@ Metrics must disclose denominators, excluded/invalid runs, and confidence interv
 
 New dependencies must be justified and pinned or bounded consistently with the existing project.
 
+
 ## 13. Phased implementation roadmap
 
 ### Phase 0 — Repository foundation
-Create the V4 branch (done), record the V3/V4 boundary, add V4 docs and package skeleton, validate packaging and prove V3 regression tests remain unchanged.
+Create the V4 branch, record the V3/V4 boundary, add V4 docs and package skeleton, validate packaging, and prove V3 regression tests remain unchanged. Implemented; branch/CI verification recorded separately.
 
 ### Phase 1 — Controlled origin and event model
-Implement principal canaries, authorization decisions, request IDs, event logging, delays, streaming, and barriers. Verify deterministic event traces.
+Implement principal canaries, authorization decisions, request IDs, event logging, delays, streaming, and barriers. Implemented; CI passed on the verified baseline.
 
 ### Phase 2 — Authentication controller
-Implement six authentication states and explicit transitions. Test credential validity separately from cached authentication results.
+Implement six authentication states and explicit transitions. Test credential validity separately from cached authentication results. Implemented; CI passed on the verified baseline.
 
-### Phase 3 — Scheduler
-Implement leader/follower orchestration, barrier release, deadlines, cancellation, phase support declarations, and event timelines. Test ordering and repeatability using a synthetic coalescer.
+### Phase 3 — Scheduler and synthetic coalescer
+Implement leader/follower orchestration, barrier release, deadlines, cancellation, and event timelines. Initial implementation complete; synthetic tests pass. Adapter-observable phase scheduling remains distinct and is not inferred from synthetic barriers.
 
-### Phase 4 — Synthetic coalescing target and oracle
-Build a controlled target with safe and deliberately faulty modes. Validate SAFE/UNSAFE/INCONCLUSIVE classification and all fault models before integrating real proxies.
+### Phase 4 — Recipient oracle
+Build safe and deliberately faulty synthetic modes. Validate SAFE/UNSAFE/INCONCLUSIVE classification, per-principal body/header canaries, and fault models. Initial implementation complete; CI passed on the verified baseline.
 
-### Phase 5 — First real adapter
-Start with Squid 7.x. Determine supported observable phases, execute black-box experiments, and document adapter limitations.
+### Phase 5 — Durable evidence and CLI
+Persist event and recipient-decision evidence in a V4-only transactional SQLite store; verify both hash chains; provide demo, validate-config, list, verify, and export commands. Initial implementation complete. Hash chains are not an external signature or immutable trust anchor.
 
-### Phase 6 — Skipper regression
-The advisory's affected-version header lists through v0.28.36 and fixed v0.28.37; its detailed description also contains a stale/inconsistent range through v0.27.33. Source-level fix commit `dbf1338b8f9c5e8459418606aff3d8c4ea96f519` (PR #4344) and release v0.28.37 confirm the patched target. Use v0.28.36 as the pre-fix candidate and v0.28.37 as the patched candidate, verify image digests, and reproduce the published case in an isolated lab.
+### Phase 6 — Identity discovery and adapter contract
+Implement one-factor-at-a-time response-dimension discovery and a common capability-aware adapter interface. Document which observations are real and which phases remain unsupported. Initial implementation added; expanded interaction discovery remains pending.
 
-### Phase 7 — Trickster adapter
-Test applicable collapsed and progressive forwarding phases; document where its semantics differ.
+### Phase 7 — Squid 7.x adapter
+Build a version-pinned isolated Squid fixture. Verify the exact Squid release, configuration, collapsed-forwarding eligibility, and supported observable phases. Do not use origin barriers as proof of Squid internal phases. Run per-recipient authorization and response eligibility experiments.
 
-### Phase 8 — Identity discovery and interaction testing
-Add differential dimensions, selected combinations, negative controls, and high-risk authentication/scheduling interactions.
+### Phase 8 — Skipper security regression
+The advisory's affected-version header lists through v0.28.36 and fixed v0.28.37; its detailed description also contains a stale/inconsistent range through v0.27.33. Source-level fix commit dbf1338b8f9c5e8459418606aff3d8c4ea96f519 (PR #4344) and release v0.28.37 confirm the patched target. Use v0.28.36 as the pre-fix candidate and v0.28.37 as the patched candidate, verify image digests, and reproduce the published case in an isolated lab. Treat this as known-vulnerability regression, not a new finding.
 
-### Phase 9 — Evaluation
-Run repeated experiments, ablations, cross-architecture comparisons, statistical summaries, and limitation analysis.
+### Phase 9 — Trickster adapter
+Test applicable collapsed and progressive forwarding phases; document where its semantics differ and declare unsupported phases explicitly.
 
-### Phase 10 — Release and publication package
+### Phase 10 — Interaction discovery and experimental orchestration
+Extend identity probing to selected combinations, phase/authentication interaction schedules, negative controls, and controlled fault injection. Include public sharing, private/no-store, Vary, Set-Cookie, and stale/revalidation controls where the target supports them.
+
+### Phase 11 — Evaluation
+Run repeated experiments, ablations, cross-architecture comparisons, statistical summaries, and limitation analysis. Use the declared repetition policy and report invalid/excluded runs, denominators, confidence intervals, and unsupported phases.
+
+### Phase 12 — Release and publication package
 Finalize documentation, sanitized evidence, reproducibility scripts, V4 release version, research paper, and public demonstration.
 
-Every phase has an acceptance test and is not considered complete until its tests and evidence are reviewed.
+Every phase has an acceptance test and is not considered complete until its tests and evidence are reviewed. Phase labels describe engineering sequencing; they do not imply novelty.
+
 
 ## 14. Ablation study
 
