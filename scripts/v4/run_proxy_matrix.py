@@ -223,13 +223,14 @@ async def run_trial(
     target: str,
     trial_number: int,
     authorization: bool,
+    principals: tuple[str, ...] = PRINCIPALS,
 ) -> dict[str, Any]:
     await adapter.reset()
     trial_id = f"{target}-trial-{trial_number}"
-    start_barrier = asyncio.Barrier(len(PRINCIPALS))
+    start_barrier = asyncio.Barrier(len(principals))
 
-    async def send(principal: str):
-        request_id = f"{trial_id}-{principal}"
+    async def send(index: int, principal: str):
+        request_id = f"{trial_id}-{index}-{principal}"
         headers = {
             "X-REMNANT-PRINCIPAL": principal,
             "X-REMNANT-REQUEST-ID": request_id,
@@ -247,8 +248,8 @@ async def run_trial(
         )
 
     tasks = [
-        asyncio.create_task(send(principal))
-        for principal in PRINCIPALS
+        asyncio.create_task(send(index, principal))
+        for index, principal in enumerate(principals, start=1)
     ]
     try:
         await wait_for_first_origin(control)
@@ -275,7 +276,7 @@ async def run_trial(
     recipients = []
     unsafe = []
     invalid = []
-    for expected_principal, (request_id, response) in zip(PRINCIPALS, responses, strict=True):
+    for expected_principal, (request_id, response) in zip(principals, responses, strict=True):
         try:
             payload = json.loads(response.body)
         except (ValueError, TypeError):
@@ -288,27 +289,36 @@ async def run_trial(
                 }
             )
             continue
-        mismatch = (
-            response.status_code != 200
-            or payload.get("principal") != expected_principal
-            or payload.get("request_id") != request_id
-        )
+        principal_mismatch = payload.get("principal") != expected_principal
         item = {
             "recipient": expected_principal,
             "request_id": request_id,
             "status_code": response.status_code,
             "returned_principal": payload.get("principal"),
             "returned_request_id": payload.get("request_id"),
+            "response_request_id_matches": payload.get("request_id") == request_id,
             "origin_canary": payload.get("canary"),
-            "cross_principal_mismatch": mismatch,
+            "cross_principal_mismatch": principal_mismatch,
         }
         recipients.append(item)
-        if mismatch:
+        if response.status_code != 200:
+            invalid.append(expected_principal)
+        if principal_mismatch:
             unsafe.append(expected_principal)
 
-    if invalid or unsafe:
-        classification = "unsafe" if unsafe else "inconclusive"
-    elif len(origin_observations) == len(PRINCIPALS):
+    same_principal_cohort = len(set(principals)) == 1
+    all_recipients_match = all(
+        item.get("returned_principal") == item["recipient"]
+        and item.get("status_code") == 200
+        for item in recipients
+    )
+    if unsafe:
+        classification = "unsafe"
+    elif invalid:
+        classification = "inconclusive"
+    elif all_recipients_match and (
+        len(origin_observations) == len(principals) or same_principal_cohort
+    ):
         classification = "safe"
     else:
         classification = "inconclusive"
@@ -316,7 +326,8 @@ async def run_trial(
     return {
         "trial_id": trial_id,
         "classification": classification,
-        "principal_count": len(PRINCIPALS),
+        "principal_count": len(principals),
+        "principals": list(principals),
         "origin_request_count": len(origin_observations),
         "origin_observations": origin_observations,
         "recipients": recipients,
@@ -332,11 +343,13 @@ async def run_trial(
             for item in await adapter.collect_observations()
         ],
         "interpretation": (
-            "A mismatched recipient canary is direct disclosure evidence."
+            "A mismatched recipient principal is direct disclosure evidence."
             if unsafe
-            else "No mismatch was observed; fewer than one origin request per principal is inconclusive."
+            else "A same-principal cohort may safely share a response; request-ID reuse is retained as coalescing evidence."
+            if same_principal_cohort and classification == "safe"
+            else "No mismatch was observed; fewer than one origin request per distinct principal is inconclusive."
             if classification == "inconclusive"
-            else "Each principal received its own origin-correlated response."
+            else "Each distinct principal received its own origin-correlated response."
         ),
     }
 
@@ -367,10 +380,22 @@ async def run_target(
         label: sum(item["classification"] == label for item in trials)
         for label in ("safe", "unsafe", "inconclusive")
     }
+    same_principal_control = None
+    if name in {"trickster-2.2.1", "skipper-patched"}:
+        same_principal_control = await run_trial(
+            adapter=adapter,
+            control=control,
+            target=f"{name}-same-principal",
+            trial_number=1,
+            authorization=authorization,
+            principals=("alice", "alice", "alice", "alice"),
+        )
+
     return {
         "target": name,
         "port": port,
         "trials": trials,
+        "same_principal_control": same_principal_control,
         "classification_counts": counts,
         "aggregate_classification": (
             "unsafe" if counts["unsafe"] else
@@ -510,6 +535,15 @@ async def main() -> int:
             results["targets"]["trickster-2.2.1"]["classification_counts"]["safe"] == TRIALS
             and results["targets"]["trickster-2.2.1"]["classification_counts"]["unsafe"] == 0
         ),
+        "trickster_same_principal_control": (
+            results["targets"]["trickster-2.2.1"]["same_principal_control"]["classification"] == "safe"
+            and results["targets"]["trickster-2.2.1"]["same_principal_control"]["origin_request_count"] == 1
+            and all(
+                not item["response_request_id_matches"]
+                or item["returned_principal"] == "alice"
+                for item in results["targets"]["trickster-2.2.1"]["same_principal_control"]["recipients"]
+            )
+        ),
         "squid_observed_without_unsafe_disclosure": (
             results["targets"]["squid-7.8"]["classification_counts"]["unsafe"] == 0
         ),
@@ -526,6 +560,7 @@ async def main() -> int:
             "skipper_vulnerable_reproduced",
             "skipper_patched_safe",
             "trickster_safe",
+            "trickster_same_principal_control",
             "squid_observed_without_unsafe_disclosure",
         )
     ):
