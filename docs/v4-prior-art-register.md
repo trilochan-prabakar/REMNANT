@@ -5,7 +5,20 @@
 
 This is a living register, not a claim that the entire literature or all source repositories have been exhaustively searched. A candidate novelty claim remains provisional until targeted searches and source-level verification are complete.
 
-## 1. Directly overlapping request-coalescing disclosure
+## 1. Directly overlapping request-coalescing disclosures
+
+### Squid CVE-2016-10003 / SQUID-2016:10
+
+- NVD: https://nvd.nist.gov/vuln/detail/cve-2016-10003
+- Vendor advisory: https://www.squid-cache.org/Advisories/SQUID-2016_10.txt
+- Red Hat tracking record: https://bugzilla.redhat.com/show_bug.cgi?id=CVE-2016-10003
+- Affected versions: Squid 3.5.0.1–3.5.22 and 4.0.1–4.0.16.
+- Fixed versions: Squid 3.5.23 and 4.0.17.
+- Root cause: incorrect HTTP request-header comparison caused collapsed forwarding to classify some private responses as suitable for delivery to multiple clients.
+- Patch references: https://www.squid-cache.org/Versions/v3/3.5/changesets/SQUID-2016_10_a.patch and https://www.squid-cache.org/Versions/v4/changesets/squid-4-14956.patch.
+
+This is longstanding direct prior art for private-response disclosure through collapsed forwarding. It predates the current project by a decade and must be treated as a historical regression case, not a new problem statement.
+
 
 ### Zalando Skipper GHSA-9hwf-c47m-j4pg
 
