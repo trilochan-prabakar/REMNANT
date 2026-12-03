@@ -13,6 +13,7 @@ from remnant.v4.authentication.state import (
 from remnant.v4.core.events import EventJournal, EventType, ExperimentEvent
 from remnant.v4.origin.lab import OriginLab, OriginObservation
 from remnant.v4.scheduler.cohort import CohortBarrier, CohortSnapshot
+from remnant.v4.scheduler.phase_scheduler import PhaseScheduler
 from remnant.v4.scheduler.barriers import (
     AsyncBarrier,
     BarrierAborted,
@@ -29,6 +30,7 @@ __all__ = [
     "CredentialState",
     "CohortBarrier",
     "CohortSnapshot",
+    "PhaseScheduler",
     "BarrierAborted",
     "BarrierAlreadyReleased",
     "BarrierNotReached",
