@@ -11,6 +11,8 @@ def test_v4_namespace_exports_phase_one_primitives():
         "AuthStateController",
         "AuthenticationResultState",
         "CredentialState",
+        "CohortBarrier",
+        "CohortSnapshot",
         "BarrierAborted",
         "BarrierAlreadyReleased",
         "BarrierNotReached",
