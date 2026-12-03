@@ -99,8 +99,8 @@ class EventJournal:
         if not isinstance(event_type, EventType):
             raise TypeError("event_type must be an EventType")
         for name, value in (("request_id", request_id), ("principal_label", principal_label)):
-            if value is not None and (not isinstance(value, str) or not value.strip()):
-                raise ValueError(f"{name} must be a non-empty string or None")
+            if value is not None and (not isinstance(value, str) or not _SAFE_LABEL.fullmatch(value)):
+                raise ValueError(f"{name} must be a safe synthetic label or None")
         safe = _safe_metadata(metadata)
         with self._lock:
             event = ExperimentEvent(
