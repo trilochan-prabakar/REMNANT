@@ -83,6 +83,7 @@ class AsyncBarrier:
             raise BarrierAlreadyReleased(f"barrier {self.name!r} has already been released")
         self._reason = reason
         self._aborted.set()
+        self._reached.set()
         self._released.set()
 
     def snapshot(self) -> BarrierSnapshot:
