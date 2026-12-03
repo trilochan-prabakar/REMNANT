@@ -31,6 +31,14 @@ _SENSITIVE_KEY = re.compile(
     r"(authorization|cookie|token|secret|password|credential|api[-_]?key|canary|body)",
     re.IGNORECASE,
 )
+_SAFE_METADATA_KEYS = {
+    "resource_id", "allowed", "status_code", "checkpoint", "barrier",
+    "chunk_index", "chunk_bytes", "change", "identity_validity",
+    "result_state", "previous_state", "current_state", "component",
+    "decision", "participant", "arrived_count", "expected_count",
+    "controller_release", "reason_code", "key_mode", "leader_principal",
+    "follower_count", "origin_status",
+}
 _ALLOWED_VALUE_TYPES = (str, int, float, bool, type(None))
 
 
@@ -45,6 +53,8 @@ def _safe_metadata(metadata: dict[str, Any] | None) -> tuple[tuple[str, str | in
             raise ValueError("metadata keys must be non-empty strings")
         if _SENSITIVE_KEY.search(key):
             raise ValueError(f"sensitive metadata key is not permitted: {key}")
+        if key not in _SAFE_METADATA_KEYS:
+            raise ValueError(f"metadata key is not in the approved evidence schema: {key}")
         if not isinstance(value, _ALLOWED_VALUE_TYPES):
             raise TypeError(f"metadata value for {key!r} must be a scalar")
         if isinstance(value, str) and len(value) > 512:
