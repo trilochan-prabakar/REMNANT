@@ -29,6 +29,8 @@ def _construct_unique_mapping(loader, node, deep=False):
     mapping = {}
     for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=deep)
+        if not isinstance(key, str):
+            raise ConfigFormatError("YAML mapping keys must be strings")
         if key in mapping:
             raise ConfigFormatError(f"duplicate YAML mapping key: {key!r}")
         mapping[key] = loader.construct_object(value_node, deep=deep)
