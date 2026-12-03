@@ -57,7 +57,28 @@ These commits establish that the exact cold-miss disclosure case has been fixed 
 - Documents refusal conditions including private/no-store, Set-Cookie, Authorization without applicable shared-cache permission, Vary mismatches, event streams, and response size limits.
 - This makes Trickster a useful contrasting architecture, but it must be tested to verify current release behavior rather than assuming documentation guarantees every runtime path.
 
-## 4. Authentication-state and helper behavior
+## 4. Other proxy request-collapsing behavior
+
+### Fastly request collapsing and private responses
+
+- https://www.fastly.com/documentation/guides/concepts/cache/request-collapsing/
+- Explicitly documents the waiting-list model, leader request, and the fact that a `private` response must be used only for the request that triggered the fetch.
+- Queued requests are dequeued and processed independently after a private response. Fastly also documents hit-for-pass, pass-on-request, stale/revalidation, and streaming cache behavior.
+- This is direct prior art for safe handling of non-cacheable/private coalesced responses and for lifecycle distinctions. PRISM-Cache must test actual release behavior rather than present these as new concepts.
+
+### Apache Traffic Server collapsed forwarding
+
+- https://cwiki.apache.org/confluence/spaces/TS/pages/34024142/Collapsed+Forwarding
+- Describes read-while-writer/collapsed forwarding and the requirement to detach additional collapsed connections and start their own origin sessions when the response proves non-cacheable.
+- Related architecture and eligibility behavior; target-specific runtime semantics need verification.
+
+### Nginx proxy cache lock
+
+- https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_lock
+- Documents single-request cache population locking, lock age, lock timeout, and the behavior of requests that cannot wait for the cache lock.
+- This is a related coalescing primitive but not identical to every implementation's response fan-out behavior.
+
+## 5. Authentication-state and helper behavior
 
 ### Squid proxy authentication
 
@@ -72,7 +93,19 @@ These commits establish that the exact cold-miss disclosure case has been fixed 
 - Documents concurrency and queue limits for authentication helpers, including stateful NTLM/Negotiate behavior.
 - Relevant to helper delay and queueing, but not evidence of a coalescing disclosure.
 
-## 5. Related cache-isolation vulnerabilities (not identical mechanisms)
+### Chromium HTTP authentication throttling
+
+- https://chromium.googlesource.com/playground/chromium-org-site/+/refs/heads/main/developers/design-documents/network-stack/http-authentication-throttling.md
+- Describes a pending authentication-cache state and queues requests while an authentication result is unresolved, then resumes them based on success/failure.
+- This is not HTTP cache request collapsing, but it is prior art for explicit PENDING authentication state and coordinating concurrent requests around authentication completion.
+
+### HashiCorp Vault Proxy cache revocation behavior
+
+- https://developer.hashicorp.com/vault/docs/agent-and-proxy/proxy/caching
+- Documents cache eviction for dynamic secrets when renewals fail or revocation operations are observed, while acknowledging that out-of-band revocation may remain unknown to the proxy.
+- Prior art for secret-cache invalidation and revocation visibility, but not the same as per-recipient coalesced response authorization.
+
+## 6. Related cache-isolation vulnerabilities (not identical mechanisms)
 
 ### Undici shared-cache Set-Cookie disclosure
 
@@ -97,7 +130,7 @@ These commits establish that the exact cold-miss disclosure case has been fixed 
 - https://cheatsheetseries.owasp.org/cheatsheets/Web_Cache_Security_Cheat_Sheet.html
 - Covers cross-tenant leakage, cache-key completeness, response classification, and authorization checks before serving cached application data.
 
-## 6. Adjacent but distinct coalescing problem
+## 7. Adjacent but distinct coalescing problem
 
 ### HTTP/3 connection coalescing / connection contamination
 
@@ -105,7 +138,7 @@ These commits establish that the exact cold-miss disclosure case has been fixed 
 - Discusses reuse of a QUIC connection across origins and possible cross-tenant routing contamination.
 - This is connection coalescing, not HTTP request collapsing/singleflight. It is outside the current V4 implementation scope but should be considered as adjacent future work, not conflated with request coalescing.
 
-## 7. Current novelty assessment
+## 8. Current novelty assessment
 
 ### Not novel on its own
 - Concurrent leader/follower request coordination.
@@ -127,7 +160,7 @@ A systematic evaluation methodology that combines:
 
 This candidate is not declared novel yet. Further searches must include academic databases, proxy source histories, regression suites, and prior security advisories for each target adapter. If an equivalent framework or methodology is found, the research claim must be narrowed or replaced.
 
-## 8. Next targeted prior-art tasks
+## 9. Next targeted prior-art tasks
 
 - Resolve the Skipper advisory's affected/fixed version discrepancy from the fix commit and tagged source.
 - Search academic work for stateful authentication, revocation, and concurrent request coalescing interactions.
