@@ -179,13 +179,13 @@ def write_proxy_configs(directory: Path) -> dict[str, Path]:
     trickster = directory / "trickster.yaml"
     trickster.write_text(
         """listeners:
-  default_listener:
-    protocol: http
-    address: "127.0.0.1"
+  default:
+    address: 127.0.0.1
     port: 18084
 
 backends:
   default:
+    listener_names: [default]
     origin_url: http://127.0.0.1:18080
     provider: reverseproxycache
 
@@ -344,6 +344,10 @@ async def run_trial(
     )
     if unsafe:
         classification = "unsafe"
+    elif target == "skipper-vulnerable" and not unsafe:
+        # A non-reproduction on the known-vulnerable build is not a safety result.
+        # The black-box harness has no stable signal proving follower admission.
+        classification = "inconclusive"
     elif invalid:
         classification = "inconclusive"
     elif all_recipients_match and (
@@ -578,7 +582,7 @@ async def main() -> int:
                         config_path=configs["trickster"],
                     )
                     await wait_proxy_http(
-                        trickster_name, "http://127.0.0.1:18084/health"
+                        trickster_name, "http://127.0.0.1:18084/trickster/ping"
                     )
                     results["targets"]["trickster-2.2.0"] = await run_target(
                         name="trickster-2.2.0",
