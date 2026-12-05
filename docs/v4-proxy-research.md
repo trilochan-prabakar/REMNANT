@@ -138,7 +138,7 @@ The 250 ms interval is an experimentally bounded opportunity window, not an inte
 ## Skipper v0.28.37 diagnostic build (diagnostic only)
 
 The integration workflow additionally builds an instrumented copy of upstream Skipper v0.28.37 from the pinned source commit
-`dbf1338b8f9c5e8459418606aff3d8c4ea96f519`. The small patch adds distinct error logs at the coalescing leader's
+`dbf1338b8f9c5e8459418606aff3d8c4ea96f519`. The small patch records the actual `singleflight` `res.Err` and nil-value state at the receive site, and adds distinct error logs at the coalescing leader's
 `f.fetch(req)` and `io.ReadAll(resp.Body)` failure branches. Each log records whether the cloned request still has
 `RequestURI` set, the request method and URL, and (for body-read failures) the response status. It never logs request
 headers, Authorization credentials, or response bodies.
