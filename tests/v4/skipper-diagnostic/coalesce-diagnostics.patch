@@ -1,7 +1,7 @@
 diff --git a/filters/cache/filter.go b/filters/cache/filter.go
 --- a/filters/cache/filter.go
 +++ b/filters/cache/filter.go
-@@ -567,11 +567,23 @@
+@@ -567,11 +567,24 @@
  		requestTime := time.Now()
  		resp, err := f.fetch(req)
  		if err != nil {
