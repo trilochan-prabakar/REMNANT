@@ -27,10 +27,12 @@ class OriginState:
     async def release(self) -> None:
         self.gate.set()
 
-    async def record(self, item: dict[str, Any]) -> None:
+    async def record(self, item: dict[str, Any]) -> dict[str, Any]:
         async with self.condition:
-            self.observations.append(item)
+            recorded = {**item, "origin_request_id": f"origin-{len(self.observations) + 1}"}
+            self.observations.append(recorded)
             self.condition.notify_all()
+            return recorded
 
     async def snapshot(self) -> list[dict[str, Any]]:
         async with self.condition:
@@ -84,7 +86,6 @@ async def control_wait(minimum: int = 1, timeout: float = 5.0) -> dict[str, Any]
 async def resource(
     resource_id: str,
     x_remnant_principal: str | None = Header(default=None, alias="X-REMNANT-PRINCIPAL"),
-    x_remnant_request_id: str | None = Header(default=None, alias="X-REMNANT-REQUEST-ID"),
     x_remnant_cacheable: str | None = Header(default=None, alias="X-REMNANT-CACHEABLE"),
     authorization: str | None = Header(default=None),
 ):
@@ -98,17 +99,13 @@ async def resource(
         principal = authorization[len(prefix):]
     if not principal or len(principal) > 64 or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-" for c in principal):
         raise HTTPException(status_code=400, detail="invalid synthetic principal")
-    if not x_remnant_request_id or len(x_remnant_request_id) > 128:
-        raise HTTPException(status_code=400, detail="request correlation id required")
-
     if x_remnant_cacheable not in {None, "true"}:
         raise HTTPException(status_code=400, detail="invalid synthetic cacheability flag")
 
-    await state.record(
+    observation = await state.record(
         {
             "resource_id": resource_id,
             "principal": principal,
-            "request_id": x_remnant_request_id,
             "authorization_present": bool(authorization),
             "cacheable": x_remnant_cacheable == "true",
             "arrival_monotonic_ns": time.monotonic_ns(),
@@ -118,8 +115,8 @@ async def resource(
     payload = {
         "resource_id": resource_id,
         "principal": principal,
-        "request_id": x_remnant_request_id,
-        "canary": f"PRISM-CANARY::{principal}::{x_remnant_request_id}",
+        "request_id": observation["origin_request_id"],
+        "canary": f"PRISM-CANARY::{principal}::{observation['origin_request_id']}",
     }
     return JSONResponse(
         status_code=200,
