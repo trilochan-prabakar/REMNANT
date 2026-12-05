@@ -371,6 +371,7 @@ async def run_trial(
     skipper_metric_keys = (
         "cache.miss",
         "cache.hit",
+        "cache.coalesce_bypass",
         "prism.coalesce_do_chan_returned",
         "prism.coalesce_fetch_leader",
     )
@@ -599,6 +600,7 @@ async def run_target(
                 principals=PRINCIPALS,
                 cacheable=False,
                 observe_skipper_metrics=is_skipper,
+                require_internal_coalescing=name == "skipper-diagnostic-v0.28.37",
             )
     finally:
         await adapter.stop()
@@ -887,6 +889,7 @@ async def main() -> int:
                 item["origin_request_id"]
                 for item in results["targets"]["skipper-patched"]["authorization_noncacheable_control"]["recipients"]
             }) == 4
+            and results["targets"]["skipper-patched"]["authorization_noncacheable_control"]["skipper_metric_deltas"]["cache.coalesce_bypass"] == 3
         ),
         "skipper_diagnostic_authorization_noncacheable_control": (
             results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["classification"] == "safe"
@@ -895,6 +898,9 @@ async def main() -> int:
                 item["origin_request_id"]
                 for item in results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["recipients"]
             }) == 4
+            and results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["skipper_metric_deltas"]["cache.coalesce_bypass"] == 3
+            and results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["internal_coalescing_admissions"] == 4
+            and results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["internal_coalescing_leaders"] == 1
         ),
         "trickster_authorization_noncacheable_control": (
             results["targets"]["trickster-2.2.0"]["authorization_noncacheable_control"]["classification"] == "safe"
