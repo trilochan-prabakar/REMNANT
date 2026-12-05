@@ -391,7 +391,7 @@ async def run_trial(
         "interpretation": (
             "A mismatched recipient principal is direct disclosure evidence."
             if unsafe
-            else "A same-principal cohort may safely share a response; request-ID reuse is retained as coalescing evidence."
+            else "A same-principal cohort may safely share a response; origin-generated ID reuse is retained as coalescing evidence."
             if same_principal_cohort and classification == "safe"
             else "No mismatch was observed; fewer than one origin request per distinct principal is inconclusive."
             if classification == "inconclusive"
@@ -657,7 +657,7 @@ async def main() -> int:
             results["targets"]["skipper-patched"]["same_principal_control"]["classification"] == "safe"
             and results["targets"]["skipper-patched"]["same_principal_control"]["origin_request_count"] == 1
             and len({
-                item["returned_request_id"]
+                item["origin_request_id"]
                 for item in results["targets"]["skipper-patched"]["same_principal_control"]["recipients"]
             }) == 1
         ),
@@ -665,7 +665,7 @@ async def main() -> int:
             results["targets"]["trickster-2.2.0"]["same_principal_control"]["classification"] == "safe"
             and results["targets"]["trickster-2.2.0"]["same_principal_control"]["origin_request_count"] == 1
             and len({
-                item["returned_request_id"]
+                item["origin_request_id"]
                 for item in results["targets"]["trickster-2.2.0"]["same_principal_control"]["recipients"]
             }) == 1
         ),
