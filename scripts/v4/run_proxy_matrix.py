@@ -218,7 +218,7 @@ async def start_adapter(
             response_mode="unknown",
             notes=(
                 "Only client-visible completion is directly observed.",
-                "Origin arrivals are correlated separately; internal follower admission is unsupported.",
+                "Origin-generated IDs correlate upstream fetches; internal follower admission is unsupported.",
             ),
         ),
         timeout_seconds=15,
@@ -261,7 +261,6 @@ async def run_trial(
         request_id = f"{trial_id}-{index}-{principal}"
         headers = {
             "X-REMNANT-PRINCIPAL": principal,
-            "X-REMNANT-REQUEST-ID": request_id,
         }
         if authorization:
             headers["Authorization"] = f"Bearer prism-{principal}"
@@ -325,8 +324,7 @@ async def run_trial(
             "request_id": request_id,
             "status_code": response.status_code,
             "returned_principal": payload.get("principal"),
-            "returned_request_id": payload.get("request_id"),
-            "response_request_id_matches": payload.get("request_id") == request_id,
+            "origin_request_id": payload.get("request_id"),
             "origin_canary": payload.get("canary"),
             "cross_principal_mismatch": principal_mismatch,
             "proxy_response_headers": {
@@ -486,9 +484,9 @@ async def main() -> int:
         "principals": list(PRINCIPALS),
         "overlap_window_seconds": OVERLAP_WINDOW_SECONDS,
         "experiment_note": (
-            "Response cache headers and per-container startup/runtime logs are retained "
-            "to diagnose whether the intended cache filter is active and whether the "
-            "positive control actually coalesces."
+            "Response cache headers and per-container startup/runtime logs are retained. "
+            "Client-unique request-ID headers are omitted from proxy requests; the origin "
+            "generates correlation IDs so diagnostic metadata cannot fragment cache keys."
         ),
         "targets": {},
         "image_identities": {},
