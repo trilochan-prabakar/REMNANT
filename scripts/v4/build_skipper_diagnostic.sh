@@ -40,6 +40,7 @@ cat > "$ROOT/artifacts/skipper-diagnostic-build.json" <<EOF
   "binary": "artifacts/skipper-diagnostic-v0.28.37",
   "binary_sha256": "$binary_sha",
   "instrumentation": [
+    "records the actual singleflight res.Err and nil-value state at the receive site",
     "records the actual f.fetch error returned from the coalescing leader",
     "records whether the cloned request still has RequestURI set",
     "records io.ReadAll response-body errors separately",
