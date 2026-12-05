@@ -834,17 +834,26 @@ async def main() -> int:
                 )
                 persist_results(results)
 
+                # This cold-miss loopback experiment is diagnostic-only and currently
+                # unproven. Its failure must not prevent independent official proxy
+                # release targets (Squid and Trickster) from completing.
                 results["skipper_loopback_experiment_build"] = json.loads(
                     (
                         ROOT / "artifacts" / "skipper-loopback-experiment-build.json"
                     ).read_text(encoding="utf-8")
                 )
-                results["targets"]["skipper-loopback-experiment-v0.28.37"] = (
-                    await run_loopback_experiment_skipper(
-                        control=control,
-                        route_path=configs["routes"],
+                try:
+                    results["targets"]["skipper-loopback-experiment-v0.28.37"] = (
+                        await run_loopback_experiment_skipper(
+                            control=control,
+                            route_path=configs["routes"],
+                        )
                     )
-                )
+                except Exception as exc:
+                    results["target_errors"]["skipper-loopback-experiment-v0.28.37"] = {
+                        "type": type(exc).__name__,
+                        "message": str(exc),
+                    }
                 persist_results(results)
 
                 # Squid is built locally from the verified upstream 7.8 source archive.
@@ -965,48 +974,55 @@ async def main() -> int:
         ),
     }
 
-    loopback = results["targets"]["skipper-loopback-experiment-v0.28.37"]
-    loopback_positive = loopback["same_principal_control"]
-    loopback_negative = loopback["authorization_noncacheable_control"]
-    loopback_logs = loopback.get("experiment_log_lines", [])
-    results["experimental_acceptance"] = {
-        "loopback_same_principal_coalescing": (
-            loopback_positive["classification"] == "safe"
-            and loopback_positive["origin_request_count"] == 1
-            and len({item["origin_request_id"] for item in loopback_positive["recipients"]}) == 1
-            and loopback_positive["skipper_metric_deltas"]["cache.miss"] == 4
-            and loopback_positive["skipper_metric_deltas"]["cache.hit"] == 0
-            and loopback_positive["internal_coalescing_admissions"] == 4
-            and loopback_positive["internal_coalescing_leaders"] == 1
-        ),
-        "loopback_authorization_noncacheable_isolation": (
-            loopback_negative["classification"] == "safe"
-            and loopback_negative["origin_request_count"] == 4
-            and len({item["origin_request_id"] for item in loopback_negative["recipients"]}) == 4
-            and loopback_negative["skipper_metric_deltas"]["cache.coalesce_bypass"] == 3
-            and loopback_negative["internal_coalescing_admissions"] == 4
-            and loopback_negative["internal_coalescing_leaders"] == 1
-        ),
-        "internal_revalidation_header_not_forwarded": (
-            all(
-                not item.get("cache_revalidate_header_present", False)
-                for item in (
-                    loopback_positive["origin_observations"]
-                    + loopback_negative["origin_observations"]
+    loopback = results["targets"].get("skipper-loopback-experiment-v0.28.37")
+    if loopback is None:
+        results["experimental_acceptance"] = {
+            "status": "not_demonstrated",
+            "reason": "The isolated cold-miss loopback experiment failed; this is not an official proxy release target.",
+        }
+    else:
+        loopback_positive = loopback["same_principal_control"]
+        loopback_negative = loopback["authorization_noncacheable_control"]
+        loopback_logs = loopback.get("experiment_log_lines", [])
+        results["experimental_acceptance"] = {
+            "status": "experimental_only",
+            "loopback_same_principal_coalescing": (
+                loopback_positive["classification"] == "safe"
+                and loopback_positive["origin_request_count"] == 1
+                and len({item["origin_request_id"] for item in loopback_positive["recipients"]}) == 1
+                and loopback_positive["skipper_metric_deltas"]["cache.miss"] == 4
+                and loopback_positive["skipper_metric_deltas"]["cache.hit"] == 0
+                and loopback_positive["internal_coalescing_admissions"] == 4
+                and loopback_positive["internal_coalescing_leaders"] == 1
+            ),
+            "loopback_authorization_noncacheable_isolation": (
+                loopback_negative["classification"] == "safe"
+                and loopback_negative["origin_request_count"] == 4
+                and len({item["origin_request_id"] for item in loopback_negative["recipients"]}) == 4
+                and loopback_negative["skipper_metric_deltas"]["cache.coalesce_bypass"] == 3
+                and loopback_negative["internal_coalescing_admissions"] == 4
+                and loopback_negative["internal_coalescing_leaders"] == 1
+            ),
+            "internal_revalidation_header_not_forwarded": (
+                all(
+                    not item.get("cache_revalidate_header_present", False)
+                    for item in (
+                        loopback_positive["origin_observations"]
+                        + loopback_negative["origin_observations"]
+                    )
                 )
-            )
-        ),
-        "loopback_request_is_absolute_and_request_uri_cleared": any(
-            "PRISM-EXPERIMENT loopback_request" in line
-            and "url_is_absolute=true" in line
-            and "request_uri_set=false" in line
-            and "listen_addr_present=true" in line
-            for line in loopback_logs
-        ),
-        "loopback_fetch_error_absent": not any(
-            "PRISM-DIAG coalesce_fetch_error" in line for line in loopback_logs
-        ),
-    }
+            ),
+            "loopback_request_is_absolute_and_request_uri_cleared": any(
+                "PRISM-EXPERIMENT loopback_request" in line
+                and "url_is_absolute=true" in line
+                and "request_uri_set=false" in line
+                and "listen_addr_present=true" in line
+                for line in loopback_logs
+            ),
+            "loopback_fetch_error_absent": not any(
+                "PRISM-DIAG coalesce_fetch_error" in line for line in loopback_logs
+            ),
+        }
 
     output = persist_results(results)
 
