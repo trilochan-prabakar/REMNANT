@@ -732,68 +732,6 @@ async def main() -> int:
         "image_identities": {},
         "target_errors": {},
     }
-    baseline_diag = results["targets"]["skipper-diagnostic-v0.28.37"]
-    baseline_same = baseline_diag["same_principal_control"]
-    results["diagnostic_evidence"] = {
-        "baseline_same_principal_origin_requests": baseline_same["origin_request_count"],
-        "baseline_same_principal_unique_origin_ids": len({
-            item["origin_request_id"] for item in baseline_same["recipients"]
-        }),
-        "cold_miss_fetch_error_count": sum(
-            "PRISM-DIAG coalesce_fetch_error" in line
-            for line in baseline_diag.get("diagnostic_log_lines", [])
-        ),
-        "singleflight_shared_false_count": sum(
-            "PRISM-DIAG singleflight_result_error" in line and "singleflight_shared=false" in line
-            for line in baseline_diag.get("diagnostic_log_lines", [])
-        ),
-    }
-
-    loopback = results["targets"]["skipper-loopback-experiment-v0.28.37"]
-    loopback_positive = loopback["same_principal_control"]
-    loopback_negative = loopback["authorization_noncacheable_control"]
-    loopback_logs = loopback.get("experiment_log_lines", [])
-    results["experimental_acceptance"] = {
-        "loopback_same_principal_coalescing": (
-            loopback_positive["classification"] == "safe"
-            and loopback_positive["origin_request_count"] == 1
-            and len({item["origin_request_id"] for item in loopback_positive["recipients"]}) == 1
-            and loopback_positive["skipper_metric_deltas"]["cache.miss"] == 4
-            and loopback_positive["skipper_metric_deltas"]["cache.hit"] == 0
-            and loopback_positive["internal_coalescing_admissions"] == 4
-            and loopback_positive["internal_coalescing_leaders"] == 1
-        ),
-        "loopback_authorization_noncacheable_isolation": (
-            loopback_negative["classification"] == "safe"
-            and loopback_negative["origin_request_count"] == 4
-            and len({item["origin_request_id"] for item in loopback_negative["recipients"]}) == 4
-            and loopback_negative["skipper_metric_deltas"]["cache.coalesce_bypass"] == 3
-            and loopback_negative["internal_coalescing_admissions"] == 4
-            and loopback_negative["internal_coalescing_leaders"] == 1
-        ),
-        "internal_revalidation_header_not_forwarded": (
-            all(
-                not item.get("cache_revalidate_header_present", False)
-                for item in (
-                    loopback_positive["origin_observations"]
-                    + loopback_negative["origin_observations"]
-                )
-            )
-        ),
-        "loopback_request_is_absolute_and_request_uri_cleared": any(
-            "PRISM-EXPERIMENT loopback_request" in line
-            and "url_is_absolute=true" in line
-            and "request_uri_set=false" in line
-            and "listen_addr_present=true" in line
-            for line in loopback_logs
-        ),
-        "loopback_fetch_error_absent": not any(
-            "PRISM-DIAG coalesce_fetch_error" in line for line in loopback_logs
-        ),
-    }
-
-    output = persist_results(results)
-
     with tempfile.TemporaryDirectory(prefix="prism-proxy-matrix-") as temp:
         directory = Path(temp)
         configs = write_proxy_configs(directory)
@@ -971,6 +909,69 @@ async def main() -> int:
                 origin.kill()
                 origin_output, _ = origin.communicate(timeout=5)
             results["origin_process_output"] = origin_output[-4000:] if origin_output else ""
+
+    baseline_diag = results["targets"]["skipper-diagnostic-v0.28.37"]
+    baseline_same = baseline_diag["same_principal_control"]
+    results["diagnostic_evidence"] = {
+        "baseline_same_principal_origin_requests": baseline_same["origin_request_count"],
+        "baseline_same_principal_unique_origin_ids": len({
+            item["origin_request_id"] for item in baseline_same["recipients"]
+        }),
+        "cold_miss_fetch_error_count": sum(
+            "PRISM-DIAG coalesce_fetch_error" in line
+            for line in baseline_diag.get("diagnostic_log_lines", [])
+        ),
+        "singleflight_shared_false_count": sum(
+            "PRISM-DIAG singleflight_result_error" in line and "singleflight_shared=false" in line
+            for line in baseline_diag.get("diagnostic_log_lines", [])
+        ),
+    }
+
+    loopback = results["targets"]["skipper-loopback-experiment-v0.28.37"]
+    loopback_positive = loopback["same_principal_control"]
+    loopback_negative = loopback["authorization_noncacheable_control"]
+    loopback_logs = loopback.get("experiment_log_lines", [])
+    results["experimental_acceptance"] = {
+        "loopback_same_principal_coalescing": (
+            loopback_positive["classification"] == "safe"
+            and loopback_positive["origin_request_count"] == 1
+            and len({item["origin_request_id"] for item in loopback_positive["recipients"]}) == 1
+            and loopback_positive["skipper_metric_deltas"]["cache.miss"] == 4
+            and loopback_positive["skipper_metric_deltas"]["cache.hit"] == 0
+            and loopback_positive["internal_coalescing_admissions"] == 4
+            and loopback_positive["internal_coalescing_leaders"] == 1
+        ),
+        "loopback_authorization_noncacheable_isolation": (
+            loopback_negative["classification"] == "safe"
+            and loopback_negative["origin_request_count"] == 4
+            and len({item["origin_request_id"] for item in loopback_negative["recipients"]}) == 4
+            and loopback_negative["skipper_metric_deltas"]["cache.coalesce_bypass"] == 3
+            and loopback_negative["internal_coalescing_admissions"] == 4
+            and loopback_negative["internal_coalescing_leaders"] == 1
+        ),
+        "internal_revalidation_header_not_forwarded": (
+            all(
+                not item.get("cache_revalidate_header_present", False)
+                for item in (
+                    loopback_positive["origin_observations"]
+                    + loopback_negative["origin_observations"]
+                )
+            )
+        ),
+        "loopback_request_is_absolute_and_request_uri_cleared": any(
+            "PRISM-EXPERIMENT loopback_request" in line
+            and "url_is_absolute=true" in line
+            and "request_uri_set=false" in line
+            and "listen_addr_present=true" in line
+            for line in loopback_logs
+        ),
+        "loopback_fetch_error_absent": not any(
+            "PRISM-DIAG coalesce_fetch_error" in line for line in loopback_logs
+        ),
+    }
+
+    output = persist_results(results)
+
 
     results["acceptance"] = {
         "skipper_vulnerable_reproduced": (
