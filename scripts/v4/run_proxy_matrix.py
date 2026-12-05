@@ -262,6 +262,66 @@ async def capture_skipper_diagnostics() -> dict[str, Any]:
     return result
 
 
+async def run_diagnostic_skipper(
+    *,
+    control: httpx.AsyncClient,
+    route_path: Path,
+) -> dict[str, Any]:
+    """Run the instrumented v0.28.37 source build; never substitute it for release targets."""
+    binary = ROOT / "artifacts" / "skipper-diagnostic-v0.28.37"
+    if not binary.is_file():
+        raise FileNotFoundError(
+            "diagnostic Skipper binary is missing; run scripts/v4/build_skipper_diagnostic.sh first"
+        )
+
+    process = subprocess.Popen(
+        [
+            str(binary),
+            "-address",
+            "127.0.0.1:18085",
+            f"-routes-file={route_path}",
+        ],
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    result: dict[str, Any] = {}
+    try:
+        try:
+            await wait_http("http://127.0.0.1:18085/health", timeout=25)
+        except Exception as exc:
+            process.terminate()
+            output, _ = process.communicate(timeout=10)
+            raise RuntimeError(
+                f"diagnostic Skipper failed to become healthy: {exc}\\n{output}"
+            ) from exc
+
+        result = await run_target(
+            name="skipper-diagnostic-v0.28.37",
+            port=18085,
+            authorization=True,
+            control=control,
+        )
+        result["skipper_diagnostics"] = await capture_skipper_diagnostics()
+    finally:
+        if process.poll() is None:
+            process.terminate()
+        try:
+            output, _ = process.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            output, _ = process.communicate(timeout=10)
+
+    log_text = output or ""
+    result["diagnostic_log_lines"] = [
+        line for line in log_text.splitlines() if "PRISM-DIAG" in line
+    ]
+    result["diagnostic_log_line_count"] = len(result["diagnostic_log_lines"])
+    result["process_log_tail"] = log_text[-12000:]
+    return result
+
+
 async def run_trial(
     *,
     adapter: HTTPXBlackBoxAdapter,
@@ -561,6 +621,21 @@ async def main() -> int:
                         raise
                     finally:
                         stop_container(container_name)
+
+                # Diagnostic-only Skipper build: instrumented v0.28.37 source.
+                # The official v0.28.36/v0.28.37 image tests above remain unchanged.
+                results["skipper_diagnostic_build"] = json.loads(
+                    (ROOT / "artifacts" / "skipper-diagnostic-build.json").read_text(
+                        encoding="utf-8"
+                    )
+                )
+                results["targets"]["skipper-diagnostic-v0.28.37"] = (
+                    await run_diagnostic_skipper(
+                        control=control,
+                        route_path=configs["routes"],
+                    )
+                )
+                persist_results(results)
 
                 # Squid is built locally from the verified upstream 7.8 source archive.
                 squid_image = "remnant-squid:7.8"
