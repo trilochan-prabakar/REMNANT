@@ -27,3 +27,12 @@ Logs intentionally omit credentials, request headers, cache keys, URL paths, and
 The build writes `artifacts/skipper-diagnostic-build.json` with the upstream commit, Go version, transformation-script SHA-256, modified-source SHA-256, and binary SHA-256.
 
 A successful diagnostic build does not establish the cold-miss runtime root cause. That requires running the diagnostic proxy integration and inspecting its correlated logs and counters.
+
+
+## Separate loopback-replay experiment
+
+`scripts/v4/build_skipper_loopback_experiment.sh` builds a second diagnostic-only binary from the same pinned upstream commit. It first applies the observational instrumentation, then applies the isolated experiment in `scripts/v4/experiment_skipper_loopback.py`.
+
+The experiment replays `revalidationRequest(ctx)` through Skipper's own listener, sets `X-Cache-Revalidate`, clears `RequestURI`, and supplies the listener URL. This follows the upstream RFC-mode background-revalidation pattern, but remains an experiment, not a production fix or official release result.
+
+The matrix runs the pure diagnostic binary and loopback experiment separately. The controlled origin records whether `X-Cache-Revalidate` reaches it; the experiment must keep this internal header out of origin traffic. Its results are reported under `experimental_acceptance` and do not substitute for pinned official release-image checks.

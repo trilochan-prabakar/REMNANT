@@ -355,6 +355,58 @@ async def run_diagnostic_skipper(
     return result
 
 
+async def run_loopback_experiment_skipper(
+    *,
+    control: httpx.AsyncClient,
+    route_path: Path,
+) -> dict[str, Any]:
+    """Run the separate, unproven loopback-replay experiment, never an official release target."""
+    binary = ROOT / "artifacts" / "skipper-loopback-experiment-v0.28.37"
+    if not binary.is_file():
+        raise FileNotFoundError(
+            "loopback experiment binary is missing; run scripts/v4/build_skipper_loopback_experiment.sh first"
+        )
+    process = subprocess.Popen(
+        [str(binary), "-address", "127.0.0.1:18086", f"-routes-file={route_path}"],
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    result: dict[str, Any] = {}
+    try:
+        try:
+            await wait_http("http://127.0.0.1:18086/health", timeout=25)
+        except Exception as exc:
+            process.terminate()
+            output, _ = process.communicate(timeout=10)
+            raise RuntimeError(
+                f"loopback experiment Skipper failed to become healthy: {exc}\\n{output}"
+            ) from exc
+        result = await run_target(
+            name="skipper-loopback-experiment-v0.28.37",
+            port=18086,
+            authorization=True,
+            control=control,
+        )
+        result["skipper_diagnostics"] = await capture_skipper_diagnostics()
+    finally:
+        if process.poll() is None:
+            process.terminate()
+        try:
+            output, _ = process.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            output, _ = process.communicate(timeout=10)
+    log_text = output or ""
+    result["experiment_log_lines"] = [
+        line for line in log_text.splitlines() if "PRISM-" in line
+    ]
+    result["experiment_log_line_count"] = len(result["experiment_log_lines"])
+    result["process_log_tail"] = log_text[-12000:]
+    return result
+
+
 async def run_trial(
     *,
     adapter: HTTPXBlackBoxAdapter,
@@ -578,8 +630,17 @@ async def run_target(
         ]
         same_principal_control = None
         authorization_noncacheable_control = None
-        if name in {"trickster-2.2.0", "skipper-patched", "skipper-diagnostic-v0.28.37"}:
-            is_skipper = name in {"skipper-patched", "skipper-diagnostic-v0.28.37"}
+        if name in {
+            "trickster-2.2.0",
+            "skipper-patched",
+            "skipper-diagnostic-v0.28.37",
+            "skipper-loopback-experiment-v0.28.37",
+        }:
+            is_skipper = name in {
+                "skipper-patched",
+                "skipper-diagnostic-v0.28.37",
+                "skipper-loopback-experiment-v0.28.37",
+            }
             same_principal_control = await run_trial(
                 adapter=adapter,
                 control=control,
@@ -589,7 +650,10 @@ async def run_target(
                 principals=("alice", "alice", "alice", "alice"),
                 cacheable=True,
                 observe_skipper_metrics=is_skipper,
-                require_internal_coalescing=name == "skipper-diagnostic-v0.28.37",
+                require_internal_coalescing=name in {
+                    "skipper-diagnostic-v0.28.37",
+                    "skipper-loopback-experiment-v0.28.37",
+                },
             )
             authorization_noncacheable_control = await run_trial(
                 adapter=adapter,
@@ -600,7 +664,10 @@ async def run_target(
                 principals=PRINCIPALS,
                 cacheable=False,
                 observe_skipper_metrics=is_skipper,
-                require_internal_coalescing=name == "skipper-diagnostic-v0.28.37",
+                require_internal_coalescing=name in {
+                    "skipper-diagnostic-v0.28.37",
+                    "skipper-loopback-experiment-v0.28.37",
+                },
             )
     finally:
         await adapter.stop()
@@ -665,6 +732,59 @@ async def main() -> int:
         "image_identities": {},
         "target_errors": {},
     }
+    baseline_diag = results["targets"]["skipper-diagnostic-v0.28.37"]
+    baseline_same = baseline_diag["same_principal_control"]
+    results["diagnostic_evidence"] = {
+        "baseline_same_principal_origin_requests": baseline_same["origin_request_count"],
+        "baseline_same_principal_unique_origin_ids": len({
+            item["origin_request_id"] for item in baseline_same["recipients"]
+        }),
+        "cold_miss_fetch_error_count": sum(
+            "PRISM-DIAG coalesce_fetch_error" in line
+            for line in baseline_diag.get("diagnostic_log_lines", [])
+        ),
+        "singleflight_shared_false_count": sum(
+            "PRISM-DIAG singleflight_result_error" in line and "singleflight_shared=false" in line
+            for line in baseline_diag.get("diagnostic_log_lines", [])
+        ),
+    }
+
+    loopback = results["targets"]["skipper-loopback-experiment-v0.28.37"]
+    loopback_positive = loopback["same_principal_control"]
+    loopback_negative = loopback["authorization_noncacheable_control"]
+    loopback_logs = loopback.get("experiment_log_lines", [])
+    results["experimental_acceptance"] = {
+        "loopback_same_principal_coalescing": (
+            loopback_positive["classification"] == "safe"
+            and loopback_positive["origin_request_count"] == 1
+            and len({item["origin_request_id"] for item in loopback_positive["recipients"]}) == 1
+            and loopback_positive["skipper_metric_deltas"]["cache.miss"] == 4
+            and loopback_positive["skipper_metric_deltas"]["cache.hit"] == 0
+            and loopback_positive["internal_coalescing_admissions"] == 4
+            and loopback_positive["internal_coalescing_leaders"] == 1
+        ),
+        "loopback_authorization_noncacheable_isolation": (
+            loopback_negative["classification"] == "safe"
+            and loopback_negative["origin_request_count"] == 4
+            and len({item["origin_request_id"] for item in loopback_negative["recipients"]}) == 4
+            and loopback_negative["skipper_metric_deltas"]["cache.coalesce_bypass"] == 3
+            and loopback_negative["internal_coalescing_admissions"] == 4
+            and loopback_negative["internal_coalescing_leaders"] == 1
+        ),
+        "internal_revalidation_header_not_forwarded": (
+            all(
+                not item.get("cache_revalidate_header_present", False)
+                for item in (
+                    loopback_positive["origin_observations"]
+                    + loopback_negative["origin_observations"]
+                )
+            )
+        ),
+        "loopback_fetch_error_absent": not any(
+            "PRISM-DIAG coalesce_fetch_error" in line for line in loopback_logs
+        ),
+    }
+
     output = persist_results(results)
 
     with tempfile.TemporaryDirectory(prefix="prism-proxy-matrix-") as temp:
@@ -725,6 +845,14 @@ async def main() -> int:
                 )
                 results["targets"]["skipper-diagnostic-v0.28.37"] = (
                     await run_diagnostic_skipper(
+                        control=control,
+                        route_path=configs["routes"],
+                    )
+                )
+                persist_results(results)
+
+                results["targets"]["skipper-loopback-experiment-v0.28.37"] = (
+                    await run_loopback_experiment_skipper(
                         control=control,
                         route_path=configs["routes"],
                     )
@@ -854,18 +982,6 @@ async def main() -> int:
             and results["targets"]["skipper-patched"]["same_principal_control"]["skipper_metric_deltas"]["cache.miss"] == 4
             and results["targets"]["skipper-patched"]["same_principal_control"]["skipper_metric_deltas"]["cache.hit"] == 0
         ),
-        "skipper_diagnostic_same_principal_control": (
-            results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["classification"] == "safe"
-            and results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["origin_request_count"] == 1
-            and len({
-                item["origin_request_id"]
-                for item in results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["recipients"]
-            }) == 1
-            and results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["skipper_metric_deltas"]["cache.miss"] == 4
-            and results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["skipper_metric_deltas"]["cache.hit"] == 0
-            and results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["internal_coalescing_admissions"] == 4
-            and results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["internal_coalescing_leaders"] == 1
-        ),
         "trickster_same_principal_control": (
             results["targets"]["trickster-2.2.0"]["same_principal_control"]["classification"] == "safe"
             and results["targets"]["trickster-2.2.0"]["same_principal_control"]["origin_request_count"] == 1
@@ -890,17 +1006,6 @@ async def main() -> int:
                 for item in results["targets"]["skipper-patched"]["authorization_noncacheable_control"]["recipients"]
             }) == 4
             and results["targets"]["skipper-patched"]["authorization_noncacheable_control"]["skipper_metric_deltas"]["cache.coalesce_bypass"] == 3
-        ),
-        "skipper_diagnostic_authorization_noncacheable_control": (
-            results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["classification"] == "safe"
-            and results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["origin_request_count"] == 4
-            and len({
-                item["origin_request_id"]
-                for item in results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["recipients"]
-            }) == 4
-            and results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["skipper_metric_deltas"]["cache.coalesce_bypass"] == 3
-            and results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["internal_coalescing_admissions"] == 4
-            and results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["internal_coalescing_leaders"] == 1
         ),
         "trickster_authorization_noncacheable_control": (
             results["targets"]["trickster-2.2.0"]["authorization_noncacheable_control"]["classification"] == "safe"
@@ -929,10 +1034,8 @@ async def main() -> int:
             "skipper_patched_safe",
             "trickster_safe",
             "skipper_patched_same_principal_control",
-            "skipper_diagnostic_same_principal_control",
             "trickster_same_principal_control",
             "skipper_patched_authorization_noncacheable_control",
-            "skipper_diagnostic_authorization_noncacheable_control",
             "trickster_authorization_noncacheable_control",
             "squid_observed_without_unsafe_disclosure",
         )

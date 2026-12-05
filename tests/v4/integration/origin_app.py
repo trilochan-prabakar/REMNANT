@@ -88,6 +88,7 @@ async def resource(
     x_remnant_principal: str | None = Header(default=None, alias="X-REMNANT-PRINCIPAL"),
     x_remnant_cacheable: str | None = Header(default=None, alias="X-REMNANT-CACHEABLE"),
     authorization: str | None = Header(default=None),
+    cache_revalidate: str | None = Header(default=None, alias="X-Cache-Revalidate"),
 ):
     if not resource_id or len(resource_id) > 128 or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-" for c in resource_id):
         raise HTTPException(status_code=400, detail="invalid resource id")
@@ -108,6 +109,7 @@ async def resource(
             "principal": principal,
             "authorization_present": bool(authorization),
             "cacheable": x_remnant_cacheable == "true",
+            "cache_revalidate_header_present": cache_revalidate is not None,
             "arrival_monotonic_ns": time.monotonic_ns(),
         }
     )
