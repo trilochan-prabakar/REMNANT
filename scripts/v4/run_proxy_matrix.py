@@ -390,14 +390,13 @@ async def run_loopback_experiment_skipper(
         stderr=subprocess.STDOUT,
     )
     result: dict[str, Any] = {}
+    output = ""
     try:
         try:
             await wait_http("http://127.0.0.1:18086/health", timeout=25)
         except Exception as exc:
-            process.terminate()
-            output, _ = process.communicate(timeout=10)
             raise RuntimeError(
-                f"loopback experiment Skipper failed to become healthy: {exc}\\n{output}"
+                f"loopback experiment Skipper failed to become healthy: {exc}"
             ) from exc
         result = await run_target(
             name="skipper-loopback-experiment-v0.28.37",
@@ -406,7 +405,10 @@ async def run_loopback_experiment_skipper(
             control=control,
         )
         result["skipper_diagnostics"] = await capture_skipper_diagnostics()
-    finally:
+    except Exception as exc:
+        # Preserve the proxy's own logs when a client fails mid-response. Without
+        # this, the finally block terminates the process and discards the evidence
+        # needed to distinguish a replay failure from a truncated proxy response.
         if process.poll() is None:
             process.terminate()
         try:
@@ -414,6 +416,26 @@ async def run_loopback_experiment_skipper(
         except subprocess.TimeoutExpired:
             process.kill()
             output, _ = process.communicate(timeout=10)
+        log_text = output or ""
+        diagnostic_lines = [
+            line for line in log_text.splitlines() if "PRISM-" in line
+        ]
+        raise RuntimeError(
+            f"loopback experiment failed: {type(exc).__name__}: {exc}\n"
+            f"diagnostic_log_line_count={len(diagnostic_lines)}\n"
+            f"diagnostic_log_lines:\n" + "\n".join(diagnostic_lines[-100:])
+            + f"\nprocess_log_tail:\n{log_text[-16000:]}"
+        ) from exc
+    finally:
+        if process.poll() is None:
+            process.terminate()
+        if process.stdout is not None and process.poll() is not None and not output:
+            try:
+                output, _ = process.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                output, _ = process.communicate(timeout=10)
+
     log_text = output or ""
     result["experiment_log_lines"] = [
         line for line in log_text.splitlines() if "PRISM-" in line
