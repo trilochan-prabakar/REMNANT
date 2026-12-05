@@ -246,6 +246,22 @@ async def wait_for_first_origin(control: httpx.AsyncClient, timeout: float = 5.0
 async def read_skipper_custom_counter(control: httpx.AsyncClient, key: str) -> float:
     response = await control.get("http://127.0.0.1:9911/metrics")
     response.raise_for_status()
+
+    # Skipper's support listener exposes /metrics as its JSON metrics snapshot,
+    # not Prometheus text. Counter names are prefixed with "skipper." and each
+    # counter is represented as {"count": number}. Keep the Prometheus parser
+    # as a compatibility fallback for alternate support-listener configurations.
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = {}
+
+    counters = payload.get("counters", {}) if isinstance(payload, dict) else {}
+    for metric_name in (f"skipper.{key}", key):
+        metric = counters.get(metric_name)
+        if isinstance(metric, dict) and "count" in metric:
+            return float(metric["count"])
+
     label = f'key="{key}"'
     for line in response.text.splitlines():
         if line.startswith("skipper_custom_total{") and label in line:
