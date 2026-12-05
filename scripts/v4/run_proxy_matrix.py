@@ -243,6 +243,39 @@ async def wait_for_first_origin(control: httpx.AsyncClient, timeout: float = 5.0
     raise TimeoutError("no controlled-origin request arrived during the experiment")
 
 
+async def read_skipper_custom_counter(control: httpx.AsyncClient, key: str) -> float:
+    response = await control.get("http://127.0.0.1:9911/metrics")
+    response.raise_for_status()
+    label = f'key="{key}"'
+    for line in response.text.splitlines():
+        if line.startswith("skipper_custom_total{") and label in line:
+            return float(line.rsplit(maxsplit=1)[1])
+    return 0.0
+
+
+async def wait_for_skipper_custom_counter(
+    control: httpx.AsyncClient, key: str, minimum: float, timeout: float = 5.0
+) -> float:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        value = await read_skipper_custom_counter(control, key)
+        if value >= minimum:
+            return value
+        await asyncio.sleep(0.02)
+    raise TimeoutError(
+        f"Skipper metric {key!r} did not reach {minimum} before the origin gate was released"
+    )
+
+
+def trickster_result_status(response: httpx.Response) -> str | None:
+    value = response.headers.get("x-trickster-result", "")
+    for field in value.split(";"):
+        key, separator, result = field.strip().partition("=")
+        if separator and key == "status":
+            return result.strip()
+    return None
+
+
 async def capture_skipper_diagnostics() -> dict[str, Any]:
     """Capture Skipper's support-listener route table and cache counters."""
     result: dict[str, Any] = {}
@@ -331,8 +364,22 @@ async def run_trial(
     authorization: bool,
     principals: tuple[str, ...] = PRINCIPALS,
     cacheable: bool = False,
+    observe_skipper_metrics: bool = False,
+    require_internal_coalescing: bool = False,
 ) -> dict[str, Any]:
     await adapter.reset()
+    skipper_metric_keys = (
+        "cache.miss",
+        "cache.hit",
+        "prism.coalesce_do_chan_returned",
+        "prism.coalesce_fetch_leader",
+    )
+    skipper_metric_baselines = {}
+    if observe_skipper_metrics:
+        skipper_metric_baselines = {
+            key: await read_skipper_custom_counter(control, key)
+            for key in skipper_metric_keys
+        }
     trial_id = f"{target}-trial-{trial_number}"
     start_barrier = asyncio.Barrier(len(principals))
 
@@ -361,8 +408,16 @@ async def run_trial(
     ]
     try:
         await wait_for_first_origin(control)
-        # This is a bounded opportunity window, not evidence of internal waiter admission.
-        await asyncio.sleep(OVERLAP_WINDOW_SECONDS)
+        if require_internal_coalescing:
+            # DoChan returns only after this caller is registered in the singleflight group.
+            await wait_for_skipper_custom_counter(
+                control,
+                "prism.coalesce_do_chan_returned",
+                skipper_metric_baselines["prism.coalesce_do_chan_returned"] + len(principals),
+            )
+        else:
+            # For uninstrumented targets this is an overlap opportunity, not admission proof.
+            await asyncio.sleep(OVERLAP_WINDOW_SECONDS)
         release = await control.post(f"{ORIGIN_URL}/__control/release")
         release.raise_for_status()
         responses = await asyncio.wait_for(
@@ -380,6 +435,15 @@ async def run_trial(
     observations_response = await control.get(f"{ORIGIN_URL}/__control/observations")
     observations_response.raise_for_status()
     origin_observations = observations_response.json()
+
+    skipper_metric_deltas = {}
+    if observe_skipper_metrics:
+        skipper_metric_deltas = {
+            key: int(
+                await read_skipper_custom_counter(control, key) - skipper_metric_baselines[key]
+            )
+            for key in skipper_metric_keys
+        }
 
     recipients = []
     unsafe = []
@@ -405,6 +469,7 @@ async def run_trial(
             "returned_principal": payload.get("principal"),
             "origin_request_id": payload.get("request_id"),
             "origin_canary": payload.get("canary"),
+            "trickster_result_status": trickster_result_status(response),
             "cross_principal_mismatch": principal_mismatch,
             "proxy_response_headers": {
                 key: response.headers.get(key)
@@ -417,6 +482,7 @@ async def run_trial(
                     "vary",
                     "warning",
                     "date",
+                    "x-trickster-result",
                 )
                 if response.headers.get(key) is not None
             },
@@ -455,6 +521,17 @@ async def run_trial(
         "principals": list(principals),
         "origin_request_count": len(origin_observations),
         "origin_observations": origin_observations,
+        "skipper_metric_deltas": skipper_metric_deltas,
+        "internal_coalescing_admissions": (
+            skipper_metric_deltas.get("prism.coalesce_do_chan_returned")
+            if require_internal_coalescing
+            else None
+        ),
+        "internal_coalescing_leaders": (
+            skipper_metric_deltas.get("prism.coalesce_fetch_leader")
+            if require_internal_coalescing
+            else None
+        ),
         "recipients": recipients,
         "unsafe_recipients": unsafe,
         "invalid_recipients": invalid,
@@ -499,7 +576,9 @@ async def run_target(
             for index in range(1, TRIALS + 1)
         ]
         same_principal_control = None
+        authorization_noncacheable_control = None
         if name in {"trickster-2.2.0", "skipper-patched", "skipper-diagnostic-v0.28.37"}:
+            is_skipper = name in {"skipper-patched", "skipper-diagnostic-v0.28.37"}
             same_principal_control = await run_trial(
                 adapter=adapter,
                 control=control,
@@ -508,6 +587,18 @@ async def run_target(
                 authorization=authorization,
                 principals=("alice", "alice", "alice", "alice"),
                 cacheable=True,
+                observe_skipper_metrics=is_skipper,
+                require_internal_coalescing=name == "skipper-diagnostic-v0.28.37",
+            )
+            authorization_noncacheable_control = await run_trial(
+                adapter=adapter,
+                control=control,
+                target=f"{name}-authorization-noncacheable",
+                trial_number=1,
+                authorization=authorization,
+                principals=PRINCIPALS,
+                cacheable=False,
+                observe_skipper_metrics=is_skipper,
             )
     finally:
         await adapter.stop()
@@ -521,6 +612,7 @@ async def run_target(
         "port": port,
         "trials": trials,
         "same_principal_control": same_principal_control,
+        "authorization_noncacheable_control": authorization_noncacheable_control,
         "classification_counts": counts,
         "aggregate_classification": (
             "unsafe" if counts["unsafe"] else
@@ -757,6 +849,20 @@ async def main() -> int:
                 item["origin_request_id"]
                 for item in results["targets"]["skipper-patched"]["same_principal_control"]["recipients"]
             }) == 1
+            and results["targets"]["skipper-patched"]["same_principal_control"]["skipper_metric_deltas"]["cache.miss"] == 4
+            and results["targets"]["skipper-patched"]["same_principal_control"]["skipper_metric_deltas"]["cache.hit"] == 0
+        ),
+        "skipper_diagnostic_same_principal_control": (
+            results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["classification"] == "safe"
+            and results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["origin_request_count"] == 1
+            and len({
+                item["origin_request_id"]
+                for item in results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["recipients"]
+            }) == 1
+            and results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["skipper_metric_deltas"]["cache.miss"] == 4
+            and results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["skipper_metric_deltas"]["cache.hit"] == 0
+            and results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["internal_coalescing_admissions"] == 4
+            and results["targets"]["skipper-diagnostic-v0.28.37"]["same_principal_control"]["internal_coalescing_leaders"] == 1
         ),
         "trickster_same_principal_control": (
             results["targets"]["trickster-2.2.0"]["same_principal_control"]["classification"] == "safe"
@@ -765,6 +871,42 @@ async def main() -> int:
                 item["origin_request_id"]
                 for item in results["targets"]["trickster-2.2.0"]["same_principal_control"]["recipients"]
             }) == 1
+            and sum(
+                item.get("trickster_result_status") == "proxy-hit"
+                for item in results["targets"]["trickster-2.2.0"]["same_principal_control"]["recipients"]
+            ) == 3
+            and sum(
+                item.get("trickster_result_status") == "kmiss"
+                for item in results["targets"]["trickster-2.2.0"]["same_principal_control"]["recipients"]
+            ) == 1
+        ),
+        "skipper_patched_authorization_noncacheable_control": (
+            results["targets"]["skipper-patched"]["authorization_noncacheable_control"]["classification"] == "safe"
+            and results["targets"]["skipper-patched"]["authorization_noncacheable_control"]["origin_request_count"] == 4
+            and len({
+                item["origin_request_id"]
+                for item in results["targets"]["skipper-patched"]["authorization_noncacheable_control"]["recipients"]
+            }) == 4
+        ),
+        "skipper_diagnostic_authorization_noncacheable_control": (
+            results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["classification"] == "safe"
+            and results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["origin_request_count"] == 4
+            and len({
+                item["origin_request_id"]
+                for item in results["targets"]["skipper-diagnostic-v0.28.37"]["authorization_noncacheable_control"]["recipients"]
+            }) == 4
+        ),
+        "trickster_authorization_noncacheable_control": (
+            results["targets"]["trickster-2.2.0"]["authorization_noncacheable_control"]["classification"] == "safe"
+            and results["targets"]["trickster-2.2.0"]["authorization_noncacheable_control"]["origin_request_count"] == 4
+            and len({
+                item["origin_request_id"]
+                for item in results["targets"]["trickster-2.2.0"]["authorization_noncacheable_control"]["recipients"]
+            }) == 4
+            and sum(
+                item.get("trickster_result_status") == "proxy-hit"
+                for item in results["targets"]["trickster-2.2.0"]["authorization_noncacheable_control"]["recipients"]
+            ) == 0
         ),
         "squid_observed_without_unsafe_disclosure": (
             results["targets"]["squid-7.8"]["classification_counts"]["unsafe"] == 0
@@ -781,7 +923,11 @@ async def main() -> int:
             "skipper_patched_safe",
             "trickster_safe",
             "skipper_patched_same_principal_control",
+            "skipper_diagnostic_same_principal_control",
             "trickster_same_principal_control",
+            "skipper_patched_authorization_noncacheable_control",
+            "skipper_diagnostic_authorization_noncacheable_control",
+            "trickster_authorization_noncacheable_control",
             "squid_observed_without_unsafe_disclosure",
         )
     ):
