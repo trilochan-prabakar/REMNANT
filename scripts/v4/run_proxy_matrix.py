@@ -780,6 +780,13 @@ async def main() -> int:
                 )
             )
         ),
+        "loopback_request_is_absolute_and_request_uri_cleared": any(
+            "PRISM-EXPERIMENT loopback_request" in line
+            and "url_is_absolute=true" in line
+            and "request_uri_set=false" in line
+            and "listen_addr_present=true" in line
+            for line in loopback_logs
+        ),
         "loopback_fetch_error_absent": not any(
             "PRISM-DIAG coalesce_fetch_error" in line for line in loopback_logs
         ),
@@ -851,6 +858,11 @@ async def main() -> int:
                 )
                 persist_results(results)
 
+                results["skipper_loopback_experiment_build"] = json.loads(
+                    (
+                        ROOT / "artifacts" / "skipper-loopback-experiment-build.json"
+                    ).read_text(encoding="utf-8")
+                )
                 results["targets"]["skipper-loopback-experiment-v0.28.37"] = (
                     await run_loopback_experiment_skipper(
                         control=control,
