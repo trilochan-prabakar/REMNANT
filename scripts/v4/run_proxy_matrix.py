@@ -499,7 +499,7 @@ async def run_target(
             for index in range(1, TRIALS + 1)
         ]
         same_principal_control = None
-        if name in {"trickster-2.2.0", "skipper-patched"}:
+        if name in {"trickster-2.2.0", "skipper-patched", "skipper-diagnostic-v0.28.37"}:
             same_principal_control = await run_trial(
                 adapter=adapter,
                 control=control,
