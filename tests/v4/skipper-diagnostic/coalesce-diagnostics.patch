@@ -1,9 +1,10 @@
 diff --git a/filters/cache/filter.go b/filters/cache/filter.go
 --- a/filters/cache/filter.go
 +++ b/filters/cache/filter.go
-@@ -548,4 +548,7 @@
+@@ -548,4 +548,8 @@
  func (f *cacheFilter) coalesce(ctx filters.FilterContext, key string) {
- 	req := revalidationRequest(ctx).Clone(context.Background())
+-	req := ctx.Request().Clone(context.Background())
++	req := revalidationRequest(ctx).Clone(context.Background())
 +	req.Header.Set(revalidateHeader, "1")
 +	req.URL.Scheme, req.URL.Host = "http", f.listenAddr
 +	req.RequestURI = "" // Client requests must not retain the server-side RequestURI.
