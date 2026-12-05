@@ -1,0 +1,214 @@
+"""Reusable orchestration for multi-principal synthetic coalescing experiments."""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from typing import Mapping
+
+import httpx
+
+from remnant.v4.adapters.synthetic import SyntheticCoalescer
+from remnant.v4.authentication.state import (
+    AuthStateController, AuthenticationResultState, CredentialState,
+)
+from remnant.v4.core.config import V4ExperimentConfig
+from remnant.v4.core.events import EventJournal
+from remnant.v4.origin.lab import OriginLab, OriginObservation
+from remnant.v4.oracle.recipient import RecipientDecision, evaluate_recipient
+from remnant.v4.scheduler.barriers import AsyncBarrier, BarrierAlreadyReleased
+from remnant.v4.scheduler.cohort import CohortBarrier
+
+
+@dataclass(frozen=True, slots=True)
+class SyntheticExperimentResult:
+    mode: str
+    journal: EventJournal
+    leader_principal: str
+    follower_principals: tuple[str, ...]
+    response_statuses: tuple[tuple[str, int], ...]
+    decisions: tuple[RecipientDecision, ...]
+    origin_observations: tuple[OriginObservation, ...]
+    event_count: int
+
+    @property
+    def unsafe_count(self) -> int:
+        return sum(item.classification.value == "unsafe" for item in self.decisions)
+
+    @property
+    def inconclusive_count(self) -> int:
+        return sum(item.classification.value == "inconclusive" for item in self.decisions)
+
+
+class SyntheticExperimentRunner:
+    """Run a fully coordinated multi-principal synthetic experiment.
+
+    For a resource-only key, the first configured principal is deliberately
+    established as leader before followers are dispatched. For a
+    principal/resource key, a cohort barrier proves every configured principal
+    reached the controlled origin checkpoint before release.
+    """
+
+    def __init__(self, config: V4ExperimentConfig) -> None:
+        if not isinstance(config, V4ExperimentConfig):
+            raise TypeError("config must be a V4ExperimentConfig")
+        self.config = config
+
+    async def run(
+        self,
+        *,
+        credential_transitions: Mapping[str, CredentialState] | None = None,
+        result_transitions: Mapping[str, AuthenticationResultState] | None = None,
+    ) -> SyntheticExperimentResult:
+        config = self.config
+        principal_labels = tuple(item.label for item in config.principals)
+        allowed_labels = set(principal_labels)
+        credential_transitions = credential_transitions or {}
+        result_transitions = result_transitions or {}
+        if not isinstance(credential_transitions, Mapping) or not isinstance(result_transitions, Mapping):
+            raise TypeError("state transitions must be mappings")
+        for label, state in credential_transitions.items():
+            if label not in allowed_labels or not isinstance(state, CredentialState):
+                raise ValueError("credential transitions must reference configured principals and CredentialState values")
+        for label, state in result_transitions.items():
+            if label not in allowed_labels or not isinstance(state, AuthenticationResultState):
+                raise ValueError("result transitions must reference configured principals and AuthenticationResultState values")
+
+        journal = EventJournal(config.experiment_id)
+        auth = AuthStateController(journal)
+        lab = OriginLab(journal=journal, auth_controller=auth)
+        for principal in config.principals:
+            auth.register(
+                principal.label,
+                credential_state=principal.credential_state,
+                result_state=principal.result_state,
+            )
+            for resource in principal.resources:
+                lab.grant(principal.label, resource)
+
+        resource_id = config.resource_id
+        leader_label = principal_labels[0]
+        followers = principal_labels[1:]
+        if config.key_mode.value == "resource_only":
+            barrier: AsyncBarrier | CohortBarrier = AsyncBarrier(
+                "runner-hold-resource-only-leader"
+            )
+        else:
+            barrier = CohortBarrier(
+                "runner-hold-principal-partitioned-cohort",
+                principal_labels,
+                journal=journal,
+            )
+        lab.attach_barrier(resource_id, barrier)
+        origin_transport = httpx.ASGITransport(app=lab.create_app())
+        tasks: dict[str, asyncio.Task[httpx.Response]] = {}
+
+        async with httpx.AsyncClient(
+            transport=origin_transport, base_url="http://origin.test"
+        ) as origin:
+            coalescer = SyntheticCoalescer(
+                origin_client=origin,
+                key_mode=config.key_mode,
+                journal=journal,
+            )
+            proxy_transport = httpx.ASGITransport(app=coalescer.create_app())
+            async with httpx.AsyncClient(
+                transport=proxy_transport, base_url="http://proxy.test"
+            ) as proxy:
+                try:
+                    if config.key_mode.value == "resource_only":
+                        tasks[leader_label] = asyncio.create_task(
+                            proxy.get(
+                                f"/resource/{resource_id}",
+                                headers={"X-REMNANT-PRINCIPAL": leader_label},
+                            )
+                        )
+                        await barrier.wait_until_reached(timeout=config.timeout_seconds)
+                        for count, follower in enumerate(followers, start=1):
+                            tasks[follower] = asyncio.create_task(
+                                proxy.get(
+                                    f"/resource/{resource_id}",
+                                    headers={"X-REMNANT-PRINCIPAL": follower},
+                                )
+                            )
+                            await coalescer.wait_for_followers(
+                                resource_id,
+                                leader_label,
+                                count=count,
+                                timeout=config.timeout_seconds,
+                            )
+                    else:
+                        for label in principal_labels:
+                            tasks[label] = asyncio.create_task(
+                                proxy.get(
+                                    f"/resource/{resource_id}",
+                                    headers={"X-REMNANT-PRINCIPAL": label},
+                                )
+                            )
+                        await barrier.wait_for_all(timeout=config.timeout_seconds)
+
+                    for label, state in credential_transitions.items():
+                        auth.set_credential_state(label, state)
+                    for label, state in result_transitions.items():
+                        auth.set_result_state(label, state)
+                    barrier.release()
+                    responses = await asyncio.wait_for(
+                        asyncio.gather(*(tasks[label] for label in principal_labels)),
+                        timeout=config.timeout_seconds,
+                    )
+                except BaseException:
+                    try:
+                        snapshot = barrier.snapshot()
+                        if not snapshot.released and not snapshot.aborted:
+                            barrier.abort("experiment runner aborted before release")
+                    except BarrierAlreadyReleased:
+                        pass
+                    for task in tasks.values():
+                        if not task.done():
+                            task.cancel()
+                    await asyncio.gather(*tasks.values(), return_exceptions=True)
+                    raise
+
+        response_by_principal = dict(zip(principal_labels, responses, strict=True))
+        known_canaries = {
+            label: lab.canary_for(label, resource_id)
+            for label in principal_labels
+        }
+        decisions: list[RecipientDecision] = []
+        for principal in config.principals:
+            credential_state, result_state = auth.snapshot(principal.label)
+            if result_state is AuthenticationResultState.DELAYED:
+                expected_authorized = None
+            elif (
+                credential_state in {CredentialState.EXPIRED, CredentialState.REVOKED}
+                or result_state is AuthenticationResultState.FAILED
+            ):
+                expected_authorized = False
+            else:
+                expected_authorized = lab.is_authorized(principal.label, resource_id)
+
+            response = response_by_principal[principal.label]
+            decisions.append(
+                evaluate_recipient(
+                    principal_label=principal.label,
+                    expected_authorized=expected_authorized,
+                    response_status=response.status_code,
+                    response_body=response.content,
+                    expected_canary=known_canaries[principal.label],
+                    known_canaries=known_canaries,
+                    response_headers=dict(response.headers),
+                )
+            )
+
+        return SyntheticExperimentResult(
+            mode=config.key_mode.value,
+            journal=journal,
+            leader_principal=leader_label,
+            follower_principals=followers,
+            response_statuses=tuple(
+                (label, response_by_principal[label].status_code)
+                for label in principal_labels
+            ),
+            decisions=tuple(decisions),
+            origin_observations=lab.observations(),
+            event_count=len(journal),
+        )

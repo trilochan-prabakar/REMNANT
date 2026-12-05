@@ -1,0 +1,48 @@
+FROM ubuntu:24.04
+
+ARG SQUID_VERSION=7.8
+ARG SQUID_SHA256=52cd716f568faccbd3e237d77fd3518cbfe1548dfa2ebd8871b5a112e8ab0063
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential ca-certificates curl xz-utils pkg-config \
+    libssl-dev libexpat1-dev libxml2-dev libkrb5-dev libldap2-dev \
+    libpam0g-dev libcap2-dev libdb-dev libnetfilter-conntrack-dev \
+    libgnutls28-dev libsystemd-dev libcppunit-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && if ! getent group proxy >/dev/null; then groupadd --system proxy; fi \
+    && if ! getent passwd proxy >/dev/null; then useradd --system --gid proxy --home-dir /var/spool/squid --shell /usr/sbin/nologin proxy; fi
+
+RUN curl --fail --location --silent --show-error --connect-timeout 10 --max-time 180 --retry 3 --retry-delay 2 \
+      "https://deb.debian.org/debian/pool/main/s/squid/squid_${SQUID_VERSION}.orig.tar.xz" \
+      --output /tmp/squid.tar.xz \
+    && echo "${SQUID_SHA256}  /tmp/squid.tar.xz" | sha256sum --check - \
+    && tar -xJf /tmp/squid.tar.xz -C /tmp \
+    && cd "/tmp/squid-${SQUID_VERSION}" \
+    && ./configure \
+      --prefix=/usr \
+      --sysconfdir=/etc/squid \
+      --localstatedir=/var \
+      --libexecdir=/usr/lib/squid \
+      --datadir=/usr/share/squid \
+      --with-default-user=proxy \
+      --with-openssl \
+      --disable-arch-native \
+    && make -j4 \
+    && make install \
+    && rm -rf "/tmp/squid-${SQUID_VERSION}" /tmp/squid.tar.xz
+
+RUN mkdir -p /var/spool/squid /var/log/squid /run/squid \
+    && chown -R proxy:proxy /var/spool/squid /var/log/squid /run/squid
+
+COPY squid.conf /etc/squid/squid.conf
+
+RUN squid -k parse -f /etc/squid/squid.conf \
+    && squid -z -N -f /etc/squid/squid.conf \
+    && rm -f /var/run/squid.pid /run/squid.pid \
+    && chown -R proxy:proxy /var/spool/squid /var/log/squid /run/squid
+
+EXPOSE 18083
+
+CMD ["squid", "-N", "-f", "/etc/squid/squid.conf"]

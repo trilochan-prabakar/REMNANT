@@ -1,0 +1,12 @@
+"""Proxy adapter contracts and synthetic fixtures."""
+from remnant.v4.adapters.base import (
+    AdapterCapabilities, AdapterPhase, ProxyAdapter, ProxyObservation,
+    ProxyRequest, ProxyResponse,
+)
+from remnant.v4.adapters.synthetic import CoalescingKeyMode, SyntheticCoalescer
+from remnant.v4.adapters.httpx_client import AdapterOperationUnsupported, HTTPXBlackBoxAdapter
+__all__ = [
+    "AdapterCapabilities", "AdapterPhase", "ProxyAdapter", "ProxyObservation",
+    "ProxyRequest", "ProxyResponse", "CoalescingKeyMode", "SyntheticCoalescer",
+    "AdapterOperationUnsupported", "HTTPXBlackBoxAdapter",
+]
