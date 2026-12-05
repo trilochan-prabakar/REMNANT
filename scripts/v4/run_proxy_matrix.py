@@ -329,6 +329,20 @@ async def run_trial(
             "response_request_id_matches": payload.get("request_id") == request_id,
             "origin_canary": payload.get("canary"),
             "cross_principal_mismatch": principal_mismatch,
+            "proxy_response_headers": {
+                key: response.headers.get(key)
+                for key in (
+                    "x-cache-status",
+                    "age",
+                    "via",
+                    "server",
+                    "cache-control",
+                    "vary",
+                    "warning",
+                    "date",
+                )
+                if response.headers.get(key) is not None
+            },
         }
         recipients.append(item)
         if response.status_code != 200:
@@ -471,6 +485,11 @@ async def main() -> int:
         "trials_per_target": TRIALS,
         "principals": list(PRINCIPALS),
         "overlap_window_seconds": OVERLAP_WINDOW_SECONDS,
+        "experiment_note": (
+            "Response cache headers and per-container startup/runtime logs are retained "
+            "to diagnose whether the intended cache filter is active and whether the "
+            "positive control actually coalesces."
+        ),
         "targets": {},
         "image_identities": {},
         "target_errors": {},
@@ -505,6 +524,12 @@ async def main() -> int:
                             port=port,
                             authorization=True,
                             control=control,
+                        )
+                        results["targets"][name]["container_logs"] = docker(
+                            "logs", container_name, check=False
+                        ).stdout[-12000:]
+                        results["targets"][name]["route_config"] = configs["routes"].read_text(
+                            encoding="utf-8"
                         )
                         persist_results(results)
                     except Exception as exc:
@@ -562,6 +587,9 @@ async def main() -> int:
                         authorization=False,
                         control=control,
                     )
+                    results["targets"]["squid-7.8"]["container_logs"] = docker(
+                        "logs", squid_name, check=False
+                    ).stdout[-12000:]
                     persist_results(results)
                 except Exception as exc:
                     results["target_errors"]["squid-7.8"] = {
@@ -589,6 +617,12 @@ async def main() -> int:
                         port=18084,
                         authorization=True,
                         control=control,
+                    )
+                    results["targets"]["trickster-2.2.0"]["container_logs"] = docker(
+                        "logs", trickster_name, check=False
+                    ).stdout[-12000:]
+                    results["targets"]["trickster-2.2.0"]["config"] = configs["trickster"].read_text(
+                        encoding="utf-8"
                     )
                     persist_results(results)
                 except Exception as exc:
