@@ -26,3 +26,19 @@ diff --git a/filters/cache/filter.go b/filters/cache/filter.go
 +			}).WithError(err).Error("PRISM-DIAG coalesce_body_read_error")
  			return nil, err
  		}
+@@ -615,4 +628,13 @@
+ 	case res := <-ch:
+ 		if res.Err != nil || res.Val == nil {
++			fields := log.Fields{
++				"singleflight_value_nil": res.Val == nil,
++				"request_uri_set":        ctx.Request().RequestURI != "",
++				"method":                 ctx.Request().Method,
++				"url":                    ctx.Request().URL.String(),
++			}
++			if res.Err != nil {
++				fields["singleflight_error"] = res.Err.Error()
++			}
++			log.WithFields(fields).Error("PRISM-DIAG singleflight_result_error")
+ 			f.metrics.IncCounter("cache.coalesce_error")
+ 			return
+ 		}
