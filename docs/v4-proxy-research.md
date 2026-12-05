@@ -133,3 +133,20 @@ The machine-readable evidence is written to `artifacts/v4-proxy-matrix.json` and
 ### Limits of the real-proxy schedule
 
 The 250 ms interval is an experimentally bounded opportunity window, not an internal follower-admission signal. The origin gate proves the leader's upstream work remained in flight; it does not prove that every client entered a proxy's internal coalescing queue. The Skipper vulnerable reproduction is therefore accepted only when a cross-principal canary mismatch is directly observed. A missing mismatch alone is not evidence of safety. Squid's unsupported internal phase remains explicitly inconclusive when origin counts do not establish independent forwarding.
+
+
+## Skipper v0.28.37 diagnostic build (diagnostic only)
+
+The integration workflow additionally builds an instrumented copy of upstream Skipper v0.28.37 from the pinned source commit
+`dbf1338b8f9c5e8459418606aff3d8c4ea96f519`. The small patch adds distinct error logs at the coalescing leader's
+`f.fetch(req)` and `io.ReadAll(resp.Body)` failure branches. Each log records whether the cloned request still has
+`RequestURI` set, the request method and URL, and (for body-read failures) the response status. It never logs request
+headers, Authorization credentials, or response bodies.
+
+The diagnostic binary runs as an additional target after the official v0.28.36 and v0.28.37 image targets. It is not
+used for either security acceptance check and cannot satisfy or replace the vulnerable/patched regression pair. Build
+provenance, the focused upstream test result, binary and patch SHA-256 values, diagnostic log lines, support metrics,
+route table, and trial-level recipient evidence are retained in the real-proxy matrix artifact.
+
+Diagnostic outcomes are evidence for debugging only. They do not change SAFE / UNSAFE / INCONCLUSIVE semantics,
+the expected behavior of either official release, or the release/security acceptance criteria.
