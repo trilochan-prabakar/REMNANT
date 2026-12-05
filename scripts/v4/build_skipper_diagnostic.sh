@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK="${RUNNER_TEMP:-/tmp}/remnant-skipper-v0.28.37-diagnostic"
 SOURCE_COMMIT="dbf1338b8f9c5e8459418606aff3d8c4ea96f519"
 SOURCE_TAG="v0.28.37"
-PATCH="$ROOT/tests/v4/skipper-diagnostic/coalesce-diagnostics.patch"
+TRANSFORM="$ROOT/scripts/v4/instrument_skipper_diagnostic.py"
 OUT="$ROOT/artifacts/skipper-diagnostic-v0.28.37"
 
 rm -rf "$WORK"
@@ -17,8 +17,8 @@ if [[ "$actual_commit" != "$SOURCE_COMMIT" ]]; then
   exit 1
 fi
 
-git -C "$WORK" apply --check "$PATCH"
-git -C "$WORK" apply "$PATCH"
+python "$TRANSFORM" "$WORK"
+gofmt -w "$WORK/filters/cache/filter.go"
 
 (
   cd "$WORK"
@@ -26,25 +26,30 @@ git -C "$WORK" apply "$PATCH"
   go build -trimpath -o "$OUT" ./cmd/skipper
 )
 
-patch_sha="$(sha256sum "$PATCH" | awk '{print $1}')"
+transform_sha="$(sha256sum "$TRANSFORM" | awk '{print $1}')"
+source_sha="$(sha256sum "$WORK/filters/cache/filter.go" | awk '{print $1}')"
 binary_sha="$(sha256sum "$OUT" | awk '{print $1}')"
 cat > "$ROOT/artifacts/skipper-diagnostic-build.json" <<EOF
 {
-  "purpose": "diagnostic-only; not a security-test target",
+  "purpose": "diagnostic-only; not an official release image or security-test target",
   "upstream_repository": "https://github.com/zalando/skipper",
   "upstream_tag": "$SOURCE_TAG",
   "upstream_commit": "$actual_commit",
   "go_version": "$(go version)",
-  "patch": "tests/v4/skipper-diagnostic/coalesce-diagnostics.patch",
-  "patch_sha256": "$patch_sha",
+  "transformation_script": "scripts/v4/instrument_skipper_diagnostic.py",
+  "transformation_script_sha256": "$transform_sha",
+  "modified_source": "filters/cache/filter.go",
+  "modified_source_sha256": "$source_sha",
   "binary": "artifacts/skipper-diagnostic-v0.28.37",
   "binary_sha256": "$binary_sha",
   "instrumentation": [
-    "records the actual singleflight res.Err and nil-value state at the receive site",
-    "records the actual f.fetch error returned from the coalescing leader",
-    "records whether the cloned request still has RequestURI set",
-    "records io.ReadAll response-body errors separately",
-    "does not log request headers, credentials, or response bodies"
+    "records whether the cold-miss clone has an absolute URL and a server-side RequestURI",
+    "counts calls after singleflight DoChan has synchronously registered the caller",
+    "counts actual cold-miss singleflight leaders",
+    "records fetch and response-body read errors separately",
+    "records singleflight error, nil-value, and shared-result state",
+    "does not log request headers, credentials, cache keys, URL paths, or response bodies",
+    "does not alter request routing, URL fields, headers, cache keys, or fetch behavior"
   ]
 }
 EOF
