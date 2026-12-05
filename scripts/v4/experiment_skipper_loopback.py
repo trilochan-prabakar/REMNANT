@@ -18,14 +18,7 @@ def main() -> int:
     if not path.is_file():
         raise SystemExit(f"pinned Skipper source file not found: {path}")
     original = path.read_text(encoding="utf-8")
-    anchor = """\treq := ctx.Request().Clone(context.Background())
-\tlog.WithFields(log.Fields{
-\t\t"method":              req.Method,
-\t\t"url_is_absolute":    req.URL != nil && req.URL.IsAbs(),
-\t\t"url_scheme_present": req.URL != nil && req.URL.Scheme != "",
-\t\t"url_host_present":   req.URL != nil && req.URL.Host != "",
-\t\t"request_uri_set":    req.RequestURI != "",
-\t}).Info("PRISM-DIAG coalesce_request_cloned")"""
+    anchor = """\treq := ctx.Request().Clone(context.Background())"""
     replacement = """\toriginal := ctx.Request()
 \tlog.WithFields(log.Fields{
 \t\t"method":                      original.Method,
