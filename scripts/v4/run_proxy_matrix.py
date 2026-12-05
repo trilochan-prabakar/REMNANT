@@ -243,6 +243,25 @@ async def wait_for_first_origin(control: httpx.AsyncClient, timeout: float = 5.0
     raise TimeoutError("no controlled-origin request arrived during the experiment")
 
 
+async def capture_skipper_diagnostics() -> dict[str, Any]:
+    """Capture Skipper's support-listener route table and cache counters."""
+    result: dict[str, Any] = {}
+    async with httpx.AsyncClient(timeout=3.0, trust_env=False) as client:
+        for label, path in (("metrics", "/metrics"), ("routes", "/routes")):
+            try:
+                response = await client.get(f"http://127.0.0.1:9911{path}")
+                result[label] = {
+                    "status_code": response.status_code,
+                    "body": response.text[:50000],
+                }
+            except httpx.HTTPError as exc:
+                result[label] = {
+                    "error": type(exc).__name__,
+                    "message": str(exc),
+                }
+    return result
+
+
 async def run_trial(
     *,
     adapter: HTTPXBlackBoxAdapter,
@@ -528,6 +547,9 @@ async def main() -> int:
                         ).stdout[-12000:]
                         results["targets"][name]["route_config"] = configs["routes"].read_text(
                             encoding="utf-8"
+                        )
+                        results["targets"][name]["skipper_diagnostics"] = (
+                            await capture_skipper_diagnostics()
                         )
                         persist_results(results)
                     except Exception as exc:
