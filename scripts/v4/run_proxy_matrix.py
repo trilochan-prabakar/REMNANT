@@ -870,6 +870,7 @@ async def run_target(
                 target=name,
                 trial_number=index,
                 authorization=authorization,
+                cacheable=True,
                 observe_skipper_metrics=is_skipper,
                 require_internal_coalescing=instrumented_skipper,
             )
