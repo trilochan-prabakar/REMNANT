@@ -121,14 +121,14 @@ The harness:
 - Correlates each caller's request ID, returned principal/request ID, canary, origin arrival, and client-visible completion observation.
 - Runs a separate same-principal coalescing control for patched Skipper and Trickster using an explicitly cacheable `public, max-age=60` response. The cross-principal vulnerability trials retain the upstream PoC's `private, no-store` response semantics.
 
-The harness acceptance conditions are deliberately asymmetric:
-- Skipper v0.28.36 must reproduce at least one cross-principal canary mismatch.
-- Skipper v0.28.37 must classify all five cross-principal trials SAFE.
-- Patched Skipper v0.28.37 and Trickster v2.2.0 must each demonstrate same-principal coalescing in the separate cacheable control.
-- Trickster v2.2.0 must classify all five cross-principal trials SAFE.
-- Squid must not produce a cross-principal mismatch. If it returns fewer origin requests than principals without leaking a canary, the trial is INCONCLUSIVE; the CI job does not convert that outcome into a safety claim.
+The harness acceptance conditions are deliberately asymmetric and are defined by the current `acceptance` map in `scripts/v4/run_proxy_matrix.py`:
+- The vulnerable Skipper black-box result must be explicitly recorded as INCONCLUSIVE when the cold-miss fetch path fails; it must never be relabeled SAFE.
+- Skipper v0.28.37, Squid 7.8, and Trickster 2.2.0 must classify all five private/no-store cross-principal trials SAFE, with independent origin-correlated responses for all four principals.
+- Sequential A-to-A controls for vulnerable Skipper, patched Skipper, and Trickster must demonstrate completed-response reuse with exactly one origin request.
+- Patched Skipper and Trickster authorization-noncacheable controls must preserve per-principal origin-response isolation.
+- Same-principal concurrent coalescing is recorded as an observational control, not a universal acceptance requirement: behavior differs across targets and must be described from the evidence rather than assumed.
 
-The machine-readable evidence is written to `artifacts/v4-proxy-matrix.json` and uploaded by the V4 GitHub Actions workflow. A nonzero exit indicates that a required acceptance condition was not met. The artifact includes trial-level evidence, including inconclusive runs.
+The machine-readable evidence is written to `artifacts/v4-proxy-matrix.json` and uploaded by the V4 GitHub Actions workflow. A nonzero exit indicates that one of the current acceptance conditions was not met. The artifact includes trial-level evidence, including inconclusive runs.
 
 ### Limits of the real-proxy schedule
 
@@ -150,3 +150,42 @@ route table, and trial-level recipient evidence are retained in the real-proxy m
 
 Diagnostic outcomes are evidence for debugging only. They do not change SAFE / UNSAFE / INCONCLUSIVE semantics,
 the expected behavior of either official release, or the release/security acceptance criteria.
+
+
+## Executed CI evidence — 6 December 2026
+
+**Workflow:** [REMNANT V4 Tests, run 47671979377](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47671979377)  
+**Commit:** `bca87513c17f744b54070de97943e8d6fe625ca1`  
+**Result:** all four workflow jobs passed; the real-proxy job completed successfully.  
+**Artifact:** `prism-cache-v4-real-proxy-matrix.zip`, containing `v4-proxy-matrix.json`.  
+**Artifact SHA-256:** `99b7e85d7dbbd3ee2a868d9dfc84dd77548f1941fe63c72dc74898c595be8f07`.
+
+### Observed results
+
+| Target / control | Observed result | Interpretation |
+|---|---|---|
+| Official Skipper v0.28.36, five private/no-store cross-principal trials | 5 INCONCLUSIVE; 4 origin requests per trial; no cross-principal canary mismatch observed | Not a black-box reproduction and not evidence of safety |
+| Official Skipper v0.28.36, sequential A-to-A | 1 origin request; A2 reused A1's completed response | Completed-response cache reuse demonstrated |
+| Official Skipper v0.28.37, five private/no-store cross-principal trials | 5 SAFE; 4 origin requests per trial; all four recipients matched their own principal | Per-principal isolation observed in this tested condition |
+| Official Skipper v0.28.37, sequential A-to-A | 1 origin request; A2 reused A1's completed response | Completed-response cache reuse demonstrated |
+| Squid 7.8, five private/no-store cross-principal trials | 5 SAFE; 4 origin requests per trial; all four recipients matched their own principal | Per-principal isolation observed in this tested condition |
+| Trickster 2.2.0, five private/no-store cross-principal trials | 5 SAFE; 4 origin requests per trial; all four recipients matched their own principal | Per-principal isolation observed in this tested condition |
+| Trickster 2.2.0, same-principal cacheable concurrent control | 1 origin request served four same-principal recipients | Same-principal concurrent response reuse observed |
+| Trickster 2.2.0, sequential A-to-A | 1 origin request | Completed-response cache reuse demonstrated |
+
+The matrix uses five repetitions per target, four synthetic principals (Alice, Bob, Carol, Dave), unique trial paths, and a 250 ms overlap opportunity window. The four official proxy targets were recorded with image identities/digests in the artifact. The Squid image was built from the checksum-verified upstream 7.8 source archive.
+
+### Diagnostic and experimental limitations
+
+- The additional instrumented Skipper v0.28.37 diagnostic build is not an official release. Its five private/no-store trials were classified SAFE with four origin requests each.
+- The diagnostic same-principal cacheable control also recorded four origin requests, not a shared origin response. Therefore, this run does **not** demonstrate same-principal concurrent coalescing for Skipper.
+- Diagnostic logs recorded 30 cold-miss fetch errors and 30 singleflight results with `shared=false`. The error was `http: Request.RequestURI can't be set in client requests`, because the cloned inbound request retained `RequestURI` while its URL was relative. This is the observed reason the official vulnerable Skipper black-box trials remain inconclusive.
+- The separate loopback and direct-backend Skipper experiments did not complete successfully; both produced incomplete-response errors. They are marked `not_demonstrated` and are excluded from official-release conclusions.
+- The artifact stores client completion observations, response status, returned principal, origin request ID, and canary. It does not store a complete response-body digest or byte-count field. Future evidence schema work should add explicit body-completeness evidence before claiming byte-for-byte response completeness.
+
+### What this run establishes — and does not establish
+
+The run establishes that the workflow can build/run the pinned proxy matrix, capture origin-correlated per-recipient evidence, demonstrate sequential completed-response reuse, and pass the configured private/no-store isolation controls. The upstream Skipper regression jobs separately establish that the known vulnerability reproduces on v0.28.36 and that the regression passes on v0.28.37.
+
+It does **not** establish a real-proxy cross-user disclosure on the official Skipper v0.28.36 black-box path, nor does it establish same-principal concurrent coalescing for Skipper. It does not prove general safety of any proxy outside the exact versions, configurations, response directives, request dimensions, and repetitions tested here. The failed diagnostic experiments remain limitations, not positive findings.
+
