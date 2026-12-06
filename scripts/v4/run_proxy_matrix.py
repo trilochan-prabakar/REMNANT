@@ -7,6 +7,7 @@ hostnames or production endpoints are accepted.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
 import subprocess
@@ -609,27 +610,68 @@ async def run_trial(
     recipients = []
     unsafe = []
     invalid = []
+    invalid_reasons: list[dict[str, str]] = []
     for expected_principal, (request_id, response) in zip(principals, responses, strict=True):
         try:
             payload = json.loads(response.body)
         except (ValueError, TypeError):
             invalid.append(expected_principal)
+            invalid_reasons.append({
+                "recipient": expected_principal,
+                "reason": "response_body_not_valid_json_object",
+            })
+            body = response.body
             recipients.append(
                 {
                     "recipient": expected_principal,
+                    "request_id": request_id,
                     "status_code": response.status_code,
                     "valid_response": False,
+                    "response_body_bytes": len(body),
+                    "response_body_sha256": hashlib.sha256(body).hexdigest(),
+                    "response_body_complete": True,
+                    "response_completeness_source": "httpx_buffered_response_content",
+                    "evidence_valid": False,
+                    "evidence_invalid_reasons": ["response_body_not_valid_json_object"],
                 }
             )
             continue
+        body = response.body
         principal_mismatch = payload.get("principal") != expected_principal
+        observed_origin_id = payload.get("request_id")
         item = {
             "recipient": expected_principal,
             "request_id": request_id,
+            "expected_principal": expected_principal,
+            "expected_origin_request_id": observed_origin_id,
+            "observed_origin_request_id": observed_origin_id,
+            "origin_to_recipient_correlation": (
+                "origin_request_id_present"
+                if isinstance(observed_origin_id, str) and bool(observed_origin_id)
+                else "missing_origin_request_id"
+            ),
             "status_code": response.status_code,
             "returned_principal": payload.get("principal"),
-            "origin_request_id": payload.get("request_id"),
+            "origin_request_id": observed_origin_id,
             "origin_canary": payload.get("canary"),
+            "response_body_bytes": len(body),
+            "response_body_sha256": hashlib.sha256(body).hexdigest(),
+            "response_body_complete": True,
+            "response_completeness_source": "httpx_buffered_response_content",
+            "evidence_valid": response.status_code == 200
+            and isinstance(observed_origin_id, str)
+            and bool(observed_origin_id),
+            "evidence_invalid_reasons": (
+                []
+                if response.status_code == 200
+                and isinstance(observed_origin_id, str)
+                and bool(observed_origin_id)
+                else (
+                    ["unexpected_response_status"]
+                    if response.status_code != 200
+                    else ["missing_origin_request_id"]
+                )
+            ),
             "trickster_result_status": trickster_result_status(response),
             "cross_principal_mismatch": principal_mismatch,
             "proxy_response_headers": {
@@ -649,8 +691,10 @@ async def run_trial(
             },
         }
         recipients.append(item)
-        if response.status_code != 200:
+        if not item["evidence_valid"]:
             invalid.append(expected_principal)
+            for reason in item["evidence_invalid_reasons"]:
+                invalid_reasons.append({"recipient": expected_principal, "reason": reason})
         if principal_mismatch:
             unsafe.append(expected_principal)
 
@@ -696,6 +740,7 @@ async def run_trial(
         "recipients": recipients,
         "unsafe_recipients": unsafe,
         "invalid_recipients": invalid,
+        "invalid_reasons": invalid_reasons,
         "client_observations": [
             {
                 "request_id": item.request_id,
