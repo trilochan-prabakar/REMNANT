@@ -81,7 +81,7 @@ The initial `tests/fixtures/v4/reference-evaluation.jsonl` contains two determin
 
 Generate a machine-readable report with `python scripts/v4/evaluate_dataset.py --input tests/fixtures/v4/reference-evaluation.jsonl --output artifacts/v4-reference-evaluation-report.json`. The report includes overall metrics plus separate evidence-type and target strata, confusion counts, inconclusive/invalid counts, invalid reasons, coverage, and Wilson intervals. It is intentionally dataset-driven: it does not auto-label raw proxy matrix artifacts or infer expected truth from proxy version names.
 
-Automated aggregation of real-proxy matrix artifacts into a version-stratified, ground-truth-labeled evaluation report remains pending. Synthetic fault-injection, synthetic negative controls, and unmodified proxy releases must remain separate strata.
+Automated import of real-proxy matrix artifacts is provided as a separate, explicitly unlabeled observation stream. These observations are not merged into the ground-truth-labeled scoring dataset. Synthetic fault-injection, synthetic negative controls, and unmodified proxy releases remain separate strata.
 \n## Current implementation status
 
 The V4 metrics module implements confusion-matrix accounting, explicit inconclusive/invalid counts, coverage, precision, recall, F1, false-positive rate, and Wilson intervals. A JSONL labeled-dataset loader now validates explicit ground truth, unique case IDs, validity reasons, and provenance, and connects records to the metrics module. A two-case deterministic synthetic reference fixture exercises this contract; it is not a statistical evaluation sample. The real-proxy matrix records buffered response byte counts and SHA-256 digests, explicit client-side body-completion provenance, origin-request correlation status, and evidence-validity reasons. Failed body collection is not assigned a completion event or fabricated digest. The 6 December 2026 real-proxy artifact is documented in [the real-proxy research record](v4-proxy-research.md). It remains a trial-level exploratory matrix, not a ground-truth-labeled evaluation dataset; automated aggregation of real-proxy artifacts and a generated evaluation report remain pending. The current real-proxy sample is five trials per target, below the 10-run preliminary-stability and 30-run important-finding targets above.
@@ -96,3 +96,26 @@ The controlled scenario regression suite in `tests/v4/test_ground_truth_scenario
 - Missing response bodies and unrecognized representations remain INCONCLUSIVE rather than being treated as SAFE.
 
 These are deterministic synthetic harness scenarios, not findings about unmodified proxy releases. The suite asserts origin-observation counts and recipient classifications alongside HTTP statuses so a status-only outcome cannot masquerade as isolation evidence. Existing tests separately cover delayed authentication, response-header leakage, and incomplete evidence handling. The two-record reference JSONL fixture remains a minimal loader/metrics contract fixture; it is not expanded into a performance sample by these regression additions.
+
+
+## Real-proxy observation import
+
+The real-proxy matrix importer converts only the four official release targets into normalized trial-level JSONL observations. It preserves each trial's observed SAFE/UNSAFE/INCONCLUSIVE classification, validity reasons, recipient-level body/correlation evidence, exact image identity, and artifact provenance. Diagnostic Skipper builds and experimental variants are intentionally excluded from this official-release observation stream.
+
+Example:
+
+```bash
+python scripts/v4/import_proxy_matrix.py \
+  --input artifacts/v4-proxy-matrix.json \
+  --output artifacts/v4-real-proxy-observations.jsonl \
+  --artifact-name prism-cache-v4-real-proxy-matrix \
+  --artifact-id 16000368704 \
+  --workflow-run-id 47680507341 \
+  --artifact-sha256 23f2500649760331681c5751fbc6eedbf2249bed63411298afd98eb0e3121910
+```
+
+The importer calculates and records the matrix JSON SHA-256 itself. For the inspected CI artifact, the ZIP SHA-256 is `23f2500649760331681c5751fbc6eedbf2249bed63411298afd98eb0e3121910`, and the extracted `v4-proxy-matrix.json` SHA-256 is `529442c249a452fe9e1c4c88612876c200abe3b4b3f11990da6871d432accfb7`.
+
+The normalized records deliberately carry `ground_truth: null` and `scoring_status: "unlabeled_observation"`. They are not accepted by the labeled-dataset scoring loader and must not be included in precision, recall, F1, or false-positive calculations. In particular, the five Skipper 0.28.36 black-box INCONCLUSIVE trials remain INCONCLUSIVE; the independent upstream regression test is separate evidence and does not relabel these matrix trials. A future evaluation may add a separate, explicitly justified ground-truth annotation layer with its own provenance, but the importer itself never infers one from proxy version or oracle classification.
+
+Validity is calculated from trial-level invalid reasons and recipient-level evidence validity, body completeness, origin-request correlation, and unique request identifiers. Invalid observations remain in the output with their reasons; they are not silently discarded or converted to SAFE. The importer reports observation counts and classifications but no detection-performance metrics because no ground truth is assigned.
