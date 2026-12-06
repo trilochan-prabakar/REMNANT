@@ -516,6 +516,21 @@ async def run_direct_backend_experiment_skipper(
     return result
 
 
+def index_origin_observations(
+    observations: list[dict[str, Any]],
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    """Index controlled-origin IDs using the origin fixture's recorded field names."""
+    ids_by_principal: dict[str, set[str]] = {}
+    owners_by_id: dict[str, set[str]] = {}
+    for observation in observations:
+        principal = observation.get("principal")
+        origin_request_id = observation.get("origin_request_id")
+        if isinstance(principal, str) and isinstance(origin_request_id, str):
+            ids_by_principal.setdefault(principal, set()).add(origin_request_id)
+            owners_by_id.setdefault(origin_request_id, set()).add(principal)
+    return ids_by_principal, owners_by_id
+
+
 async def run_trial(
     *,
     adapter: HTTPXBlackBoxAdapter,
