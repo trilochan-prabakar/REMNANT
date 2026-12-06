@@ -135,6 +135,9 @@ jobs:
       - name: Build isolated Skipper loopback-replay experiment v0.28.37
         run: bash scripts/v4/build_skipper_loopback_experiment.sh
 
+      - name: Build isolated Skipper direct-backend cold-miss experiment v0.28.37
+        run: bash scripts/v4/build_skipper_direct_backend_experiment.sh
+
       - name: Verify Docker engine
         run: docker info
 
