@@ -12,7 +12,7 @@ from remnant.v4.authentication.state import (
     AuthStateController, AuthenticationResultState, CredentialState,
 )
 from remnant.v4.core.config import V4ExperimentConfig
-from remnant.v4.core.events import EventJournal
+from remnant.v4.core.events import EventJournal, EventType
 from remnant.v4.origin.lab import OriginLab, OriginObservation
 from remnant.v4.oracle.recipient import RecipientDecision, evaluate_recipient
 from remnant.v4.scheduler.barriers import AsyncBarrier, BarrierAlreadyReleased
@@ -202,13 +202,28 @@ class SyntheticExperimentRunner:
             )
 
         observations = lab.observations()
+        events = journal.snapshot()
         invalid_reasons = []
-        if len(observations) != len(principal_labels):
+        if config.key_mode.value == "resource_only":
+            expected_observation_count = 1
+            expected_origin_principals = [leader_label]
+            expected_follower_count = len(followers)
+        else:
+            expected_observation_count = len(principal_labels)
+            expected_origin_principals = list(principal_labels)
+            expected_follower_count = 0
+        if len(observations) != expected_observation_count:
             invalid_reasons.append("origin_observation_count_mismatch")
-        if sorted(item.principal_label for item in observations) != sorted(principal_labels):
+        if sorted(item.principal_label for item in observations) != sorted(expected_origin_principals):
             invalid_reasons.append("origin_principal_correlation_mismatch")
         if len({item.request_id for item in observations}) != len(observations):
             invalid_reasons.append("duplicate_origin_request_id")
+        actual_follower_count = sum(
+            event.event_type is EventType.COALESCING_FOLLOWER_JOINED
+            for event in events
+        )
+        if actual_follower_count != expected_follower_count:
+            invalid_reasons.append("coalescing_follower_evidence_mismatch")
         for label, response in response_by_principal.items():
             if response.status_code not in {200, 403, 503}:
                 invalid_reasons.append(f"unexpected_http_status:{label}")

@@ -1,4 +1,4 @@
-"""Reproducible controlled synthetic factor comparisons for PRISM-Cache V4.
+"""Reproducible controlled synthetic scenario matrix for PRISM-Cache V4.
 
 This runner deliberately does not label the proposed cumulative A-E design an
 implemented ablation. It executes only factors that the current synthetic
@@ -190,7 +190,8 @@ def run_matrix(*, repetitions: int = 1, timeout: float = 2.0) -> dict:
                 "attempted": len(group),
                 "valid": sum(r["valid"] for r in group),
                 "ground_truth": group[0]["ground_truth"],
-                "classifications": dict(sorted(Counter(r["classification"] for r in group).items())),
+                "classifications": dict(sorted(Counter(r["classification"] for r in group if r["valid"]).items())),
+                "invalid_reason_counts": dict(sorted(Counter(r["invalid_reason"] for r in group if not r["valid"]).items())),
                 "evidence_type": group[0]["evidence_type"],
             }
         summary[factor] = grouped
@@ -201,7 +202,8 @@ def run_matrix(*, repetitions: int = 1, timeout: float = 2.0) -> dict:
     ).encode("utf-8")
     return {
         "report_schema_version": 1,
-        "experiment_type": "factorial_controlled_synthetic_scenarios",
+        "experiment_type": "controlled_synthetic_scenario_matrix",
+        "design_scope": "descriptive_scenario_matrix_not_a_full_factorial_or_causal_ablation",
         "not_an_ablation_claim": (
             "This is not the proposed cumulative A-E ablation. Identity discovery "
             "is a separate probe; deterministic scheduling is coupled to key mode; "
@@ -224,7 +226,8 @@ def run_matrix(*, repetitions: int = 1, timeout: float = 2.0) -> dict:
             "INCONCLUSIVE remains a distinct classification and is never converted to SAFE.",
             "The deterministic runner is not a performance measurement; tiny default runs are wiring checks only.",
             "Event counts and origin-request counts are diagnostic evidence, not standalone security findings.",
-            "The proposed cumulative A-E design is not executable in this architecture; scheduling and discovery require independent integration before causal ablation claims.",
+            "This is a descriptive scenario matrix, not a fully crossed factorial design or causal ablation.",
+            "Scheduling remains coupled to key mode; identity discovery is not a runner toggle; the recipient oracle remains enabled in every case.",
         ],
     }
 

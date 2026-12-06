@@ -8,9 +8,10 @@ from scripts.v4.run_ablation_matrix import main, run_matrix
 
 def test_factor_matrix_separates_faults_and_negative_controls():
     report = run_matrix(repetitions=1)
-    assert report["experiment_type"] == "factorial_controlled_synthetic_scenarios"
+    assert report["experiment_type"] == "controlled_synthetic_scenario_matrix"
     assert report["scenario_count"] == 6
     assert report["record_count"] == 6
+    assert all(row["valid"] and row["invalid_reason"] is None for row in report["records"])
     assert report["evidence_strata"] == {
         "synthetic_fault_injection": 2,
         "synthetic_negative_control": 4,
