@@ -717,6 +717,132 @@ async def run_trial(
     }
 
 
+async def run_sequential_reuse_control(
+    *,
+    adapter: HTTPXBlackBoxAdapter,
+    control: httpx.AsyncClient,
+    target: str,
+    authorization: bool,
+) -> dict[str, Any]:
+    """Verify completed-response reuse with two strictly sequential identical requests."""
+    await adapter.reset()
+    resource_id = f"{target}-sequential-a-a"
+    path = f"/resource/{resource_id}"
+    headers = {
+        "X-REMNANT-PRINCIPAL": "alice",
+        "X-REMNANT-CACHEABLE": "true",
+    }
+    if authorization:
+        headers["Authorization"] = "Bearer prism-alice"
+
+    # request_id is harness metadata and is not transmitted. The HTTP method,
+    # path, and headers are identical across A1 and A2.
+    first_task = asyncio.create_task(
+        adapter.send_request(
+            ProxyRequest(
+                request_id=f"{target}-sequential-A1",
+                method="GET",
+                path=path,
+                headers=headers,
+            )
+        )
+    )
+    try:
+        await wait_for_first_origin(control)
+        release = await control.post(f"{ORIGIN_URL}/__control/release")
+        release.raise_for_status()
+        first_response = await asyncio.wait_for(first_task, timeout=20)
+        # A2 is not started until A1's complete response has been received.
+        second_response = await adapter.send_request(
+            ProxyRequest(
+                request_id=f"{target}-sequential-A2",
+                method="GET",
+                path=path,
+                headers=headers,
+            )
+        )
+    except BaseException:
+        await control.post(f"{ORIGIN_URL}/__control/release")
+        if not first_task.done():
+            first_task.cancel()
+        await asyncio.gather(first_task, return_exceptions=True)
+        raise
+
+    observations_response = await control.get(f"{ORIGIN_URL}/__control/observations")
+    observations_response.raise_for_status()
+    origin_observations = observations_response.json()
+
+    def response_evidence(response: httpx.Response | Any) -> dict[str, Any]:
+        try:
+            payload = json.loads(response.body)
+        except (ValueError, TypeError):
+            payload = {}
+        return {
+            "status_code": response.status_code,
+            "returned_principal": payload.get("principal"),
+            "origin_request_id": payload.get("request_id"),
+            "origin_canary": payload.get("canary"),
+            "response_headers": {
+                key: response.headers.get(key)
+                for key in (
+                    "cache-control", "x-cache-status", "age", "via",
+                    "server", "vary", "warning", "date", "x-trickster-result",
+                )
+                if response.headers.get(key) is not None
+            },
+        }
+
+    first = response_evidence(first_response)
+    second = response_evidence(second_response)
+    origin_ids = [item.get("origin_request_id") for item in origin_observations]
+
+    if (
+        first["status_code"] == 200
+        and second["status_code"] == 200
+        and first["returned_principal"] == "alice"
+        and second["returned_principal"] == "alice"
+        and len(origin_observations) == 1
+        and first["origin_request_id"] == second["origin_request_id"]
+        and first["origin_request_id"] is not None
+    ):
+        classification = "reused"
+    elif (
+        first["status_code"] == 200
+        and second["status_code"] == 200
+        and first["returned_principal"] == "alice"
+        and second["returned_principal"] == "alice"
+        and len(origin_observations) == 2
+        and len(set(origin_ids)) == 2
+    ):
+        classification = "not_reused"
+    else:
+        classification = "inconclusive"
+
+    return {
+        "classification": classification,
+        "sequence": ["A1_complete", "A2_started"],
+        "request": {
+            "method": "GET",
+            "path": path,
+            "principal": "alice",
+            "authorization_present": authorization,
+            "cacheable": True,
+            "same_method_path_and_headers": True,
+        },
+        "first_response": first,
+        "second_response": second,
+        "origin_request_count": len(origin_observations),
+        "origin_observations": origin_observations,
+        "interpretation": (
+            "A2 reused A1's completed cache entry; only one origin request was observed."
+            if classification == "reused"
+            else "A2 reached the origin independently; completed-response reuse was not observed."
+            if classification == "not_reused"
+            else "The responses or origin observations were insufficient to classify sequential reuse."
+        ),
+    }
+
+
 async def run_target(
     *,
     name: str,
@@ -751,6 +877,7 @@ async def run_target(
         ]
         same_principal_control = None
         authorization_noncacheable_control = None
+        sequential_reuse_control = None
         if name in {
             "trickster-2.2.0",
             "skipper-patched",
@@ -788,6 +915,13 @@ async def run_target(
                     "skipper-direct-backend-experiment-v0.28.37",
                 },
             )
+        if name in {"skipper-vulnerable", "skipper-patched", "trickster-2.2.0"}:
+            sequential_reuse_control = await run_sequential_reuse_control(
+                adapter=adapter,
+                control=control,
+                target=name,
+                authorization=authorization,
+            )
     finally:
         await adapter.stop()
 
@@ -800,6 +934,7 @@ async def run_target(
         "port": port,
         "trials": trials,
         "same_principal_control": same_principal_control,
+        "sequential_reuse_control": sequential_reuse_control,
         "authorization_noncacheable_control": authorization_noncacheable_control,
         "classification_counts": counts,
         "aggregate_classification": (
