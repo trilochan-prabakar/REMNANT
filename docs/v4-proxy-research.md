@@ -183,6 +183,20 @@ The matrix uses five repetitions per target, four synthetic principals (Alice, B
 - The separate loopback and direct-backend Skipper experiments did not complete successfully; both produced incomplete-response errors. They are marked `not_demonstrated` and are excluded from official-release conclusions.
 - The artifact stores client completion observations, response status, returned principal, origin request ID, and canary. It does not store a complete response-body digest or byte-count field. Future evidence schema work should add explicit body-completeness evidence before claiming byte-for-byte response completeness.
 
+### Recipient body-integrity evidence
+
+The real-proxy matrix records, for every response fully buffered by the HTTPX client:
+
+- `response_body_bytes`: exact number of body bytes returned by HTTPX;
+- `response_body_sha256`: SHA-256 over those exact bytes;
+- `response_body_complete: true` and `response_completeness_source: httpx_buffered_response_content`: the body was completely collected before the adapter returned its response;
+- expected and observed origin request identifiers, plus an explicit origin-to-recipient correlation status;
+- `evidence_valid` and `evidence_invalid_reasons`: whether the record has the required successful status and origin correlation.
+
+The adapter emits `response_complete` only after HTTPX has read the body. If body collection raises a transport/read error, no completion observation is emitted; the caller records the attempt as an invalid run with the collection error, and must not invent a digest or mark the response complete. A parseable body with an unexpected HTTP status or absent origin request ID is retained but marked invalid. Body bytes and response payloads are not copied into the integrity fields; only length and digest are persisted.
+
+These additions are additive to the existing trial evidence. The matrix schema version remains `1` because no existing field is renamed or removed; consumers that require these fields should check for their presence rather than assume older artifacts contain them.
+
 ### What this run establishes — and does not establish
 
 The run establishes that the workflow can build/run the pinned proxy matrix, capture origin-correlated per-recipient evidence, demonstrate sequential completed-response reuse, and pass the configured private/no-store isolation controls. The upstream Skipper regression jobs separately establish that the known vulnerability reproduces on v0.28.36 and that the regression passes on v0.28.37.
