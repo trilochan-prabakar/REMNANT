@@ -72,3 +72,20 @@ def test_dataset_rejects_missing_ground_truth(tmp_path):
     }) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="missing fields"):
         load_evaluation_dataset(path)
+
+
+def test_report_stratifies_evidence_types_and_targets():
+    from scripts.v4.evaluate_dataset import build_evaluation_report
+
+    records = load_evaluation_dataset(FIXTURE)
+    report = build_evaluation_report(records)
+
+    assert report["record_count"] == 2
+    assert report["overall"]["metrics"]["true_positive"] == 1
+    assert report["overall"]["metrics"]["true_negative"] == 1
+    assert set(report["by_evidence_type"]) == {
+        "synthetic_fault_injection",
+        "synthetic_negative_control",
+    }
+    assert set(report["by_target"]) == {"synthetic-coalescer"}
+    assert report["by_evidence_type"]["synthetic_fault_injection"]["metrics"]["recall"] == 1.0
