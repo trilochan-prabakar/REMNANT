@@ -117,3 +117,30 @@ def test_origin_streaming_emits_ordered_body_chunk_events():
         )
 
     asyncio.run(scenario())
+
+
+def test_real_proxy_matrix_correlates_controlled_origin_observation_ids():
+    from scripts.v4.run_proxy_matrix import index_origin_observations
+
+    observations = [
+        {"principal": "alice", "origin_request_id": "origin-1"},
+        {"principal": "bob", "origin_request_id": "origin-2"},
+        {"principal": "alice", "origin_request_id": "origin-3"},
+        {"principal": "carol", "origin_request_id": "origin-2"},
+        # The fixture does not emit this alternate key; ignore malformed records.
+        {"principal": "dave", "request_id": "wrong-field-name"},
+        {"principal": None, "origin_request_id": "origin-4"},
+    ]
+
+    ids_by_principal, owners_by_id = index_origin_observations(observations)
+
+    assert ids_by_principal == {
+        "alice": {"origin-1", "origin-3"},
+        "bob": {"origin-2"},
+        "carol": {"origin-2"},
+    }
+    assert owners_by_id == {
+        "origin-1": {"alice"},
+        "origin-2": {"bob", "carol"},
+        "origin-3": {"alice"},
+    }
