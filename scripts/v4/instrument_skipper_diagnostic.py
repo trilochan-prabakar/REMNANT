@@ -27,8 +27,8 @@ def main() -> int:
     updated = original
     updated = replace_once(
         updated,
-        "func (f *cacheFilter) coalesce(ctx filters.FilterContext, key string) {\n\treq := ctx.Request().Clone(context.Background())\n\t// Filter requests retain the server-side RequestURI; net/http client requests must clear it.\n\treq.RequestURI = \"\"\n\n\tch := f.coldSF.DoChan(key, func() (any, error) {",
-        "func (f *cacheFilter) coalesce(ctx filters.FilterContext, key string) {\n\treq := ctx.Request().Clone(context.Background())\n\tlog.WithFields(log.Fields{\n\t\t\"cache_key_fingerprint\": key[:12],\n\t\t\"filter_instance\":       fmt.Sprintf(\"%p\", f),\n\t\t\"route_id\":              ctx.RouteId(),\n\t}).Info(\"PRISM-DIAG coalesce_admission\")\n\n\tch := f.coldSF.DoChan(key, func() (any, error) {\n\t\tlog.WithFields(log.Fields{\n\t\t\t\"cache_key_fingerprint\": key[:12],\n\t\t\t\"filter_instance\":       fmt.Sprintf(\"%p\", f),\n\t\t\t\"route_id\":              ctx.RouteId(),\n\t\t}).Info(\"PRISM-DIAG coalesce_leader\")\n\t\tf.metrics.IncCounter(\"prism.coalesce_fetch_leader\")",
+        "func (f *cacheFilter) coalesce(ctx filters.FilterContext, key string) {\n\treq := ctx.Request().Clone(context.Background())\n\n\tch := f.coldSF.DoChan(key, func() (any, error) {",
+        "func (f *cacheFilter) coalesce(ctx filters.FilterContext, key string) {\n\treq := ctx.Request().Clone(context.Background())\n\treq.RequestURI = \"\" // Required for an outbound net/http client request.\n\n\tlog.WithFields(log.Fields{\n\t\t\"cache_key_fingerprint\": key[:12],\n\t\t\"filter_instance\":       fmt.Sprintf(\"%p\", f),\n\t\t\"route_id\":              ctx.RouteId(),\n\t}).Info(\"PRISM-DIAG coalesce_admission\")\n\n\tch := f.coldSF.DoChan(key, func() (any, error) {\n\t\tlog.WithFields(log.Fields{\n\t\t\t\"cache_key_fingerprint\": key[:12],\n\t\t\t\"filter_instance\":       fmt.Sprintf(\"%p\", f),\n\t\t\t\"route_id\":              ctx.RouteId(),\n\t\t}).Info(\"PRISM-DIAG coalesce_leader\")\n\t\tf.metrics.IncCounter(\"prism.coalesce_fetch_leader\")",
         "cold-miss clone and singleflight leader anchor",
     )
     updated = replace_once(
