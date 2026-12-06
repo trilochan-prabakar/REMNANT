@@ -133,3 +133,64 @@ def test_httpx_adapter_requires_explicit_direct_mode_without_forward_proxy():
             capabilities=_capabilities(),
             direct_endpoint=True,
         )
+
+def test_httpx_adapter_returns_full_buffered_body_for_integrity_accounting():
+    async def scenario():
+        import hashlib
+
+        expected_body = b'{"principal":"alice","canary":"synthetic"}'
+
+        adapter = HTTPXBlackBoxAdapter(
+            origin_base_url="http://origin.test",
+            proxy_url=None,
+            capabilities=_capabilities(),
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, content=expected_body)
+            ),
+        )
+        await adapter.start()
+        response = await adapter.send_request(
+            ProxyRequest("req-integrity", "GET", "/resource")
+        )
+        assert response.body == expected_body
+        assert len(response.body) == len(expected_body)
+        assert hashlib.sha256(response.body).hexdigest() == hashlib.sha256(expected_body).hexdigest()
+        observations = await adapter.collect_observations()
+        assert len(observations) == 1
+        assert observations[0].phase is AdapterPhase.RESPONSE_COMPLETE
+        await adapter.stop()
+
+    asyncio.run(scenario())
+
+
+def test_httpx_adapter_does_not_emit_completion_observation_when_body_read_fails():
+    async def scenario():
+        async def handler(request):
+            async def chunks():
+                yield b'{"principal":"alice",'
+                raise httpx.ReadError("synthetic truncated body")
+            return httpx.Response(200, stream=httpx.AsyncByteStream())
+
+        class FailingStream(httpx.AsyncByteStream):
+            async def __aiter__(self):
+                yield b'{"principal":"alice",'
+                raise httpx.ReadError("synthetic truncated body")
+
+        adapter = HTTPXBlackBoxAdapter(
+            origin_base_url="http://origin.test",
+            proxy_url=None,
+            capabilities=_capabilities(),
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, stream=FailingStream())
+            ),
+        )
+        await adapter.start()
+        with pytest.raises(httpx.ReadError, match="truncated"):
+            await adapter.send_request(
+                ProxyRequest("req-truncated", "GET", "/resource")
+            )
+        assert await adapter.collect_observations() == ()
+        await adapter.stop()
+
+    asyncio.run(scenario())
+
