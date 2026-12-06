@@ -169,7 +169,7 @@ def test_cli_writes_report_and_creates_parent_directory(tmp_path):
 
     assert result == 0
     report = json.loads(output.read_text(encoding="utf-8"))
-    assert report["report_schema_version"] == 1
+    assert report["report_schema_version"] == 2\n    assert len(report["repetition_stability"]) == 2
     assert report["record_count"] == 2
     assert report["overall"]["metrics"]["true_positive"] == 1
 
