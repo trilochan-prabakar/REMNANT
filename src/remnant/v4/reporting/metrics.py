@@ -40,8 +40,12 @@ class EvaluationMetrics:
     overall_decisive_coverage: float | None
     positive_decisive_coverage: float | None
     negative_decisive_coverage: float | None
+    precision_wilson_95: tuple[float, float] | None
     recall_wilson_95: tuple[float, float] | None
     false_positive_rate_wilson_95: tuple[float, float] | None
+    overall_decisive_coverage_wilson_95: tuple[float, float] | None
+    positive_decisive_coverage_wilson_95: tuple[float, float] | None
+    negative_decisive_coverage_wilson_95: tuple[float, float] | None
 
 
 def wilson_interval(successes: int, total: int, *, z: float = 1.96) -> tuple[float, float] | None:
@@ -130,6 +134,10 @@ def evaluate_cases(cases: Iterable[EvaluationCase]) -> EvaluationMetrics:
         overall_decisive_coverage=_ratio(decisive_total, valid),
         positive_decisive_coverage=_ratio(decisive_positive, positive_total),
         negative_decisive_coverage=_ratio(decisive_negative, negative_total),
+        precision_wilson_95=wilson_interval(tp, tp + fp),
         recall_wilson_95=wilson_interval(tp, positive_total),
         false_positive_rate_wilson_95=wilson_interval(fp, decisive_negative),
+        overall_decisive_coverage_wilson_95=wilson_interval(decisive_total, valid),
+        positive_decisive_coverage_wilson_95=wilson_interval(decisive_positive, positive_total),
+        negative_decisive_coverage_wilson_95=wilson_interval(decisive_negative, negative_total),
     )

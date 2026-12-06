@@ -8,6 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Sequence
 
+from remnant.v4.reporting.repetition import summarize_repetitions
 from remnant.v4.reporting.dataset import (
     LabeledEvaluationRecord,
     evaluate_records,
@@ -42,7 +43,7 @@ def build_evaluation_report(records: tuple[LabeledEvaluationRecord, ...]) -> dic
     if not records:
         raise ValueError("cannot report an empty evaluation dataset")
     return {
-        "report_schema_version": 1,
+        "report_schema_version": 2,
         "record_count": len(records),
         "overall": _summarize(records),
         "by_evidence_type": {
@@ -56,7 +57,7 @@ def build_evaluation_report(records: tuple[LabeledEvaluationRecord, ...]) -> dic
         "interpretation_note": (
             "Ground truth is supplied by the dataset, never inferred from oracle output. "
             "Inconclusive and invalid cases remain separately accounted. Stratified results "
-            "must be used when evidence types or targets differ."
+            "must be used when evidence types or targets differ. Wilson intervals are reported for binomial proportions; F1 is a point estimate."
         ),
     }
 

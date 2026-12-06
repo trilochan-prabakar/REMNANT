@@ -30,7 +30,7 @@ Invalid runs are excluded from the confusion matrix and counted separately. They
 
 Inconclusive positive cases count as missed detections in recall. Inconclusive cases are not silently counted as SAFE. FPR is reported only over decisive negative controls and must always be accompanied by negative decisive coverage.
 
-The current metrics module reports Wilson score 95% confidence intervals for recall and FPR. The recall denominator includes inconclusive positives. The FPR interval uses decisive negative controls only. Report both interval denominators.
+The metrics module reports Wilson score 95% confidence intervals for precision, recall, false-positive rate, and overall/positive/negative decisive coverage. Recall includes inconclusive positives; FPR uses decisive negative controls only. Interpret each interval with its denominator. F1 is a point estimate, not a binomial proportion.
 
 ## Repetition and stability
 
@@ -119,3 +119,12 @@ The importer calculates and records the matrix JSON SHA-256 itself. For the insp
 The normalized records deliberately carry `ground_truth: null` and `scoring_status: "unlabeled_observation"`. They are not accepted by the labeled-dataset scoring loader and must not be included in precision, recall, F1, or false-positive calculations. In particular, the five Skipper 0.28.36 black-box INCONCLUSIVE trials remain INCONCLUSIVE; the independent upstream regression test is separate evidence and does not relabel these matrix trials. A future evaluation may add a separate, explicitly justified ground-truth annotation layer with its own provenance, but the importer itself never infers one from proxy version or oracle classification.
 
 Validity is calculated from trial-level invalid reasons and recipient-level evidence validity, body completeness, origin-request correlation, and unique request identifiers. Invalid observations remain in the output with their reasons; they are not silently discarded or converted to SAFE. The importer reports observation counts and classifications but no detection-performance metrics because no ground truth is assigned.
+
+
+## Statistical evaluation and repetition analysis
+
+Report schema version 2 adds Wilson 95% intervals for precision, recall, false-positive rate, and overall, positive, and negative decisive coverage. It also reports repeated-run stability grouped independently by scenario ID, target, and evidence type. Each group includes attempted, valid, and invalid runs; valid classification counts; modal-classification fraction; decisive-only repeatability; and achieved repetition milestones.
+
+The milestones are 3 valid repetitions for exploratory coverage, 10 for preliminary stability, and 30 as a target for important findings where practical. Invalid attempts count toward attempted runs but are excluded from classification repeatability. INCONCLUSIVE remains in the all-valid classification distribution and is excluded only from the separate decisive-only repeatability fraction. Ties in the modal classification are resolved lexically for deterministic output.
+
+Repeatability is descriptive, not correctness. Wilson intervals do not remove dependence between repeated trials. The real-proxy matrix remains five trials per target and does not meet the 10-run preliminary-stability target. Unlabeled real-proxy observations must never be pooled with labeled synthetic cases or used to calculate precision, recall, F1, or FPR. F1 remains a point estimate; a future interval requires an explicitly declared resampling design that respects the experimental unit.

@@ -4,6 +4,7 @@ from remnant.v4.reporting.dataset import (
     evaluate_records,
     load_evaluation_dataset,
 )
+from remnant.v4.reporting.repetition import REPETITION_THRESHOLDS, RepetitionSummary, summarize_repetitions
 from remnant.v4.reporting.proxy_matrix import (
     build_proxy_observations,
     import_proxy_matrix,
@@ -26,5 +27,5 @@ __all__ = [
     "import_proxy_matrix",
     "render_proxy_observations_jsonl",
     "load_evaluation_dataset",
-    "wilson_interval",
+    "wilson_interval",\n    "REPETITION_THRESHOLDS",\n    "RepetitionSummary",\n    "summarize_repetitions",
 ]
