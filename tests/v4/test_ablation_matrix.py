@@ -44,6 +44,7 @@ def test_matrix_output_is_deterministic():
     first = run_matrix(repetitions=2)
     second = run_matrix(repetitions=2)
     assert first == second
+    assert all("origin_request_ids_sha256" not in row for row in first["records"])
     assert first["record_count"] == 12
     assert all(
         group["attempted"] == 2 and group["valid"] == 2
