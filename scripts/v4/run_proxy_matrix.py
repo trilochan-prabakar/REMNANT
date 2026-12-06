@@ -1388,19 +1388,9 @@ async def main() -> int:
     output = persist_results(results)
     print(json.dumps({"output": str(output), "acceptance": results["acceptance"]}, indent=2))
 
-    if not all(
-        results["acceptance"][key]
-        for key in (
-            "skipper_vulnerable_reproduced",
-            "skipper_patched_safe",
-            "trickster_safe",
-            "skipper_patched_same_principal_control",
-            "trickster_same_principal_control",
-            "skipper_patched_authorization_noncacheable_control",
-            "trickster_authorization_noncacheable_control",
-            "squid_observed_without_unsafe_disclosure",
-        )
-    ):
+    # The acceptance map is the single source of truth. Keep the exit
+    # status aligned with the current, explicitly defined checks above.
+    if not all(results["acceptance"].values()):
         return 1
     return 0
 
