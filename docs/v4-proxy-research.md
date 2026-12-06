@@ -1,6 +1,6 @@
 # PRISM-Cache V4 — Real Proxy Research and Versioned Test Matrix
 
-**Research snapshot:** 3 December 2026  
+**Research snapshot:** 3 December 2026; executed matrix evidence updated 6 December 2026  
 **Scope:** official upstream documentation, release metadata, tagged source, and the upstream Skipper regression test. This is a reproducibility record, not a claim that all integrations have already executed.
 
 ## Selected targets
@@ -203,3 +203,10 @@ The run establishes that the workflow can build/run the pinned proxy matrix, cap
 
 It does **not** establish a real-proxy cross-user disclosure on the official Skipper v0.28.36 black-box path, nor does it establish same-principal concurrent coalescing for Skipper. It does not prove general safety of any proxy outside the exact versions, configurations, response directives, request dimensions, and repetitions tested here. The failed diagnostic experiments remain limitations, not positive findings.
 
+
+
+## Evaluation importer and labeled scoring boundary
+
+The official real-proxy matrix can be normalized with `scripts/v4/import_proxy_matrix.py`. Its JSONL output is an **unlabeled observation stream**, not a scored evaluation dataset: records deliberately retain `ground_truth: null` and `scoring_status: "unlabeled_observation"`. The importer does not infer truth from a proxy version, advisory, expected behavior, or oracle classification. Do not feed these observations into precision/recall/F1/FPR calculations. Statistical reports are generated separately by `scripts/v4/evaluate_dataset.py` from explicitly labeled datasets only. Any future proxy scoring requires a separately reviewed ground-truth annotation with independent evidence and provenance.
+
+The current official matrix remains five trials per target. Its classifications and evidence may be reported descriptively, with Skipper 0.28.36 black-box INCONCLUSIVE results kept INCONCLUSIVE; the separately reproduced upstream advisory regression is a different evidence category. The five-trial matrix does not satisfy the 10-run preliminary-stability or 30-run important-finding targets, and it is not a substitute for repeated, valid per-condition synthetic trials.
