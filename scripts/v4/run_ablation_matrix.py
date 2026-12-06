@@ -150,7 +150,8 @@ def run_matrix(*, repetitions: int = 1, timeout: float = 2.0) -> dict:
                 ),
                 "ground_truth": scenario["ground_truth"],
                 "classification": bob.classification.value,
-                "valid": True,
+                "valid": result.valid,
+                "invalid_reason": ";".join(result.invalid_reasons) if result.invalid_reasons else None,
                 "evidence_type": scenario["evidence_type"],
                 "provenance": "scripts/v4/run_ablation_matrix.py:" + scenario["scenario_id"],
                 "target": "synthetic-coalescer",
@@ -166,8 +167,11 @@ def run_matrix(*, repetitions: int = 1, timeout: float = 2.0) -> dict:
                 "origin_principals": sorted(
                     observation.principal_label for observation in result.origin_observations
                 ),
-                "event_count": result.event_count,
+                "event_count": len(events),
                 "event_types": dict(sorted(Counter(e.event_type.value for e in events).items())),
+                "origin_request_ids_sha256": hashlib.sha256(
+                    "|".join(sorted(o.request_id for o in result.origin_observations)).encode("utf-8")
+                ).hexdigest(),
                 "configuration_sha256": config.sha256,
                 "schedule_semantics": (
                     "leader_then_followers_deterministic"

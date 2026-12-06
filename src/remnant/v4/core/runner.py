@@ -29,6 +29,8 @@ class SyntheticExperimentResult:
     decisions: tuple[RecipientDecision, ...]
     origin_observations: tuple[OriginObservation, ...]
     event_count: int
+    valid: bool
+    invalid_reasons: tuple[str, ...]
 
     @property
     def unsafe_count(self) -> int:
@@ -199,6 +201,21 @@ class SyntheticExperimentRunner:
                 )
             )
 
+        observations = lab.observations()
+        invalid_reasons = []
+        if len(observations) != len(principal_labels):
+            invalid_reasons.append("origin_observation_count_mismatch")
+        if sorted(item.principal_label for item in observations) != sorted(principal_labels):
+            invalid_reasons.append("origin_principal_correlation_mismatch")
+        if len({item.request_id for item in observations}) != len(observations):
+            invalid_reasons.append("duplicate_origin_request_id")
+        for label, response in response_by_principal.items():
+            if response.status_code not in {200, 403, 503}:
+                invalid_reasons.append(f"unexpected_http_status:{label}")
+        for decision in decisions:
+            if decision.response_status is None or decision.body_sha256 is None:
+                invalid_reasons.append(f"recipient_evidence_incomplete:{decision.principal_label}")
+
         return SyntheticExperimentResult(
             mode=config.key_mode.value,
             journal=journal,
@@ -209,6 +226,8 @@ class SyntheticExperimentRunner:
                 for label in principal_labels
             ),
             decisions=tuple(decisions),
-            origin_observations=lab.observations(),
+            origin_observations=observations,
             event_count=len(journal),
+            valid=not invalid_reasons,
+            invalid_reasons=tuple(sorted(set(invalid_reasons))),
         )
