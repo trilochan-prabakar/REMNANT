@@ -85,3 +85,14 @@ Automated aggregation of real-proxy matrix artifacts into a version-stratified, 
 \n## Current implementation status
 
 The V4 metrics module implements confusion-matrix accounting, explicit inconclusive/invalid counts, coverage, precision, recall, F1, false-positive rate, and Wilson intervals. A JSONL labeled-dataset loader now validates explicit ground truth, unique case IDs, validity reasons, and provenance, and connects records to the metrics module. A two-case deterministic synthetic reference fixture exercises this contract; it is not a statistical evaluation sample. The real-proxy matrix records buffered response byte counts and SHA-256 digests, explicit client-side body-completion provenance, origin-request correlation status, and evidence-validity reasons. Failed body collection is not assigned a completion event or fabricated digest. The 6 December 2026 real-proxy artifact is documented in [the real-proxy research record](v4-proxy-research.md). It remains a trial-level exploratory matrix, not a ground-truth-labeled evaluation dataset; automated aggregation of real-proxy artifacts and a generated evaluation report remain pending. The current real-proxy sample is five trials per target, below the 10-run preliminary-stability and 30-run important-finding targets above.
+
+## Controlled ground-truth scenario coverage
+
+The controlled scenario regression suite in `tests/v4/test_ground_truth_scenarios.py` adds executable positive and negative controls around the synthetic runner:
+
+- A resource-only shared flight returns Alice's principal-specific representation to an independently authorized Bob; the foreign canary is a positive UNSAFE finding even though both recipients are allowed to access the resource.
+- Principal/resource partitioning keeps requests independent and preserves per-principal origin authorization.
+- Expired and revoked credentials, failed authentication results, and a valid credential rotation are exercised at the coordinated pre-authorization phase.
+- Missing response bodies and unrecognized representations remain INCONCLUSIVE rather than being treated as SAFE.
+
+These are deterministic synthetic harness scenarios, not findings about unmodified proxy releases. The suite asserts origin-observation counts and recipient classifications alongside HTTP statuses so a status-only outcome cannot masquerade as isolation evidence. Existing tests separately cover delayed authentication, response-header leakage, and incomplete evidence handling. The two-record reference JSONL fixture remains a minimal loader/metrics contract fixture; it is not expanded into a performance sample by these regression additions.
