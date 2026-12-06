@@ -79,6 +79,8 @@ The loader rejects missing labels, duplicate case IDs, malformed classifications
 
 The initial `tests/fixtures/v4/reference-evaluation.jsonl` contains two deterministic synthetic reference cases sourced from the controlled-coalescer integration tests: one resource-only cross-principal replay fault (ground truth UNSAFE) and one principal-plus-resource isolation negative control (ground truth SAFE). This is a loader/metrics contract fixture, **not** a statistical evaluation sample and not evidence about any unmodified real proxy. Its perfect two-case metrics are only a smoke check; they must not be presented as measured detection performance. Real-proxy matrix observations remain exploratory and are not assigned ground-truth labels by version expectation alone. In particular, the Skipper 0.28.36 black-box INCONCLUSIVE observations are not relabeled UNSAFE merely because a separate upstream regression test establishes the release's known vulnerability.
 
+Generate a machine-readable report with `python scripts/v4/evaluate_dataset.py --input tests/fixtures/v4/reference-evaluation.jsonl --output artifacts/v4-reference-evaluation-report.json`. The report includes overall metrics plus separate evidence-type and target strata, confusion counts, inconclusive/invalid counts, invalid reasons, coverage, and Wilson intervals. It is intentionally dataset-driven: it does not auto-label raw proxy matrix artifacts or infer expected truth from proxy version names.
+
 Automated aggregation of real-proxy matrix artifacts into a version-stratified, ground-truth-labeled evaluation report remains pending. Synthetic fault-injection, synthetic negative controls, and unmodified proxy releases must remain separate strata.
 \n## Current implementation status
 
