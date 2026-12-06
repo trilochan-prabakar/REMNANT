@@ -30,21 +30,26 @@ def main() -> int:
 \tbackendURL := ctx.BackendUrl()
 \toutgoingHost := ctx.OutgoingHost()
 \treq := ctx.Request().Clone(context.Background())
-\tif backendURL == "" {
-\t\tlog.Error("PRISM-DIRECT backend_url_missing")
+\tif req.URL == nil {
+\t\tlog.Error("PRISM-DIRECT request_url_missing")
 \t\treturn
 \t}
-\tbackend, err := url.Parse(backendURL)
-\tif err != nil {
-\t\tlog.WithError(err).Error("PRISM-DIRECT backend_url_invalid")
+\tif backendURL != "" {
+\t\tbackend, err := url.Parse(backendURL)
+\t\tif err != nil {
+\t\t\tlog.WithError(err).Error("PRISM-DIRECT backend_url_invalid")
+\t\t\treturn
+\t\t}
+\t\tif backend.Scheme == "" || backend.Host == "" {
+\t\t\tlog.Error("PRISM-DIRECT backend_url_incomplete")
+\t\t\treturn
+\t\t}
+\t\treq.URL.Scheme, req.URL.Host = backend.Scheme, backend.Host
+\t\treq.Host = outgoingHost
+\t} else if !req.URL.IsAbs() {
+\t\tlog.Error("PRISM-DIRECT backend_url_missing_for_relative_request")
 \t\treturn
 \t}
-\tif backend.Scheme == "" || backend.Host == "" || req.URL == nil {
-\t\tlog.Error("PRISM-DIRECT backend_url_incomplete")
-\t\treturn
-\t}
-\treq.URL.Scheme, req.URL.Host = backend.Scheme, backend.Host
-\treq.Host = outgoingHost
 \treq.RequestURI = ""
 \tlog.WithFields(log.Fields{
 \t\t"backend_url_present":   true,
