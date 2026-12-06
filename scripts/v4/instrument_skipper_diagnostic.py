@@ -55,6 +55,12 @@ def main() -> int:
         "\t\tif res.Err != nil || res.Val == nil {\n\t\t\tfields := log.Fields{\n\t\t\t\t\"singleflight_value_nil\": res.Val == nil,\n\t\t\t\t\"singleflight_shared\":    res.Shared,\n\t\t\t}\n\t\t\tif res.Err != nil {\n\t\t\t\tfields[\"singleflight_error\"] = res.Err.Error()\n\t\t\t}\n\t\t\tlog.WithFields(fields).Error(\"PRISM-DIAG singleflight_result_error\")\n\t\t\tf.metrics.IncCounter(\"cache.coalesce_error\")",
         "singleflight result error anchor",
     )
+    updated = replace_once(
+        updated,
+        "func (f *cacheFilter) Request(ctx filters.FilterContext) {\n\t// Key is built from the already-filtered request: mutations by earlier filters",
+        "func (f *cacheFilter) Request(ctx filters.FilterContext) {\n\tlog.WithFields(log.Fields{\n\t\t\"revalidate_header_present\": ctx.Request().Header.Get(revalidateHeader) != \"\",\n\t\t\"request_url_is_absolute\":   ctx.Request().URL != nil && ctx.Request().URL.IsAbs(),\n\t\t\"request_uri_set\":           ctx.Request().RequestURI != \"\",\n\t\t\"route_id\":                  ctx.RouteId(),\n\t}).Info(\"PRISM-DIAG request_entry\")\n\t// Key is built from the already-filtered request: mutations by earlier filters",
+        "request entry marker anchor",
+    )
     if updated == original:
         raise SystemExit("no source changes produced; refusing to write")
     path.write_text(updated, encoding="utf-8")
