@@ -106,6 +106,7 @@ jobs:
 
   real-proxy-integration:
     name: Squid 7.8 / Skipper 0.28.36-0.28.37 / Trickster 2.2.0
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -123,20 +124,24 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
-      - name: Set up Go for the pinned Skipper diagnostic build
+      - name: Set up Go for pinned Skipper variants
         uses: actions/setup-go@v6
         with:
           go-version: "1.27.0"
           cache: false
 
-      - name: Build diagnostic-only Skipper v0.28.37
-        run: bash scripts/v4/build_skipper_diagnostic.sh
+      - name: Restore shared Go build and module caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ runner.os }}-skipper-go1.27-db1338b8f9c5e8459418606aff3d8c4ea96f519-v1
+          restore-keys: |
+            ${{ runner.os }}-skipper-go1.27-db1338b8f9c5e8459418606aff3d8c4ea96f519-
 
-      - name: Build isolated Skipper loopback-replay experiment v0.28.37
-        run: bash scripts/v4/build_skipper_loopback_experiment.sh
-
-      - name: Build isolated Skipper direct-backend cold-miss experiment v0.28.37
-        run: bash scripts/v4/build_skipper_direct_backend_experiment.sh
+      - name: Build pinned diagnostic and experimental Skipper variants
+        run: bash scripts/v4/build_skipper_variants.sh
 
       - name: Verify Docker engine
         run: docker info
