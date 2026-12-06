@@ -62,6 +62,24 @@ Report incremental changes in detection, coverage, repeatability, evidence compl
 - Proxy defects must be separated from unsafe origin/cache policy.
 - A negative result applies only to the tested version, configuration, request dimensions, policy, phases, and repetitions.
 
-## Current implementation status
 
-The V4 metrics module implements confusion-matrix accounting, explicit inconclusive/invalid counts, coverage, precision, recall, F1, false-positive rate, and Wilson intervals. The real-proxy matrix now records buffered response byte counts and SHA-256 digests, explicit client-side body-completion provenance, origin-request correlation status, and evidence-validity reasons. Failed body collection is not assigned a completion event or a fabricated digest. Ground-truth labels must be supplied by the experiment/evaluation layer. A first version-pinned real-proxy evidence artifact was produced by CI on 6 December 2026 and documented in [the real-proxy research record](v4-proxy-research.md). This artifact is a trial-level matrix, not yet a ground-truth-labeled evaluation dataset; automated metric aggregation and a generated evaluation report remain pending. The current real-proxy sample is exploratory (five trials per target), below the 10-run preliminary-stability and 30-run important-finding targets above.
+## Labeled dataset format
+
+Evaluation input is JSON Lines (one JSON object per case). Each record must include:
+- `case_id`: unique record identifier.
+- `scenario_id`: controlled scenario identifier.
+- `ground_truth`: `unsafe` or `safe`, assigned from the controlled fault/negative-control design before examining the oracle output.
+- `classification`: `unsafe`, `safe`, or `inconclusive`.
+- `valid`: whether evidence is sufficient for inclusion; invalid records must include `invalid_reason`.
+- `evidence_type`: for example `synthetic_fault_injection`, `synthetic_negative_control`, or `real_proxy`.
+- `provenance`: exact test, run, artifact, or evidence reference supporting the record.
+- `target`: optional proxy or harness identifier.
+
+The loader rejects missing labels, duplicate case IDs, malformed classifications, and invalid records without a reason. It never derives ground truth from the oracle classification. Use `load_evaluation_dataset(path)` and `evaluate_records(records)` to connect the labeled records to the existing metrics implementation.
+
+The initial `tests/fixtures/v4/reference-evaluation.jsonl` contains two deterministic synthetic reference cases sourced from the controlled-coalescer integration tests: one resource-only cross-principal replay fault (ground truth UNSAFE) and one principal-plus-resource isolation negative control (ground truth SAFE). This is a loader/metrics contract fixture, **not** a statistical evaluation sample and not evidence about any unmodified real proxy. Its perfect two-case metrics are only a smoke check; they must not be presented as measured detection performance. Real-proxy matrix observations remain exploratory and are not assigned ground-truth labels by version expectation alone. In particular, the Skipper 0.28.36 black-box INCONCLUSIVE observations are not relabeled UNSAFE merely because a separate upstream regression test establishes the release's known vulnerability.
+
+Automated aggregation of real-proxy matrix artifacts into a version-stratified, ground-truth-labeled evaluation report remains pending. Synthetic fault-injection, synthetic negative controls, and unmodified proxy releases must remain separate strata.
+\n## Current implementation status
+
+The V4 metrics module implements confusion-matrix accounting, explicit inconclusive/invalid counts, coverage, precision, recall, F1, false-positive rate, and Wilson intervals. A JSONL labeled-dataset loader now validates explicit ground truth, unique case IDs, validity reasons, and provenance, and connects records to the metrics module. A two-case deterministic synthetic reference fixture exercises this contract; it is not a statistical evaluation sample. The real-proxy matrix records buffered response byte counts and SHA-256 digests, explicit client-side body-completion provenance, origin-request correlation status, and evidence-validity reasons. Failed body collection is not assigned a completion event or fabricated digest. The 6 December 2026 real-proxy artifact is documented in [the real-proxy research record](v4-proxy-research.md). It remains a trial-level exploratory matrix, not a ground-truth-labeled evaluation dataset; automated aggregation of real-proxy artifacts and a generated evaluation report remain pending. The current real-proxy sample is five trials per target, below the 10-run preliminary-stability and 30-run important-finding targets above.
