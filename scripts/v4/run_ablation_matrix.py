@@ -169,9 +169,6 @@ def run_matrix(*, repetitions: int = 1, timeout: float = 2.0) -> dict:
                 ),
                 "event_count": len(events),
                 "event_types": dict(sorted(Counter(e.event_type.value for e in events).items())),
-                "origin_request_ids_sha256": hashlib.sha256(
-                    "|".join(sorted(o.request_id for o in result.origin_observations)).encode("utf-8")
-                ).hexdigest(),
                 "configuration_sha256": config.sha256,
                 "schedule_semantics": (
                     "leader_then_followers_deterministic"
