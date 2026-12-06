@@ -8,12 +8,12 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Sequence
 
-from remnant.v4.reporting.repetition import summarize_repetitions
 from remnant.v4.reporting.dataset import (
     LabeledEvaluationRecord,
     evaluate_records,
     load_evaluation_dataset,
 )
+from remnant.v4.reporting.repetition import summarize_repetitions
 
 
 def _group_records(records: tuple[LabeledEvaluationRecord, ...], field: str) -> dict[str, list[LabeledEvaluationRecord]]:
@@ -39,7 +39,7 @@ def _summarize(records: tuple[LabeledEvaluationRecord, ...]) -> dict:
 
 
 def build_evaluation_report(records: tuple[LabeledEvaluationRecord, ...]) -> dict:
-    """Build overall and evidence-type/target-stratified metrics."""
+    """Build overall, evidence/target strata, and repeated-run stability summaries."""
     if not records:
         raise ValueError("cannot report an empty evaluation dataset")
     return {
@@ -54,10 +54,14 @@ def build_evaluation_report(records: tuple[LabeledEvaluationRecord, ...]) -> dic
             key: _summarize(group)
             for key, group in _group_records(records, "target").items()
         },
+        "repetition_stability": [
+            asdict(item) for item in summarize_repetitions(records)
+        ],
         "interpretation_note": (
             "Ground truth is supplied by the dataset, never inferred from oracle output. "
             "Inconclusive and invalid cases remain separately accounted. Stratified results "
-            "must be used when evidence types or targets differ. Wilson intervals are reported for binomial proportions; F1 is a point estimate."
+            "must be used when evidence types or targets differ. Wilson intervals are "
+            "reported for binomial proportions; F1 is a point estimate."
         ),
     }
 
