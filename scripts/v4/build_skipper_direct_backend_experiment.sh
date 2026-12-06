@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
-WORK="\${RUNNER_TEMP:-/tmp}/remnant-skipper-v0.28.37-direct-backend-experiment"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+WORK="${RUNNER_TEMP:-/tmp}/remnant-skipper-v0.28.37-direct-backend-experiment"
 SOURCE_COMMIT="dbf1338b8f9c5e8459418606aff3d8c4ea96f519"
 SOURCE_TAG="v0.28.37"
 DIAGNOSTIC_TRANSFORM="$ROOT/scripts/v4/instrument_skipper_diagnostic.py"
