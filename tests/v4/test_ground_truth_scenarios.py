@@ -113,7 +113,7 @@ def test_unknown_recipient_representation_is_inconclusive_not_safe():
         principal_label="bob",
         expected_authorized=True,
         response_status=200,
-        response_body=b'{"principal":"unknown","canary":"not-a-known-canary"}',
+        response_body=b'{"canary":"not-a-known-canary"}',
         known_canaries={"alice": "alice-canary", "bob": "bob-canary"},
     )
     assert decision.classification is OracleClassification.INCONCLUSIVE
