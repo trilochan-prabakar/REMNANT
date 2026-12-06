@@ -49,7 +49,7 @@ cat > "$ROOT/artifacts/skipper-diagnostic-build.json" <<EOF
     "records fetch and response-body read errors separately",
     "records singleflight error, nil-value, and shared-result state",
     "does not log request headers, credentials, cache keys, URL paths, or response bodies",
-    "does not alter request routing, URL fields, headers, cache keys, or fetch behavior"
+    "clears the server-side RequestURI on the cloned request before the standard Go HTTP client fetch, as required for client requests"
   ]
 }
 EOF
