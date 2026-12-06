@@ -724,6 +724,17 @@ async def run_target(
     authorization: bool,
     control: httpx.AsyncClient,
 ) -> dict[str, Any]:
+    instrumented_skipper = name in {
+        "skipper-diagnostic-v0.28.37",
+        "skipper-loopback-experiment-v0.28.37",
+        "skipper-direct-backend-experiment-v0.28.37",
+    }
+    is_skipper = name in {
+        "skipper-patched",
+        "skipper-diagnostic-v0.28.37",
+        "skipper-loopback-experiment-v0.28.37",
+        "skipper-direct-backend-experiment-v0.28.37",
+    }
     adapter = await start_adapter(name=name, port=port, control=control)
     try:
         trials = [
@@ -733,6 +744,8 @@ async def run_target(
                 target=name,
                 trial_number=index,
                 authorization=authorization,
+                observe_skipper_metrics=is_skipper,
+                require_internal_coalescing=instrumented_skipper,
             )
             for index in range(1, TRIALS + 1)
         ]
@@ -744,13 +757,7 @@ async def run_target(
             "skipper-diagnostic-v0.28.37",
             "skipper-loopback-experiment-v0.28.37",
             "skipper-direct-backend-experiment-v0.28.37",
-        }:
-            is_skipper = name in {
-                "skipper-patched",
-                "skipper-diagnostic-v0.28.37",
-                "skipper-loopback-experiment-v0.28.37",
-                "skipper-direct-backend-experiment-v0.28.37",
-            }
+        }
             same_principal_control = await run_trial(
                 adapter=adapter,
                 control=control,
