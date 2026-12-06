@@ -757,7 +757,7 @@ async def run_target(
             "skipper-diagnostic-v0.28.37",
             "skipper-loopback-experiment-v0.28.37",
             "skipper-direct-backend-experiment-v0.28.37",
-        }
+        }:
             same_principal_control = await run_trial(
                 adapter=adapter,
                 control=control,
