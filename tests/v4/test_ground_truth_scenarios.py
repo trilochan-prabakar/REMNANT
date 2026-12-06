@@ -111,7 +111,7 @@ def test_incomplete_recipient_body_is_inconclusive_not_safe():
 def test_unknown_recipient_representation_is_inconclusive_not_safe():
     decision = evaluate_recipient(
         principal_label="bob",
-        expected_authorized=False,
+        expected_authorized=True,
         response_status=200,
         response_body=b'{"principal":"unknown","canary":"not-a-known-canary"}',
         known_canaries={"alice": "alice-canary", "bob": "bob-canary"},
