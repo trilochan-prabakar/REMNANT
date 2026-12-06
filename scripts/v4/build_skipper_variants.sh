@@ -73,7 +73,7 @@ data = {
 }
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2)
-    f.write("\\n")
+    f.write("\n")
 PY
   echo "Built $name: $ARTIFACTS/$output"
   cat "$ARTIFACTS/$manifest"
