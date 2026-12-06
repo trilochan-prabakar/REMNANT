@@ -607,6 +607,22 @@ async def run_trial(
             for key in skipper_metric_keys
         }
 
+    origin_request_ids_by_principal: dict[str, set[str]] = {}
+    for observation in origin_observations:
+        observed_principal = observation.get("principal")
+        observed_request_id = observation.get("request_id")
+        if isinstance(observed_principal, str) and isinstance(observed_request_id, str):
+            origin_request_ids_by_principal.setdefault(observed_principal, set()).add(
+                observed_request_id
+            )
+
+    origin_request_owners: dict[str, set[str]] = {}
+    for observed_principal, request_ids in origin_request_ids_by_principal.items():
+        for observed_request_id in request_ids:
+            origin_request_owners.setdefault(observed_request_id, set()).add(
+                observed_principal
+            )
+
     recipients = []
     unsafe = []
     invalid = []
@@ -687,17 +703,27 @@ async def run_trial(
         body = response.body
         principal_mismatch = payload.get("principal") != expected_principal
         observed_origin_id = payload.get("request_id")
+        expected_origin_ids = sorted(
+            origin_request_ids_by_principal.get(expected_principal, set())
+        )
+        origin_owners = sorted(origin_request_owners.get(observed_origin_id, set())) \
+            if isinstance(observed_origin_id, str) else []
+        if not isinstance(observed_origin_id, str) or not observed_origin_id:
+            correlation_status = "missing_origin_request_id"
+        elif expected_principal in origin_owners:
+            correlation_status = "matched_expected_principal"
+        elif origin_owners:
+            correlation_status = "origin_request_belongs_to_other_principal"
+        else:
+            correlation_status = "origin_request_id_not_observed"
         item = {
             "recipient": expected_principal,
             "request_id": request_id,
             "expected_principal": expected_principal,
-            "expected_origin_request_id": observed_origin_id,
+            "expected_origin_request_ids": expected_origin_ids,
             "observed_origin_request_id": observed_origin_id,
-            "origin_to_recipient_correlation": (
-                "origin_request_id_present"
-                if isinstance(observed_origin_id, str) and bool(observed_origin_id)
-                else "missing_origin_request_id"
-            ),
+            "origin_request_owners": origin_owners,
+            "origin_to_recipient_correlation_status": correlation_status,
             "status_code": response.status_code,
             "returned_principal": payload.get("principal"),
             "origin_request_id": observed_origin_id,
@@ -708,16 +734,20 @@ async def run_trial(
             "response_completeness_source": "httpx_buffered_response_content",
             "evidence_valid": response.status_code == 200
             and isinstance(observed_origin_id, str)
-            and bool(observed_origin_id),
+            and bool(observed_origin_id)
+            and correlation_status != "origin_request_id_not_observed",
             "evidence_invalid_reasons": (
                 []
                 if response.status_code == 200
                 and isinstance(observed_origin_id, str)
                 and bool(observed_origin_id)
+                and correlation_status != "origin_request_id_not_observed"
                 else (
                     ["unexpected_response_status"]
                     if response.status_code != 200
                     else ["missing_origin_request_id"]
+                    if not isinstance(observed_origin_id, str) or not observed_origin_id
+                    else ["origin_request_id_not_observed"]
                 )
             ),
             "trickster_result_status": trickster_result_status(response),
