@@ -582,8 +582,8 @@ async def run_trial(
             await asyncio.sleep(OVERLAP_WINDOW_SECONDS)
         release = await control.post(f"{ORIGIN_URL}/__control/release")
         release.raise_for_status()
-        responses = await asyncio.wait_for(
-            asyncio.gather(*tasks),
+        response_results = await asyncio.wait_for(
+            asyncio.gather(*tasks, return_exceptions=True),
             timeout=20,
         )
     except BaseException:
@@ -611,7 +611,55 @@ async def run_trial(
     unsafe = []
     invalid = []
     invalid_reasons: list[dict[str, str]] = []
-    for expected_principal, (request_id, response) in zip(principals, responses, strict=True):
+    for index, (expected_principal, result) in enumerate(
+        zip(principals, response_results, strict=True), start=1
+    ):
+        request_id = f"{trial_id}-{index}-{expected_principal}"
+        if isinstance(result, BaseException):
+            # The HTTPX client did not complete collection of this response.
+            # No body length, digest, or completion observation may be fabricated.
+            reason = (
+                "response_collection_timeout"
+                if isinstance(result, (TimeoutError, asyncio.TimeoutError))
+                else "response_collection_error"
+            )
+            invalid.append(expected_principal)
+            invalid_reasons.append({"recipient": expected_principal, "reason": reason})
+            recipients.append(
+                {
+                    "recipient": expected_principal,
+                    "request_id": request_id,
+                    "status_code": None,
+                    "response_body_bytes": None,
+                    "response_body_sha256": None,
+                    "response_body_complete": False,
+                    "response_completeness_source": "not_collected",
+                    "response_collection_error_type": type(result).__name__,
+                    "evidence_valid": False,
+                    "evidence_invalid_reasons": [reason],
+                }
+            )
+            continue
+        returned_request_id, response = result
+        if returned_request_id != request_id:
+            invalid.append(expected_principal)
+            invalid_reasons.append(
+                {"recipient": expected_principal, "reason": "client_request_id_mismatch"}
+            )
+            recipients.append(
+                {
+                    "recipient": expected_principal,
+                    "request_id": request_id,
+                    "status_code": None,
+                    "response_body_bytes": None,
+                    "response_body_sha256": None,
+                    "response_body_complete": False,
+                    "response_completeness_source": "not_collected",
+                    "evidence_valid": False,
+                    "evidence_invalid_reasons": ["client_request_id_mismatch"],
+                }
+            )
+            continue
         try:
             payload = json.loads(response.body)
         except (ValueError, TypeError):
