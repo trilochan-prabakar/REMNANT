@@ -500,12 +500,11 @@ async def run_direct_backend_experiment_skipper(
     finally:
         if process.poll() is None:
             process.terminate()
-        if process.stdout is not None and process.poll() is not None and not output:
-            try:
-                output, _ = process.communicate(timeout=10)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                output, _ = process.communicate(timeout=10)
+        try:
+            output, _ = process.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            output, _ = process.communicate(timeout=10)
 
     log_text = output or ""
     result["experiment_log_lines"] = [
