@@ -445,6 +445,77 @@ async def run_loopback_experiment_skipper(
     return result
 
 
+async def run_direct_backend_experiment_skipper(
+    *,
+    control: httpx.AsyncClient,
+    route_path: Path,
+) -> dict[str, Any]:
+    """Run the isolated direct-backend cold-miss experiment; never an official release target."""
+    binary = ROOT / "artifacts" / "skipper-direct-backend-experiment-v0.28.37"
+    if not binary.is_file():
+        raise FileNotFoundError(
+            "direct-backend experiment binary is missing; run scripts/v4/build_skipper_direct_backend_experiment.sh first"
+        )
+    process = subprocess.Popen(
+        [str(binary), "-address", "127.0.0.1:18087", f"-routes-file={route_path}"],
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    result: dict[str, Any] = {}
+    output = ""
+    try:
+        try:
+            await wait_http("http://127.0.0.1:18087/health", timeout=25)
+        except Exception as exc:
+            raise RuntimeError(
+                f"direct-backend experiment Skipper failed to become healthy: {exc}"
+            ) from exc
+        result = await run_target(
+            name="skipper-direct-backend-experiment-v0.28.37",
+            port=18087,
+            authorization=True,
+            control=control,
+        )
+        result["skipper_diagnostics"] = await capture_skipper_diagnostics()
+    except Exception as exc:
+        if process.poll() is None:
+            process.terminate()
+        try:
+            output, _ = process.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            output, _ = process.communicate(timeout=10)
+        log_text = output or ""
+        diagnostic_lines = [
+            line for line in log_text.splitlines() if "PRISM-" in line
+        ]
+        raise RuntimeError(
+            f"direct-backend experiment failed: {type(exc).__name__}: {exc}\n"
+            f"diagnostic_log_line_count={len(diagnostic_lines)}\n"
+            f"diagnostic_log_lines:\n" + "\n".join(diagnostic_lines[-100:])
+            + f"\nprocess_log_tail:\n{log_text[-16000:]}"
+        ) from exc
+    finally:
+        if process.poll() is None:
+            process.terminate()
+        if process.stdout is not None and process.poll() is not None and not output:
+            try:
+                output, _ = process.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                output, _ = process.communicate(timeout=10)
+
+    log_text = output or ""
+    result["experiment_log_lines"] = [
+        line for line in log_text.splitlines() if "PRISM-" in line
+    ]
+    result["experiment_log_line_count"] = len(result["experiment_log_lines"])
+    result["process_log_tail"] = log_text[-12000:]
+    return result
+
+
 async def run_trial(
     *,
     adapter: HTTPXBlackBoxAdapter,
@@ -673,11 +744,13 @@ async def run_target(
             "skipper-patched",
             "skipper-diagnostic-v0.28.37",
             "skipper-loopback-experiment-v0.28.37",
+            "skipper-direct-backend-experiment-v0.28.37",
         }:
             is_skipper = name in {
                 "skipper-patched",
                 "skipper-diagnostic-v0.28.37",
                 "skipper-loopback-experiment-v0.28.37",
+                "skipper-direct-backend-experiment-v0.28.37",
             }
             same_principal_control = await run_trial(
                 adapter=adapter,
@@ -691,6 +764,7 @@ async def run_target(
                 require_internal_coalescing=name in {
                     "skipper-diagnostic-v0.28.37",
                     "skipper-loopback-experiment-v0.28.37",
+                    "skipper-direct-backend-experiment-v0.28.37",
                 },
             )
             authorization_noncacheable_control = await run_trial(
@@ -705,6 +779,7 @@ async def run_target(
                 require_internal_coalescing=name in {
                     "skipper-diagnostic-v0.28.37",
                     "skipper-loopback-experiment-v0.28.37",
+                    "skipper-direct-backend-experiment-v0.28.37",
                 },
             )
     finally:
@@ -851,6 +926,28 @@ async def main() -> int:
                     )
                 except Exception as exc:
                     results["target_errors"]["skipper-loopback-experiment-v0.28.37"] = {
+                        "type": type(exc).__name__,
+                        "message": str(exc),
+                    }
+                persist_results(results)
+
+                # This direct-backend cold-miss variant is diagnostic-only. It uses
+                # Skipper's existing static-backend dispatch semantics to isolate
+                # request construction from the unproven HTTP loopback experiment.
+                results["skipper_direct_backend_experiment_build"] = json.loads(
+                    (
+                        ROOT / "artifacts" / "skipper-direct-backend-experiment-build.json"
+                    ).read_text(encoding="utf-8")
+                )
+                try:
+                    results["targets"]["skipper-direct-backend-experiment-v0.28.37"] = (
+                        await run_direct_backend_experiment_skipper(
+                            control=control,
+                            route_path=configs["routes"],
+                        )
+                    )
+                except Exception as exc:
+                    results["target_errors"]["skipper-direct-backend-experiment-v0.28.37"] = {
                         "type": type(exc).__name__,
                         "message": str(exc),
                     }
@@ -1021,6 +1118,53 @@ async def main() -> int:
             ),
             "loopback_fetch_error_absent": not any(
                 "PRISM-DIAG coalesce_fetch_error" in line for line in loopback_logs
+            ),
+        }
+
+    direct_backend = results["targets"].get("skipper-direct-backend-experiment-v0.28.37")
+    if direct_backend is None:
+        results["direct_backend_experiment_acceptance"] = {
+            "status": "not_demonstrated",
+            "reason": "The isolated direct-backend experiment did not complete; it is not an official proxy release target.",
+        }
+    else:
+        direct_positive = direct_backend["same_principal_control"]
+        direct_negative = direct_backend["authorization_noncacheable_control"]
+        direct_logs = direct_backend.get("experiment_log_lines", [])
+        results["direct_backend_experiment_acceptance"] = {
+            "status": "experimental_only",
+            "same_principal_coalescing": (
+                direct_positive["classification"] == "safe"
+                and direct_positive["origin_request_count"] == 1
+                and len({item["origin_request_id"] for item in direct_positive["recipients"]}) == 1
+                and direct_positive["skipper_metric_deltas"]["cache.miss"] == 4
+                and direct_positive["skipper_metric_deltas"]["cache.hit"] == 0
+                and direct_positive["internal_coalescing_admissions"] == 4
+                and direct_positive["internal_coalescing_leaders"] == 1
+            ),
+            "authorization_noncacheable_isolation": (
+                direct_negative["classification"] == "safe"
+                and direct_negative["origin_request_count"] == 4
+                and len({item["origin_request_id"] for item in direct_negative["recipients"]}) == 4
+                and direct_negative["skipper_metric_deltas"]["cache.coalesce_bypass"] == 3
+                and direct_negative["internal_coalescing_admissions"] == 4
+                and direct_negative["internal_coalescing_leaders"] == 1
+            ),
+            "direct_backend_request_is_absolute_and_request_uri_cleared": any(
+                "PRISM-DIRECT backend_request" in line
+                and "url_is_absolute=true" in line
+                and "request_uri_set=false" in line
+                for line in direct_logs
+            ),
+            "cold_miss_fetch_error_absent": not any(
+                "PRISM-DIAG coalesce_fetch_error" in line for line in direct_logs
+            ),
+            "internal_revalidation_header_not_forwarded": all(
+                not item.get("cache_revalidate_header_present", False)
+                for item in (
+                    direct_positive["origin_observations"]
+                    + direct_negative["origin_observations"]
+                )
             ),
         }
 
