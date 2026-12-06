@@ -31,7 +31,7 @@ The separate `collapsed_forwarding_access` directive can restrict eligible reque
 
 ## Skipper 0.28.36 / 0.28.37
 
-The upstream advisory GHSA-9hwf-c47m-j4pg identifies:
+The upstream advisory [GHSA-9hwf-c47m-j4pg](https://github.com/zalando/skipper/security/advisories/GHSA-9hwf-c47m-j4pg) identifies. Do not confuse it with GHSA-7g9f-57qp-jhgx, which is a separate OAuth2/OIDC login-CSRF advisory:
 - affected versions: `<= v0.28.36`;
 - patched version: `v0.28.37`;
 - impact: a cross-user response disclosure during cold-miss request collapsing when the `cache()` filter is applied to per-user routes and the identity header is not in `keyHeaders`.
