@@ -244,3 +244,44 @@ def test_origin_rejects_invalid_response_policy_configuration():
         lab.configure_response_policy("bad-policy", cache_control="max-age=60")
     with pytest.raises(ValueError, match="unique"):
         lab.configure_response_policy("bad-vary", vary=("Accept", "accept"))
+
+
+def test_origin_stale_validator_returns_updated_representation_then_revalidates():
+    async def scenario():
+        lab = OriginLab()
+        lab.grant("alice", "changing-report")
+        lab.set_resource_content("changing-report", "version one")
+        lab.configure_response_policy(
+            "changing-report",
+            cache_control="public, max-age=0, stale-while-revalidate=30, stale-if-error=60",
+            etag_enabled=True,
+        )
+        transport = httpx.ASGITransport(app=lab.create_app())
+        async with httpx.AsyncClient(transport=transport, base_url="http://origin.test") as client:
+            first = await client.get(
+                "/resource/changing-report",
+                headers={"X-REMNANT-PRINCIPAL": "alice"},
+            )
+            lab.set_resource_content("changing-report", "version two")
+            refreshed = await client.get(
+                "/resource/changing-report",
+                headers={
+                    "X-REMNANT-PRINCIPAL": "alice",
+                    "If-None-Match": first.headers["etag"],
+                },
+            )
+            confirmed = await client.get(
+                "/resource/changing-report",
+                headers={
+                    "X-REMNANT-PRINCIPAL": "alice",
+                    "If-None-Match": refreshed.headers["etag"],
+                },
+            )
+        assert first.status_code == 200
+        assert refreshed.status_code == 200
+        assert refreshed.json()["content"] == "version two"
+        assert refreshed.headers["etag"] != first.headers["etag"]
+        assert confirmed.status_code == 304
+        assert confirmed.headers["etag"] == refreshed.headers["etag"]
+
+    asyncio.run(scenario())
