@@ -70,6 +70,24 @@ jobs:
           remnant-v4 --help
           remnant-v4 demo --mode safe --database /tmp/remnant-v4-package-smoke.sqlite3
 
+  dependency-security-audit:
+    name: Dependency vulnerability audit (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependency auditor
+        run: python -m pip install --upgrade pip pip-audit
+
+      - name: Audit the pinned V4 dependency set
+        run: pip-audit -r constraints-v4.txt
+
   skipper-vulnerable-regression:
     name: Skipper v0.28.36 — upstream vulnerability reproduction
     runs-on: ubuntu-latest
