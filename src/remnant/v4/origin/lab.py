@@ -30,10 +30,13 @@ class ResponsePolicy:
 
     def __post_init__(self) -> None:
         allowed = {"public", "private", "no-store"}
+        if not isinstance(self.cache_control, str) or not self.cache_control.strip():
+            raise ValueError("cache_control must be a non-empty string")
         directives = {part.strip().lower().split("=", 1)[0] for part in self.cache_control.split(",")}
-        if not directives.intersection(allowed):
-            raise ValueError("cache_control must include public, private, or no-store")
-        if len(self.cache_control) > 256 or any(ord(ch) < 32 for ch in self.cache_control):
+        visibility = directives.intersection(allowed)
+        if len(visibility) != 1:
+            raise ValueError("cache_control must include exactly one of public, private, or no-store")
+        if len(self.cache_control) > 256 or any(ord(ch) < 32 or ord(ch) == 127 for ch in self.cache_control):
             raise ValueError("cache_control must be a safe HTTP header value")
         if not isinstance(self.vary, tuple) or any(
             not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9-]{1,64}", name)
