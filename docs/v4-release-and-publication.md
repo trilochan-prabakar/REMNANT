@@ -21,8 +21,8 @@
 
 A public V4 release is blocked until all gates below are explicitly reviewed:
 
-1. **Source integrity:** full V1/V2/V3/V4 regression suite passes on the release candidate; V4 package compiles; no unrelated changes or generated secrets are included. The latest current-head PR run is [47804661313](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47804661313): the four applicable jobs passed and the real-proxy job was skipped by its pull-request condition.
-2. **Real-proxy integrity:** the separate [run 47788283156](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47788283156), on implementation commit `1bf3529d9c8e14ebec018b0b1b05f99794871453`, completed the pinned matrix successfully; artifact `16046775575` is the sanitized export. This is not a real-proxy run on the later documentation/importer-only commit `c4c75ff`. Pinned versions, image digests, config hashes, origin fixture hashes, OS/architecture, trial seeds, recipient outcomes, and invalid reasons must remain preserved. Inconclusive outcomes remain inconclusive.
+1. **Source integrity:** full V1/V2/V3/V4 regression suite passes on the release candidate; V4 package compiles; no unrelated changes or generated secrets are included. The latest current-head run is [47805290996](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47805290996) on `52fdbc69a4f97bee7acc89c10fce7e4dd905ff0f`; all six jobs passed, including clean-checkout reproduction and the real-proxy matrix.
+2. **Real-proxy integrity:** the same current-head run [47805290996](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47805290996) completed the pinned matrix successfully on `52fdbc6`; artifact `16053946347` is the matrix export. The clean-checkout reproduction artifact is `16053357516` and cumulative A–E artifact is `16051494558`. Pinned versions, image digests, config hashes, origin fixture hashes, OS/architecture, trial seeds, recipient outcomes, and invalid reasons must remain preserved. Inconclusive outcomes remain inconclusive.
 3. **Synthetic evaluation:** cumulative A–E artifact is retained with all attempts and per-recipient evidence. No A–D accuracy claims are made.
 4. **Reproducibility:** a second clean environment follows the documented commands and obtains compatible evidence. Record environment differences rather than silently normalizing them.
 5. **Security review:** verify no credentials, raw cookies, canary values, private response bodies, local paths, or sensitive environment data leak into committed artifacts or public logs.
@@ -52,13 +52,13 @@ python -m pytest -q
 bash scripts/v4/reproduce_v4_evaluation.sh
 ```
 
-The script runs the full pytest suite, then the synthetic 30-repetition A–E evaluation and the labeled reference-dataset evaluation. Its initial pytest command may exercise Redis-backed tests that skip when Redis is unavailable; use the documented Redis 7 service for a complete regression reproduction. The CI workflow should exercise this exact script from a clean checkout with Redis available. Real-proxy integration is a separate Docker-based workflow and must be run with the pinned integration workflow and its isolated targets.
+The script runs the full pytest suite, then the synthetic 30-repetition A–E evaluation and the labeled reference-dataset evaluation. Its initial pytest command may exercise Redis-backed tests that skip when Redis is unavailable; use the documented Redis 7 service for a complete regression reproduction. The CI workflow now exercises this exact script from a clean checkout with Redis 7 available; that job passed on `52fdbc6`. Real-proxy integration is a separate Docker-based workflow and must be run with the pinned integration workflow and its isolated targets.
 
 ## Publication checklist
 
 - [ ] Independent clean-environment reproduction
-- [ ] Full current-head PR CI green (unit/regression and synthetic evaluation jobs)
-- [ ] Separate real-proxy matrix green on the release candidate commit (not merely a documentation-only parent commit)
+- [x] Current-head CI green, including full regression, clean-checkout reproduction, cumulative evaluation, and real-proxy matrix (run 47805290996)
+- [ ] Independent second-operator / second-environment reproduction
 - [ ] Security and artifact sanitization audit
 - [ ] Prior-art review refreshed and independently checked
 - [ ] Paper reviewed for unsupported claims and statistical overstatement
