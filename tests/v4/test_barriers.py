@@ -76,3 +76,22 @@ def test_abort_unblocks_controller_waiting_for_arrival():
             await waiter
 
     asyncio.run(scenario())
+
+
+
+@pytest.mark.parametrize("timeout", [float("nan"), float("inf"), float("-inf")])
+def test_barrier_rejects_non_finite_wait_timeouts(timeout):
+    async def scenario():
+        barrier = AsyncBarrier("finite-timeout")
+        with pytest.raises(ValueError, match="positive number"):
+            await barrier.wait_until_reached(timeout=timeout)
+
+    asyncio.run(scenario())
+
+
+def test_repeated_abort_preserves_original_reason():
+    barrier = AsyncBarrier("idempotent-abort")
+    barrier.abort("first reason")
+    barrier.abort("second reason")
+    with pytest.raises(BarrierAborted, match="first reason"):
+        asyncio.run(barrier.checkpoint(timeout=1))
