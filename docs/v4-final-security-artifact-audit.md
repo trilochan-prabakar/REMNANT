@@ -8,7 +8,7 @@
 
 The reviewed V4 evidence path is deliberately body-free: the event journal uses an allowlisted metadata schema, the recipient oracle computes a response-body digest without retaining the raw body in its decision object, and SQLite persists event metadata and recipient-decision fields rather than response bodies or canary values. The importer and documentation retain an important trust boundary: the proxy-matrix importer is a controlled research-artifact importer, not a universal sanitizer for arbitrary untrusted JSON.
 
-One concrete filesystem issue was identified and addressed on the audit branch: the SQLite database path did not expand `~` consistently and the file inherited ambient process permissions. The audit-branch fix normalizes the path, rejects a database-path symbolic link, and applies POSIX mode `0600`; regression tests were added. Those changes still require CI execution.
+Filesystem and error-output issues were identified and addressed on the audit branch: SQLite database paths now expand `~` consistently, reject database-path symbolic links and use POSIX mode `0600`; CLI exports reject symbolic links and use POSIX mode `0600`; malformed YAML errors no longer echo parser source excerpts. Regression tests were added. Those changes still require CI execution.
 
 ## Confirmed controls in reviewed code
 
@@ -53,6 +53,19 @@ One concrete filesystem issue was identified and addressed on the audit branch: 
 - **Impact:** A clean installation can resolve a different dependency set later; this makes artifact reproduction less deterministic and complicates vulnerability triage.
 - **Required action:** Add a tested lock/constraints strategy and rerun the full suite before changing the release dependency set. No untested version pins are proposed by this audit.
 - **Status:** Open.
+
+
+### SEC-03 — Malformed YAML parser errors could echo source excerpts
+- **Severity:** Medium (accidental disclosure through CLI error output)
+- **Evidence:** The merged configuration loader embedded the complete PyYAML exception text in `ConfigFormatError`. PyYAML parser diagnostics can include a source-line excerpt; malformed configuration containing a sensitive scalar could therefore expose that scalar in a traceback.
+- **Fix on audit branch:** Error messages now report only the parser line/column and suppress the chained PyYAML exception. A regression test supplies a secret marker in malformed YAML and asserts it is absent from the raised error.
+- **Status:** Code and test committed on `v4-final-audit`; CI validation pending.
+
+### SEC-04 — CLI evidence exports inherited ambient file permissions
+- **Severity:** Medium (local confidentiality / multi-user host)
+- **Evidence:** The merged CLI wrote JSON evidence exports using `Path.write_text` without enforcing restrictive permissions; the file mode depended on the process umask.
+- **Fix on audit branch:** Export paths that are symbolic links are rejected; on POSIX, exported evidence files are changed to mode `0600`. A regression test checks the mode and confirms a symlink target is not overwritten.
+- **Status:** Code and test committed on `v4-final-audit`; CI validation pending.
 
 ## Sensitive-data handling conclusions
 
