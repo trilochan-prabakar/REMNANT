@@ -9,7 +9,7 @@
   <a href="https://github.com/trilochan-prabakar/REMNANT/actions/workflows/tests.yml"><img src="https://github.com/trilochan-prabakar/REMNANT/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB" alt="Python 3.12+">
   <img src="https://img.shields.io/badge/Redis-7-DC382D" alt="Redis 7">
-  <img src="https://img.shields.io/badge/V4-Release%20pending-orange" alt="V4 release pending final audit and publication">
+  <a href="https://github.com/trilochan-prabakar/REMNANT/releases/tag/v4.0.0"><img src="https://img.shields.io/badge/V4-v4.0.0%20released-brightgreen" alt="REMNANT V4.0.0 released"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
 </p>
 
@@ -25,41 +25,68 @@ V3 is integrated into `main`. It adds controlled HTTP scenario execution, HTTP c
 
 > **Important scope boundary:** REMNANT is a controlled research and testing harness—not a general-purpose vulnerability scanner or production authorization system. It tests only the principal, resource, origin, cache path, and conditions exercised in a run. A negative result does not prove that a target is free of cache-related authorization flaws.
 
-## V4.0.0 release readiness
+## V4.0.0 — PRISM-Cache (released)
 
-REMNANT V4 / **PRISM-Cache** adds phase- and authentication-state-aware evaluation of HTTP request-coalescing isolation. It is additive; V1/V2/V3 source, tests, schemas, and report contracts remain unchanged. The V4 implementation and final audit fixes are merged into `main` at `c6d8e83c9290d593a379963f6560e75f550891f2`. The full post-merge V4 workflow passed all nine jobs on 7 December 2026 (run `47876712712`), including the real-proxy matrix; the Nginx and Varnish workflows also passed (runs `47876713270` and `47876712876`). The `v4.0.0` tag and public GitHub release are the remaining publication step. No absolute novelty claim is made.
+**Research title:** *Automated Phase-Aware Testing of Principal Isolation in HTTP Request Coalescing*
+
+[![REMNANT V4.0.0](https://img.shields.io/badge/Release-v4.0.0-brightgreen)](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v4.0.0)
+[![V4 CI](https://img.shields.io/badge/V4%20CI-9%2F9%20passed-brightgreen)](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47879720728)
+
+V4 introduces **PRISM-Cache**, a black-box research and testing system for evaluating principal isolation across asynchronous HTTP request-coalescing and shared-cache reuse paths. It combines response-affecting identity discovery, phase-controlled leader/follower scheduling, authentication-state modelling, per-recipient outcome evaluation, and proxy-specific adapters in one reproducible testing workflow.
+
+### Small, defensible contribution
+
+The contribution is the **integration of automated identity-dimension discovery with controlled coalescing-phase execution and authentication-state-aware principal-isolation verification** across different HTTP request-coalescing implementations. The contribution is scoped to this integrated methodology and its implementation; it is not a claim that the individual techniques are new, that a universal vulnerability has been found, or that the work establishes universal proxy safety.
+
+### V4 capabilities
+
+- **Identity discovery and differential probes:** identify response-affecting request dimensions and support pairwise isolation testing.
+- **Deterministic phase control:** model request cohorts and leader/follower timing in a controlled scheduler.
+- **Authentication-state modelling:** exercise controlled authorization-state transitions and evaluate recipient outcomes.
+- **Explicit result oracle:** classify observations as `SAFE`, `UNSAFE`, or `INCONCLUSIVE`; insufficient evidence is not treated as proof of safety or vulnerability.
+- **Evidence integrity:** record body-free transactional SQLite evidence with separate tamper-evident event and decision hash chains.
+- **Proxy adapters and evaluation:** support Squid 7.8, Skipper 0.28.36/0.28.37, and Trickster 2.2.0, alongside the synthetic coalescer and diagnostic experiments.
+- **Reproducibility:** provide the V4 CLI, evaluation workflows, public demo, research manuscript, documentation, and clean-checkout reproduction.
+
+### Validation and recorded results
+
+The final V4 GitHub Actions workflow passed all **9/9 jobs**, including clean-checkout reproduction, installed CLI validation, synthetic evaluation, real-proxy evaluation, regression tests, and dependency auditing. The Nginx and Varnish workflows also passed.
+
+| Real-proxy target / configuration | Recorded result |
+|---|---|
+| Squid 7.8 | 5/5 SAFE |
+| Skipper 0.28.36 | 5/5 INCONCLUSIVE |
+| Skipper 0.28.37 | 5/5 SAFE |
+| Trickster 2.2.0 | 5/5 SAFE |
+| Skipper diagnostic v0.28.37 | 5/5 SAFE |
+| Skipper loopback experiment | 5/5 INCONCLUSIVE |
+
+The cumulative synthetic A–E evaluation validated 150/150 records. The direct-backend experiment encountered a diagnostic failure and remains recorded as a failure rather than a successful result.
+
+### Scope and limitations
+
+The real-proxy matrix used five trials per target and is exploratory, not exhaustive. It does not establish universal proxy safety or vulnerability, and the tested flows do not represent every internal coalescing lifecycle or real authentication-state transition. Synthetic fault results are conditional on the injected fault model. Hash chains provide tamper evidence, not external signatures or immutable storage.
+
+Independent second-operator reproduction and independent external security and scholarly reviews remain future work. The prior-art investigation supports only the narrowly scoped integrated-methodology contribution; it is not an exhaustive literature or patent review and does not establish absolute novelty or patentability.
+
+### V4 documentation and evidence
 
 - [V4 research and engineering specification](docs/v4-prism-cache-spec.md)
 - [V4 prior-art register and novelty caveats](docs/v4-prior-art-register.md)
 - [12-phase completion roadmap](docs/v4-phase-roadmap.md)
-- [Phase 1 — controlled origin and event model](docs/v4-phase-1.md)
-- [Phase 2 — authentication state controller](docs/v4-phase-2.md)
-- [Phase 3 — deterministic cohort scheduling](docs/v4-phase-3.md)
-- [Phase 4 — synthetic coalescer and recipient oracle](docs/v4-phase-4.md)
-- [Phase 5 — durable evidence and integrity](docs/v4-phase-5.md)
-- [Phase 6 — identity discovery and adapter contract](docs/v4-phase-6.md)
-- [Phase 7 — Squid 7.8 adapter](docs/v4-phase-7.md)
-- [Phase 8 — Skipper security regression](docs/v4-phase-8.md)
-- [Phase 9 — Trickster 2.2.0 adapter](docs/v4-phase-9.md)
-- [Evaluation metrics and reporting rules](docs/v4-evaluation.md)
-- [Real proxy research and versioned test matrix](docs/v4-proxy-research.md)
 - [V4 usage and CLI](docs/v4-usage.md)
-- [V4 public demonstration — safe vs unsafe with verified evidence](docs/v4-public-demo.md)
-- [V4 public demonstration runner](scripts/v4/run_public_demo.sh)
-- [Phase 10 — interaction discovery and orchestration](docs/v4-phase-10.md)
-- [Phase 11 — executed cumulative A–E evaluation results](docs/v4-cumulative-ablation-results.md)
-- [Final V4 technical research manuscript](docs/v4-research-paper.md)
-- [V4 release and publication checklist](docs/v4-release-and-publication.md)
-- [Internal V4 technical audit](docs/v4-final-technical-audit.md)
-- [Internal V4 security and artifact audit](docs/v4-final-security-artifact-audit.md)
-- [V4 experimental evidence audit](docs/v4-final-evidence-audit.md)
-- [V4 final closeout decision register](docs/v4-final-closeout-decision.md)
-- [Final prior-art, novelty, and claim verification](docs/v4-final-research-review.md)
-- [Latest full V4 CI run on main — all nine jobs passed](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47876712712)
-- [Independent operator reproduction guide](docs/v4-independent-operator-guide.md)
-- [V4 reproducibility script](scripts/v4/reproduce_v4_evaluation.sh)
-
-The V4 implementation is a controlled research/testing harness, not a production proxy or unrestricted scanner. Read the V4 public demonstration and research manuscript before interpreting its results.
+- [V4 public demonstration](docs/v4-public-demo.md)
+- [Cumulative A–E evaluation results](docs/v4-cumulative-ablation-results.md)
+- [Real-proxy research and versioned test matrix](docs/v4-proxy-research.md)
+- [Final V4 research manuscript](docs/v4-research-paper.md)
+- [Final technical audit](docs/v4-final-technical-audit.md)
+- [Final evidence audit](docs/v4-final-evidence-audit.md)
+- [Final closeout decision register](docs/v4-final-closeout-decision.md)
+- [Final prior-art and claim review](docs/v4-final-research-review.md)
+- [V4 GitHub Actions — all nine jobs passed](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47879720728)
+- [Nginx validation workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47879720861)
+- [Varnish validation workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47879720687)
+- [Published V4.0.0 release](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v4.0.0)
 
 ## Why this matters
 
@@ -360,7 +387,7 @@ This is an output-shape example, not a captured terminal recording. The executab
 └── pyproject.toml
 ```
 
-The published V3 release does not include a packaged command-line interface; experiments in V3 are run through the Python package interfaces. The unreleased V4 development branch adds the separate `remnant-v4` console command documented in [V4 usage](docs/v4-usage.md).
+V4.0.0 includes the separate `remnant-v4` console command documented in [V4 usage](docs/v4-usage.md). V1/V2/V3 interfaces and their documented compatibility boundaries remain preserved.
 
 ## Threat model
 
@@ -391,8 +418,8 @@ Read [Security and limitations](docs/security-and-limitations.md) before interpr
 
 ## Project status
 
-**Latest published release: [v3.0.0](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v3.0.0).** V3 is merged into `main` and tagged at the release commit. V1 and V2 remain preserved; V2 implementation files and contracts are frozen. V3 adds the controlled HTTP scenario runner, cache analysis, identity-isolation oracle, V3 evidence persistence, and Varnish integration described in [the V3 documentation](docs/v3-architecture.md).
+**Latest published release: [REMNANT v4.0.0 — PRISM-Cache](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v4.0.0).** V4 is merged into `main`, tagged as `v4.0.0`, and publicly released on 7 December 2026. The tag resolves to the release commit. The final V4 CI workflow passed all nine jobs; Nginx and Varnish validation workflows also passed.
 
-V4 implementation and audit fixes are merged at `c6d8e83c9290d593a379963f6560e75f550891f2`; post-merge V4, Nginx and Varnish workflows passed. The `v4.0.0` tag and public release remain pending publication. Future V5 work is intentionally not pre-scoped until V4 is publicly released; any subsequent capabilities should be selected from the documented prior research, evaluation against relevant implementations, and clearly demonstrated gaps—not a feature checklist for its own sake.
+V1, V2 and V3 remain preserved. V4 closes the agreed implementation and release scope while explicitly documenting the limits of the exploratory real-proxy matrix and the independent reviews/reproduction that remain future work. Future V5 work is intentionally not pre-scoped; it should follow additional research and evaluation rather than an arbitrary feature checklist.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
