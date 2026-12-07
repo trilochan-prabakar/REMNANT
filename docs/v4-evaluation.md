@@ -86,6 +86,26 @@ Automated import of real-proxy matrix artifacts is provided as a separate, expli
 
 The V4 metrics module implements confusion-matrix accounting, explicit inconclusive/invalid counts, coverage, precision, recall, F1, false-positive rate, and Wilson intervals. A JSONL labeled-dataset loader now validates explicit ground truth, unique case IDs, validity reasons, and provenance, and connects records to the metrics module. A two-case deterministic synthetic reference fixture exercises this contract; it is not a statistical evaluation sample. The real-proxy matrix records buffered response byte counts and SHA-256 digests, explicit client-side body-completion provenance, origin-request correlation status, and evidence-validity reasons. Failed body collection is not assigned a completion event or fabricated digest. The 6 December 2026 real-proxy artifact is documented in [the real-proxy research record](v4-proxy-research.md). A separate importer now converts official real-proxy matrix trials into normalized JSONL observations, and the dataset-driven evaluation CLI generates stratified statistical reports from explicitly labeled JSONL. The real-proxy observations remain an unlabeled observation stream (`ground_truth: null`); they are not accepted by the labeled scoring loader and cannot support precision, recall, F1, or FPR until defensible ground truth is added with independent provenance. The current real-proxy sample is five trials per target, below the 10-run preliminary-stability and 30-run important-finding targets above.
 
+## Identity-dimension discovery evidence reports
+
+The differential discovery engine can now serialize its results as a separate,
+deterministic JSON evidence artifact using
+`build_identity_discovery_report` or `render_identity_discovery_report` from
+`remnant.v4.identity`. Each record preserves the tested dimension label and
+location, baseline/variant status codes, and selected-header/body SHA-256
+fingerprints. It does not serialize raw request values, credentials, response
+headers, or response bodies.
+
+The report explicitly sets `ground_truth: null` and
+`cache_key_membership: "not_tested"`. A fingerprint difference means only
+that the tested dimension affected the observed response representation under
+that probe and environment. No observed difference means only that this probe
+did not observe a difference. Neither outcome establishes cache-key membership,
+cache partitioning, principal isolation, or a vulnerability. Cache-key behavior
+requires separate controlled cache/coalescing experiments and correlated
+per-recipient evidence. Discovery remains independent of
+`SyntheticExperimentRunner` and does not modify coalescing policy.
+
 ## Executable ablation status and supported comparisons
 
 The cumulative A–E design above remains a proposed design, not an implemented five-condition experiment. The current architecture has the following boundaries:

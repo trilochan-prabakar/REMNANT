@@ -3,7 +3,11 @@ from remnant.v4.identity.discovery import (
     DiscoveryResult, IdentityDimension, IdentityDimensionLocation,
     IdentityDiscoveryEngine, ProbeRequest, ProbeResponse, ResponseFingerprint,
 )
+from remnant.v4.identity.report import (
+    build_identity_discovery_report, render_identity_discovery_report,
+)
 __all__ = [
     "DiscoveryResult", "IdentityDimension", "IdentityDimensionLocation",
     "IdentityDiscoveryEngine", "ProbeRequest", "ProbeResponse", "ResponseFingerprint",
+    "build_identity_discovery_report", "render_identity_discovery_report",
 ]
