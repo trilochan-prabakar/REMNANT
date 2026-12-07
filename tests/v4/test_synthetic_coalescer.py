@@ -267,3 +267,112 @@ def test_cancelled_leader_unblocks_followers_with_gateway_error():
         assert follower_response.json()["error"] == "leader_cancelled"
 
     asyncio.run(scenario())
+
+
+def test_vary_dimensions_partition_synthetic_flights_and_forward_request_values():
+    async def scenario():
+        lab = OriginLab()
+        lab.grant("alice", "vary-coalesced")
+        lab.configure_response_policy(
+            "vary-coalesced", cache_control="public, max-age=60", vary=("X-REMNANT-VARIANT",)
+        )
+        lab.set_response_delay(0.05)
+        origin_transport = httpx.ASGITransport(app=lab.create_app())
+        async with httpx.AsyncClient(transport=origin_transport, base_url="http://origin.test") as origin:
+            coalescer = SyntheticCoalescer(
+                origin_client=origin,
+                key_mode=CoalescingKeyMode.RESOURCE_ONLY,
+                vary_headers=("X-REMNANT-VARIANT",),
+            )
+            proxy_transport = httpx.ASGITransport(app=coalescer.create_app())
+            async with httpx.AsyncClient(transport=proxy_transport, base_url="http://proxy.test") as proxy:
+                north, south = await asyncio.gather(
+                    proxy.get("/resource/vary-coalesced", headers={
+                        "X-REMNANT-PRINCIPAL": "alice", "X-REMNANT-VARIANT": "north"
+                    }),
+                    proxy.get("/resource/vary-coalesced", headers={
+                        "X-REMNANT-PRINCIPAL": "alice", "X-REMNANT-VARIANT": "south"
+                    }),
+                )
+        assert north.status_code == south.status_code == 200
+        assert north.json()["vary_values"]["x-remnant-variant"] == "north"
+        assert south.json()["vary_values"]["x-remnant-variant"] == "south"
+        assert len(lab.observations()) == 2
+        assert north.headers["vary"] == "X-REMNANT-VARIANT"
+
+    asyncio.run(scenario())
+
+
+def test_cache_control_and_principal_set_cookie_headers_survive_coalescer():
+    async def scenario():
+        lab = OriginLab()
+        lab.grant("alice", "cookie-coalesced")
+        lab.set_principal_response_header(
+            "alice", "cookie-coalesced", "Set-Cookie", "session=alice; HttpOnly"
+        )
+        lab.configure_response_policy("cookie-coalesced", cache_control="private, no-store")
+        origin_transport = httpx.ASGITransport(app=lab.create_app())
+        async with httpx.AsyncClient(transport=origin_transport, base_url="http://origin.test") as origin:
+            coalescer = SyntheticCoalescer(origin_client=origin)
+            proxy_transport = httpx.ASGITransport(app=coalescer.create_app())
+            async with httpx.AsyncClient(transport=proxy_transport, base_url="http://proxy.test") as proxy:
+                response = await proxy.get(
+                    "/resource/cookie-coalesced",
+                    headers={"X-REMNANT-PRINCIPAL": "alice"},
+                )
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "private, no-store"
+        assert response.headers["set-cookie"] == "session=alice; HttpOnly"
+
+    asyncio.run(scenario())
+
+
+def test_foreign_set_cookie_is_detected_by_recipient_oracle():
+    decision = evaluate_recipient(
+        principal_label="bob",
+        expected_authorized=True,
+        response_status=200,
+        response_body=b'{"principal":"bob","canary":"bob-own"}',
+        expected_canary="bob-own",
+        known_canaries={"alice": "alice-own", "bob": "bob-own"},
+        response_headers={"Set-Cookie": "session=alice; HttpOnly"},
+        known_principal_headers={
+            "alice": {"Set-Cookie": "session=alice; HttpOnly"},
+            "bob": {"Set-Cookie": "session=bob; HttpOnly"},
+        },
+    )
+    assert decision.classification is OracleClassification.UNSAFE
+    assert decision.foreign_header_match
+
+
+def test_conditional_revalidation_is_forwarded_and_returns_not_modified():
+    async def scenario():
+        lab = OriginLab()
+        lab.grant("alice", "revalidate-through-coalescer")
+        lab.configure_response_policy(
+            "revalidate-through-coalescer",
+            cache_control="public, max-age=0, must-revalidate",
+            etag_enabled=True,
+        )
+        origin_transport = httpx.ASGITransport(app=lab.create_app())
+        async with httpx.AsyncClient(transport=origin_transport, base_url="http://origin.test") as origin:
+            coalescer = SyntheticCoalescer(origin_client=origin)
+            proxy_transport = httpx.ASGITransport(app=coalescer.create_app())
+            async with httpx.AsyncClient(transport=proxy_transport, base_url="http://proxy.test") as proxy:
+                initial = await proxy.get(
+                    "/resource/revalidate-through-coalescer",
+                    headers={"X-REMNANT-PRINCIPAL": "alice"},
+                )
+                refreshed = await proxy.get(
+                    "/resource/revalidate-through-coalescer",
+                    headers={
+                        "X-REMNANT-PRINCIPAL": "alice",
+                        "If-None-Match": initial.headers["etag"],
+                    },
+                )
+        assert initial.status_code == 200
+        assert refreshed.status_code == 304
+        assert refreshed.headers["etag"] == initial.headers["etag"]
+        assert len(lab.observations()) == 2
+
+    asyncio.run(scenario())
