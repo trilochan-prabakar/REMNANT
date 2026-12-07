@@ -7,6 +7,7 @@ The output is descriptive evidence, not a cache-key or vulnerability verdict.
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -169,7 +170,8 @@ class PairwiseInteractionExperimentRunner:
                 request = self.engine._apply(request, second, second_value)
                 pair_id = f"pair-{pair_index:03d}"
                 cell_id = f"{pair_id}-cell-{cell_index:02d}"
-                journal = EventJournal(f"{probe_set_id}-{cell_id}")
+                journal_id = f"ps-{hashlib.sha256(probe_set_id.encode(\"utf-8\")).hexdigest()[:12]}-{cell_id}"
+                journal = EventJournal(journal_id)
                 auth = AuthStateController(journal)
                 principal = "synthetic-probe"
                 auth.register(
@@ -190,7 +192,7 @@ class PairwiseInteractionExperimentRunner:
                     phase_name = f"{cell_id}-admission"
                     scheduler.register_phase(phase_name, ["controller", "probe"])
                     barrier_probe = scheduler.get_phase(phase_name)
-                    probe_arrival = __import__("asyncio").create_task(
+                    probe_arrival = asyncio.create_task(
                         barrier_probe.arrive("probe", timeout=self.timeout_seconds)
                     )
                     controller_arrival = __import__("asyncio").create_task(
@@ -203,7 +205,7 @@ class PairwiseInteractionExperimentRunner:
                         if result_transition is not None:
                             auth.set_result_state(principal, result_transition)
                         scheduler.release_phase(phase_name)
-                        await __import__("asyncio").gather(probe_arrival, controller_arrival)
+                        await asyncio.gather(probe_arrival, controller_arrival)
                         phase_released = scheduler.snapshots()[0].released
                     except BaseException:
                         scheduler.abort_all("pairwise cell aborted before admission")
@@ -323,9 +325,11 @@ def build_pairwise_experiment_report(
         }
         for item in result.observations
     ]
-    interaction_report["interpretation_limits"].append(
-        "Authentication and scheduling are synthetic controls around the supplied sender; this report does not establish real proxy behavior, cache-key membership, principal isolation, or a vulnerability."
-    ) if "interpretation_limits" in interaction_report else None
+    interaction_report["interpretation_limits"] = [
+        "The four factorial cells are executed as isolated synthetic runs.",
+        "The concurrent mode applies transitions immediately before each probe dispatch; it does not claim simultaneous execution of the four factorial cells.",
+        "Authentication and scheduling are synthetic controls around the supplied sender; this report does not establish real proxy behavior, cache-key membership, principal isolation, or a vulnerability.",
+    ]
     return interaction_report
 
 
