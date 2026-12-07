@@ -204,3 +204,49 @@ The V4 identity package now exposes `PairwiseInteractionExperimentRunner` for ru
 The `phased` condition gates each cell at a named two-participant admission barrier, applies configured state transitions after arrival, and then releases the probe. The `concurrent` condition applies transitions immediately before dispatch of each cell's probe; it does not mean that the four factorial cells are executed simultaneously. Revoked/expired credentials are represented by synthetic 403 responses and delayed authentication by synthetic 503 responses; in either case the supplied sender is not called.
 
 This is a synthetic orchestration harness around an injected authorized-lab sender, not a real-proxy evaluation. The output remains descriptive: `ground_truth: null`, `cache_key_membership: not_tested`, and `security_classification: not_assessed`. It does not implement or replace the cumulative A–E ablation, and it does not establish cache-key membership, principal isolation, or a vulnerability.
+
+
+## Executed cumulative A–E evaluation — 7 December 2026
+
+The CI evaluation job executed the cumulative experiment with 30 repetitions
+per condition (150 total trials) on Python 3.12. All 150 trials were valid:
+30/30 in each of A, B, C, D, and E. No invalid trial was observed. The
+differential identity probe was independently repeated for each B–E trial,
+for 120 identity probes in total (two requests per probe).
+
+| Condition | Attempts | Valid | Invalid | Mean event count | Mean origin observations | Exported classification |
+|---|---:|---:|---:|---:|---:|---|
+| A | 30 | 30 | 0 | 14 | 2 | Redacted |
+| B | 30 | 30 | 0 | 14 | 2 | Redacted |
+| C | 30 | 30 | 0 | 11 | 1 | Redacted |
+| D | 30 | 30 | 0 | 12 | 1 | Redacted |
+| E | 30 | 30 | 0 | 12 | 1 | Exposed |
+
+Condition E produced 30 UNSAFE classifications from 30 valid predeclared
+positive fault trials: TP=30, FN=0, inconclusive-positive=0, invalid=0,
+recall=1.0, and decisive coverage=1.0. The Wilson 95% interval reported for
+both recall and decisive coverage is approximately [0.8865, 1.0]. These are
+results for this deterministic synthetic harness configuration and trial
+process only; they are not estimates of real-world proxy detection accuracy.
+The repeated trials share one process/environment and must not be treated as
+independent samples without further design justification.
+
+A–D intentionally expose no oracle classifications, so no accuracy metric is
+reported for those conditions. The event and origin-observation means are
+descriptive instrumentation counts, not security outcomes. In particular,
+the drop in origin observations under phased scheduling is not by itself proof
+of either safe isolation or unsafe cross-principal replay. The per-recipient
+E evidence establishes the controlled harness outcome: Alice received her
+own canary and was SAFE; Bob received Alice's canary and was UNSAFE.
+
+The identity probe found a response-affecting `x-tenant` header in the
+independent synthetic probe. This does not establish cache-key membership.
+The controlled fault remains a resource-only shared flight across Alice and
+Bob; the experiment does not benchmark unmodified proxy releases.
+
+Reproduction: GitHub Actions run
+[47785010546](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47785010546),
+job “V4 cumulative A–E evaluation (30 repetitions)”. The machine-readable
+artifact is named `prism-cache-v4-cumulative-ablation` (artifact ID
+`16044206442`, 90-day retention). It contains all 150 trial records, design
+digest, per-condition summaries, per-recipient evidence, and the E metrics.
