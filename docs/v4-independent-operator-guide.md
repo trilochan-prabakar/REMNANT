@@ -20,7 +20,7 @@ The real-proxy matrix is a separate Docker-based workflow. Do not infer real-pro
 - Docker Engine with permission to start a local Redis container.
 - Network access to install Python dependencies.
 
-Record the exact OS, architecture, Python version, Git version, Docker version and package versions used.
+The repository's `constraints-v4.txt` pins the exact runtime and development dependency versions from the recorded maintainer-operated Ubuntu 24.04 / Python 3.12.3 environment. Record the exact OS, architecture, Python version, Git version, Docker version and package versions used. If a pinned version is unavailable for your platform, stop and report the discrepancy rather than silently removing the constraint.
 
 ## 3. Obtain the source
 
@@ -52,7 +52,7 @@ If port 6379 is already in use, use a dedicated isolated Redis service and confi
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+python -m pip install -c constraints-v4.txt -e ".[dev]"
 python -m pip freeze > reproduction-environment.txt
 python -m pytest -q
 PYTHON_BIN=python OUT_DIR=artifacts/independent-run bash scripts/v4/reproduce_v4_evaluation.sh
