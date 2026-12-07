@@ -115,3 +115,117 @@ def render_identity_discovery_report(
         results, probe_set_id=probe_set_id, provenance=provenance
     )
     return json.dumps(report, indent=2, sort_keys=True) + "\n"
+
+
+def build_pairwise_interaction_report(
+    results: Iterable[Any],
+    *,
+    probe_set_id: str,
+    provenance: str,
+) -> dict[str, Any]:
+    """Build a deterministic, secret-free report for 2x2 interaction probes."""
+    from remnant.v4.identity.interaction import PairwiseInteractionResult
+
+    if not isinstance(probe_set_id, str) or not _SAFE_ID.fullmatch(probe_set_id):
+        raise ValueError("probe_set_id must be a safe 1-128 character identifier")
+    if not isinstance(provenance, str) or not provenance.strip() or len(provenance) > 512:
+        raise ValueError("provenance must be a non-empty string of at most 512 characters")
+    materialized = tuple(results)
+    if not materialized:
+        raise ValueError("at least one pairwise interaction result is required")
+    if any(not isinstance(item, PairwiseInteractionResult) for item in materialized):
+        raise TypeError("results must contain PairwiseInteractionResult values")
+
+    seen_pairs = set()
+    records = []
+    for item in materialized:
+        if (
+            not isinstance(item.first_dimension, str)
+            or not _SAFE_ID.fullmatch(item.first_dimension)
+            or not isinstance(item.second_dimension, str)
+            or not _SAFE_ID.fullmatch(item.second_dimension)
+            or item.first_dimension == item.second_dimension
+        ):
+            raise ValueError("pair dimensions must be distinct safe identifiers")
+        pair = tuple(sorted((item.first_dimension, item.second_dimension)))
+        if pair in seen_pairs:
+            raise ValueError("pairwise report contains duplicate dimension pairs")
+        seen_pairs.add(pair)
+        if len(item.cells) != 4:
+            raise ValueError("each pairwise result must contain exactly four factorial cells")
+        cells = {}
+        for cell in item.cells:
+            if (cell.first_level, cell.second_level) in cells:
+                raise ValueError("factorial cells must be unique")
+            if cell.first_level not in {"baseline", "variant"} or cell.second_level not in {"baseline", "variant"}:
+                raise ValueError("factorial cell levels must be baseline or variant")
+            _validate_fingerprint(cell.fingerprint, "cell.fingerprint")
+            cells[(cell.first_level, cell.second_level)] = cell.fingerprint
+        expected = {
+            ("baseline", "baseline"), ("variant", "baseline"),
+            ("baseline", "variant"), ("variant", "variant"),
+        }
+        if set(cells) != expected:
+            raise ValueError("factorial result must contain all four 2x2 cells")
+
+        f00 = cells[("baseline", "baseline")]
+        f10 = cells[("variant", "baseline")]
+        f01 = cells[("baseline", "variant")]
+        f11 = cells[("variant", "variant")]
+        first_effects = (f00 != f10, f01 != f11)
+        second_effects = (f00 != f01, f10 != f11)
+        observed = first_effects[0] != first_effects[1] or second_effects[0] != second_effects[1]
+        records.append({
+            "first_dimension": item.first_dimension,
+            "second_dimension": item.second_dimension,
+            "cells": [
+                {
+                    "first_level": a,
+                    "second_level": b,
+                    "status_code": cells[(a, b)].status_code,
+                    "selected_headers_sha256": cells[(a, b)].selected_headers_sha256,
+                    "body_sha256": cells[(a, b)].body_sha256,
+                }
+                for a, b in (
+                    ("baseline", "baseline"), ("variant", "baseline"),
+                    ("baseline", "variant"), ("variant", "variant"),
+                )
+            ],
+            "first_dimension_effect_changes_by_second_level": list(first_effects),
+            "second_dimension_effect_changes_by_first_level": list(second_effects),
+            "interaction_observed": observed,
+            "observation": (
+                "conditional_response_effect_observed"
+                if observed else "no_conditional_response_effect_observed"
+            ),
+        })
+
+    return {
+        "schema_version": 1,
+        "evidence_type": "pairwise_response_interaction_probe",
+        "probe_set_id": probe_set_id,
+        "provenance": provenance,
+        "ground_truth": None,
+        "cache_key_membership": "not_tested",
+        "security_classification": "not_assessed",
+        "interpretation": (
+            "The report describes conditional response-fingerprint differences "
+            "across the tested 2x2 request combinations only. It does not establish "
+            "cache-key membership, cache partitioning, principal isolation, or a "
+            "security vulnerability."
+        ),
+        "results": records,
+    }
+
+
+def render_pairwise_interaction_report(
+    results: Iterable[Any],
+    *,
+    probe_set_id: str,
+    provenance: str,
+) -> str:
+    """Render a stable JSON artifact for pairwise interaction evidence."""
+    report = build_pairwise_interaction_report(
+        results, probe_set_id=probe_set_id, provenance=provenance
+    )
+    return json.dumps(report, indent=2, sort_keys=True) + "\\n"
