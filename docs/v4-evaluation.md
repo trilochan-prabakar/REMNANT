@@ -106,20 +106,52 @@ requires separate controlled cache/coalescing experiments and correlated
 per-recipient evidence. Discovery remains independent of
 `SyntheticExperimentRunner` and does not modify coalescing policy.
 
-## Executable ablation status and supported comparisons
+## Executable cumulative A–E ablation
 
-The cumulative A–E design above remains a proposed design, not an implemented five-condition experiment. The current architecture has the following boundaries:
+The cumulative five-condition experiment is implemented by
+`scripts/v4/run_cumulative_ablation.py`. Run it with:
 
-- **Identity-dimension discovery (B)** is a separate differential-probing engine. It is not an in-run prerequisite or switch on `SyntheticExperimentRunner`. A changed fingerprint identifies a response-affecting dimension; it does not prove cache-key membership.
-- **Scheduling (C)** is independently configurable as `phased` or `concurrent` under either coalescing key policy. Phased runs use a key-policy-specific origin checkpoint. Concurrent runs admit requests without an origin-phase gate; they do not force overlap or a deterministic race winner.
-- **Authentication-state transitions (D)** are applied before origin authorization. In phased runs, requests first reach the origin checkpoint and the state transition is then applied before release. In concurrent runs, the transition is applied before request dispatch. These are explicit, distinct transition timings.
-- **Per-recipient oracle and correlated evidence (E)** are part of the runner's fixed result contract. The oracle is not switchable off while preserving comparable ground truth; omitting its result would measure missing instrumentation, not a lower-capability detector.
+```bash
+python scripts/v4/run_cumulative_ablation.py --repetitions 3 --output artifacts/v4-cumulative-ablation.json
+```
 
-The executable synthetic matrix crosses **two key policies × two schedule modes × six authentication conditions** (baseline, revoked credential, expired credential, failed authentication, delayed authentication, and credential rotation), for 24 conditions. Each trial records the exact key/schedule/authentication condition, transition timing, configuration digest, recipient classifications, per-recipient canary evidence, origin observations, leader/follower principals, and validity reasons.
+Use `--repetitions 10` for preliminary stability and `--repetitions 30`
+for important findings where practical. The script preserves each attempted
+trial, validity flag, invalid reasons, origin observations, event counts, and
+condition-specific evidence. The report includes a canonical design digest.
 
-The matrix is a **descriptive crossed synthetic scenario matrix**, not the original A–E cumulative ablation, not a performance benchmark, and not a causal estimate. Resource-only scenarios are synthetic fault-injection conditions; principal/resource scenarios are synthetic negative controls. Delayed authentication remains INCONCLUSIVE where the recipient's authorization decision is pending. Concurrent resource-only runs retain the observed leader and recipient result: a race outcome is not forced or silently normalized into UNSAFE or SAFE. The per-recipient oracle remains enabled in every run, and identity-discovery probes remain separate.
+| Condition | Added capability | Evidence exposed |
+|---|---|---|
+| A | Basic uncontrolled concurrent requests | Response statuses, origin observations and event counts |
+| B | A + identity-dimension discovery | A plus selected-header/body fingerprints from differential probes |
+| C | B + deterministic phase scheduling | B plus controlled phase admission and release evidence |
+| D | C + authentication-state transitions | C plus a revoked-credential transition before origin authorization |
+| E | D + full per-recipient oracle and correlated evidence | D plus recipient classifications, canary/header results, request IDs and principal correlation |
 
-Small deterministic regression sets validate wiring and semantics only. They are not sufficient samples for inferential claims. Use at least 3, 10, and 30 valid repetitions for exploratory, preliminary-stability, and important-finding targets respectively. Report all attempts, invalid trials, and observed classifications.
+Important implementation constraint: `SyntheticExperimentRunner` always
+executes its per-recipient oracle as part of the harness validity contract.
+Conditions A–D therefore redact the classification from their exported
+records; they do not disable the oracle internally. Only E exports the full
+oracle result and correlated per-recipient evidence. Consequently A–D measure
+the staged availability and overhead of evidence, **not detector accuracy**.
+Do not calculate A–D precision, recall, F1, or FPR. Condition E is the only
+condition in this ablation with an exported classification suitable for
+explicitly labeled scoring.
+
+The B probe uses the independent differential-discovery engine. A changed
+fingerprint identifies a response-affecting dimension; it does not prove
+cache-key membership or partitioning. The C schedule is phased; A and B use
+concurrent admission. D and E apply a Bob credential-revocation transition.
+The controlled fault is a resource-only shared flight between Alice and Bob;
+ground truth is assigned from that predeclared fault design, not from oracle
+output.
+
+This is a synthetic harness ablation, not a real-proxy benchmark and not a
+causal estimate about unmodified Squid, Skipper, or Trickster releases. Repeated
+trials in one process/environment may be dependent. Report all attempts,
+invalid trials and outcomes, and keep synthetic and real-proxy evidence strata
+separate. The 24-condition crossed authentication matrix described above
+remains a separate complementary experiment, not a substitute for A–E.
 
 ## Controlled ground-truth scenario coverage
 
