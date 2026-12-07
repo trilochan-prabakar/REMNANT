@@ -12,7 +12,7 @@ from typing import AsyncIterator
 from uuid import uuid4
 
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from remnant.v4.authentication.state import AuthDecisionStatus, AuthStateController
 from remnant.v4.core.events import EventJournal, EventType
@@ -277,7 +277,9 @@ class OriginLab:
             response_headers["Cache-Control"] = policy.cache_control
             if policy.vary:
                 response_headers["Vary"] = ", ".join(policy.vary)
-            etag = '"' + hashlib.sha256(encoded).hexdigest() + '"'
+            etag_payload = {key: value for key, value in payload.items() if key != "request_id"}
+            etag_bytes = json.dumps(etag_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            etag = '"' + hashlib.sha256(etag_bytes).hexdigest() + '"'
             if policy.etag_enabled:
                 response_headers["ETag"] = etag
             self._observations.append(
