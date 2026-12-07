@@ -24,7 +24,7 @@ The default selected response headers include Cache-Control, Content-Type, ETag,
 
 A changed response means that the tested input dimension affected the observed representation in this controlled comparison. It does **not** prove that a proxy uses the dimension in its coalescing key, that it is a security boundary, or that it is safe/unsafe to share. A no-change result is also limited to the tested values, resource, policy, and observation set.
 
-The engine is sequential and one-factor-at-a-time. It does not yet perform combinatorial discovery, automatic candidate generation, cache-key inference, or proxy-specific concurrent coalescing probes.
+The one-factor-at-a-time engine remains sequential. Pairwise 2×2 interaction probing is provided separately below; neither engine performs automatic candidate generation, cache-key inference, or proxy-specific concurrent coalescing probes.
 
 ## Proxy adapter contract
 
