@@ -91,10 +91,10 @@ class AsyncBarrier:
     def abort(self, reason: str) -> None:
         if not isinstance(reason, str) or not reason.strip():
             raise ValueError("abort reason must be non-empty")
-        if self._released.is_set():
-            raise BarrierAlreadyReleased(f"barrier {self.name!r} has already been released")
         if self._aborted.is_set():
             return
+        if self._released.is_set():
+            raise BarrierAlreadyReleased(f"barrier {self.name!r} has already been released")
         self._reason = reason
         self._aborted.set()
         self._reached.set()
