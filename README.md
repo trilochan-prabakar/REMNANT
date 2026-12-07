@@ -44,6 +44,8 @@ REMNANT V4 is being developed on the separate `remnant-v4-development` branch un
 - [Evaluation metrics and reporting rules](docs/v4-evaluation.md)
 - [Real proxy research and versioned test matrix](docs/v4-proxy-research.md)
 - [V4 usage and CLI](docs/v4-usage.md)
+- [V4 public demonstration — safe vs unsafe with verified evidence](docs/v4-public-demo.md)
+- [V4 public demonstration runner](scripts/v4/run_public_demo.sh)
 - [Phase 10 — interaction discovery and orchestration](docs/v4-phase-10.md)
 - [Phase 11 — executed cumulative A–E evaluation results](docs/v4-cumulative-ablation-results.md)
 - [V4 research paper draft](docs/v4-research-paper.md)
