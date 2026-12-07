@@ -2,7 +2,8 @@
 
 **Review date:** 7 December 2026  
 **Repository branch:** `remnant-v4-development`  
-**Reviewed head:** `c948dbb6379c26f5f612659ef90ce1fa51967045`  
+**Reviewed implementation head:** `c948dbb6379c26f5f612659ef90ce1fa51967045` (historical source-review snapshot)
+**Current evidence/documentation head:** `ae9898cad20310ffd997400295ca7a5e37c981ed`  
 **Pull request:** [#15](https://github.com/trilochan-prabakar/REMNANT/pull/15) — remains open and draft  
 **Review type:** Targeted final internal review; not an independent peer review or exhaustive systematic literature review.
 
@@ -127,13 +128,22 @@ This is a positive but bounded novelty assessment. The project can proceed and b
 
 ## 7. CI and repository state checked during review
 
-- Branch head at review start: `c948dbb6379c26f5f612659ef90ce1fa51967045`.
-- [V4 workflow run 47810501205](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47810501205): clean-checkout reproduction, upstream Skipper v0.28.36 regression reproduction, v0.28.37 regression pass, full V1/V2/V3/V4 regression, wheel build/installed CLI, and cumulative A–E evaluation all passed. The real-proxy matrix job was skipped on that PR-triggered run.
-- [V4 workflow run 47810489398](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47810489398): all listed jobs had passed except the real-proxy matrix, which was still in progress at the time of this review.
+- Implementation/source review snapshot: `c948dbb6379c26f5f612659ef90ce1fa51967045`.
+- Current evidence/documentation head at this update: `ae9898cad20310ffd997400295ca7a5e37c981ed`.
+- [Latest V4 workflow run 47817158102](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47817158102): all seven jobs passed, including clean-checkout reproduction, full V1/V2/V3/V4 regression, wheel/CLI smoke test, upstream Skipper v0.28.36/v0.28.37 regressions, cumulative A–E evaluation, and real-proxy matrix.
+- The maintainer-operated WSL2 reproduction used source commit `835146a061d7e5635cdb9d289916070ce261191f`; evidence was committed at `ae9898c`. This is not independent second-operator reproduction.
 - PR #15 remains open, draft, and unmerged.
 
 CI validates the implementation and the scripted experiments; it does not establish novelty.
 
 ## 8. Release/publication implication
 
-The internal targeted prior-art and source review is complete. The project should now proceed using the narrowed contribution statement. Independent second-operator reproduction, independent security review, and independent research scrutiny remain external release/publication gates. No tag, release, merge, or publication is authorized by this review.
+The internal targeted prior-art and source review is complete. The project should proceed using the narrowed contribution statement. A maintainer-operated WSL2 reproduction is complete, but independent second-operator reproduction, independent external security review, and independent scholarly scrutiny remain release/publication gates. No tag, release, merge, or publication is authorized by this review.
+
+## 9. Subsequent evidence and importer trust boundary — 7 December 2026
+
+After the implementation/source review snapshot, the maintainer completed the documented reproduction in Ubuntu on WSL2 using Python 3.12.3 and source commit `835146a061d7e5635cdb9d289916070ce261191f`. The run produced 523 passing tests, 150 valid cumulative A–E records (30 per condition), and the two-record reference evaluation. Checksummed artifacts and environment metadata were committed at `ae9898cad20310ffd997400295ca7a5e37c981ed`. The latest branch-head CI run, [47817158102](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47817158102), passed all seven V4 jobs.
+
+The targeted artifact review confirms explicit allowlisting for event metadata, body-free SQLite recipient decisions, and canary hashing in proxy-matrix normalization. However, `import_proxy_matrix()` accepts a caller-supplied JSON artifact and copies a selected set of fields; it is not a universal sanitizer for arbitrary untrusted input. Treat imported matrix files as trusted controlled experiment artifacts. This limitation is documented rather than represented as a general-purpose input-sanitization guarantee.
+
+This addendum updates evidence provenance; it does not convert the internal review into an independent audit or peer review.

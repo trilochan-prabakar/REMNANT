@@ -49,7 +49,7 @@ REMNANT V4 is being developed on the separate `remnant-v4-development` branch un
 - [V4 research paper draft](docs/v4-research-paper.md)
 - [V4 release and publication checklist](docs/v4-release-and-publication.md)
 - [Final prior-art, novelty, and claim verification](docs/v4-final-research-review.md)
-- [Latest full V4 CI run — all seven jobs passed](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47811731533)
+- [Latest full V4 CI run — all seven jobs passed](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47817158102)
 - [V4 reproducibility script](scripts/v4/reproduce_v4_evaluation.sh)
 
 The current V4 implementation is experimental and should not be treated as a production scanner or proxy.

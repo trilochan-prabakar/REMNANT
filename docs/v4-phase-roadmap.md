@@ -1,9 +1,9 @@
 # REMNANT V4 / PRISM-Cache — 12-Phase Completion Roadmap
 
 **Branch:** `remnant-v4-development`  
-**Implementation/source audit:** `c948dbb6379c26f5f612659ef90ce1fa51967045` (7 December 2026); the subsequent candidate-head change is documentation-only.  
-**Current candidate head:** `2eba0bc561f27fa0ccb4b2bccb3f1c5002e499b1`.  
-**Latest full V4 CI:** [Workflow run 47811731533](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47811731533) — all seven jobs passed, including the real-proxy matrix, clean-checkout reproduction, full V1/V2/V3/V4 regression, package/CLI smoke test, upstream Skipper regressions, and cumulative A–E evaluation. The companion [Tests run](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47811741139) and [V3 run](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47811741203) also passed.  
+**Implementation/source audit:** `c948dbb6379c26f5f612659ef90ce1fa51967045` (historical implementation review snapshot).  
+**Current candidate head:** `ae9898cad20310ffd997400295ca7a5e37c981ed`.  
+**Latest full V4 CI:** [Workflow run 47817158102](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47817158102) — all seven jobs passed, including the real-proxy matrix, clean-checkout reproduction, full V1/V2/V3/V4 regression, package/CLI smoke test, upstream Skipper regressions, and cumulative A–E evaluation.  
 **Artifacts:** real-proxy `16057615008`; clean-checkout reproduction `16055449666`; cumulative A–E `16056361056`.  
 **PR:** [#15](https://github.com/trilochan-prabakar/REMNANT/pull/15) remains open, draft, and unmerged.
 
@@ -20,7 +20,7 @@
 | 9 | Trickster 2.2.0 adapter | Complete | Five-trial integration, non-cacheable controls, sequential reuse and same-principal controls |
 | 10 | Interaction discovery and experimental orchestration | Complete | Pairwise 2×2 probes, auth transitions, phase scheduling, response policy/Vary/Set-Cookie/ETag controls and tests |
 | 11 | Evaluation | Complete for the defined evaluation scope | 150/150 valid synthetic A–E trials; labeled-dataset metrics and evidence workflow |
-| 12 | Release and publication package | Candidate package assembled; public release gated | README links, research draft, reproducibility script, result report, release checklist; independent reproduction and security/research sign-off remain outstanding |
+| 12 | Release and publication package | Candidate package assembled; public release gated | README links, research draft, reproducibility script, result report, release checklist; maintainer WSL2 reproduction complete; independent second-operator, external security, and scholarly review remain outstanding |
 
 ## Phase definitions
 
