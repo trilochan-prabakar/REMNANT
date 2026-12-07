@@ -62,6 +62,10 @@ Both profiles declare only `RESPONSE_COMPLETE`, retain response mode `unknown`, 
 
 These are black-box adapter profiles, not instrumentation of proxy internals. Further phase support requires a separately validated observation source and tests demonstrating that it establishes the claimed phase.
 
+## Pairwise interaction discovery
+
+`PairwiseInteractionDiscovery` adds a selected-pair 2×2 factorial probe over two identity dimensions. For each pair it tests baseline/baseline, variant/baseline, baseline/variant, and variant/variant requests, then compares response fingerprints to determine whether the observed effect of one dimension changes across the other dimension's levels. The result stores only safe dimension labels, factorial-cell labels, and response fingerprints; raw request values and response bodies are not retained. The `interaction_observed` flag is a descriptive fingerprint-based interaction indicator, not proof of cache-key membership, principal isolation, or a vulnerability. Pair selection is explicit or defaults to all unique pairs; this is not a full higher-order factorial design.
+
 ## Validation
 
 Tests cover:
@@ -74,4 +78,5 @@ Tests cover:
 - Adapter capability declaration validation.
 - HTTPX proxy-client lifecycle, response capture, duplicate Set-Cookie preservation, and explicit unsupported reset/configuration behavior.
 - Version identity, loopback-only endpoint validation, request delegation, and response-completion-only observation for Squid and Trickster.
+- Pairwise 2×2 factorial coverage, conditional response-effect comparison, pair selection, deterministic labels, and rejection of duplicate/unknown pairs.
 - Typed request/response validation.
