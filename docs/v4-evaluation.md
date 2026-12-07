@@ -163,3 +163,12 @@ Report schema version 2 adds Wilson 95% intervals for precision, recall, false-p
 The milestones are 3 valid repetitions for exploratory coverage, 10 for preliminary stability, and 30 as a target for important findings where practical. Invalid attempts count toward attempted runs but are excluded from classification repeatability. INCONCLUSIVE remains in the all-valid classification distribution and is excluded only from the separate decisive-only repeatability fraction. Ties in the modal classification are resolved lexically for deterministic output.
 
 Repeatability is descriptive, not correctness. Wilson intervals do not remove dependence between repeated trials. The real-proxy matrix remains five trials per target and does not meet the 10-run preliminary-stability target. Unlabeled real-proxy observations must never be pooled with labeled synthetic cases or used to calculate precision, recall, F1, or FPR. F1 remains a point estimate; a future interval requires an explicitly declared resampling design that respects the experimental unit.
+
+
+## Authentication- and schedule-aware pairwise interaction evidence
+
+The V4 identity package now exposes `PairwiseInteractionExperimentRunner` for running selected 2×2 identity-dimension pairs under isolated synthetic authentication and scheduling conditions. Each factorial cell receives a fresh authentication controller and event journal. The report preserves cell-level transition timing, authentication decision, response status, response fingerprints, event count, and phase-release status.
+
+The `phased` condition gates each cell at a named two-participant admission barrier, applies configured state transitions after arrival, and then releases the probe. The `concurrent` condition applies transitions immediately before dispatch of each cell's probe; it does not mean that the four factorial cells are executed simultaneously. Revoked/expired credentials are represented by synthetic 403 responses and delayed authentication by synthetic 503 responses; in either case the supplied sender is not called.
+
+This is a synthetic orchestration harness around an injected authorized-lab sender, not a real-proxy evaluation. The output remains descriptive: `ground_truth: null`, `cache_key_membership: not_tested`, and `security_classification: not_assessed`. It does not implement or replace the cumulative A–E ablation, and it does not establish cache-key membership, principal isolation, or a vulnerability.
