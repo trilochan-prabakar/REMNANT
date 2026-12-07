@@ -9,7 +9,7 @@
   <a href="https://github.com/trilochan-prabakar/REMNANT/actions/workflows/tests.yml"><img src="https://github.com/trilochan-prabakar/REMNANT/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB" alt="Python 3.12+">
   <img src="https://img.shields.io/badge/Redis-7-DC382D" alt="Redis 7">
-  <a href="https://github.com/trilochan-prabakar/REMNANT/releases/tag/v4.0.0"><img src="https://img.shields.io/badge/Release-v4.0.0-16A6A1" alt="REMNANT v4.0.0 release"></a>
+  <img src="https://img.shields.io/badge/V4-Release%20pending-orange" alt="V4 release pending final audit and publication">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
 </p>
 
