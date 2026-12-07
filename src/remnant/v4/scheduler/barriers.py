@@ -68,7 +68,12 @@ class AsyncBarrier:
 
     async def wait_until_reached(self, *, timeout: float = 10.0) -> None:
         """Wait until a participant has arrived, without releasing it."""
-        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(float(timeout))
+            or timeout <= 0
+        ):
             raise ValueError("timeout must be a positive number")
         await asyncio.wait_for(self._reached.wait(), timeout=float(timeout))
         if self._aborted.is_set():
