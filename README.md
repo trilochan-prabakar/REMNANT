@@ -27,7 +27,7 @@ V3 is integrated into `main`. It adds controlled HTTP scenario execution, HTTP c
 
 ## V4 release candidate
 
-REMNANT V4 / **PRISM-Cache** adds phase- and authentication-state-aware evaluation of HTTP request-coalescing isolation. It is additive; V1/V2/V3 source, tests, schemas, and report contracts remain unchanged. The V4.0.0 release candidate is undergoing its final validation and release process. No absolute novelty claim is made.
+REMNANT V4 / **PRISM-Cache** adds phase- and authentication-state-aware evaluation of HTTP request-coalescing isolation. It is additive; V1/V2/V3 source, tests, schemas, and report contracts remain unchanged. The V4 implementation is merged into `main` at `984d11081438f0b182f1047046e62b100ce60584`. Final internal audit and merged-commit validation are in progress; the `v4.0.0` tag and public GitHub release have not yet been published. No absolute novelty claim is made.
 
 - [V4 research and engineering specification](docs/v4-prism-cache-spec.md)
 - [V4 prior-art register and novelty caveats](docs/v4-prior-art-register.md)
@@ -50,6 +50,8 @@ REMNANT V4 / **PRISM-Cache** adds phase- and authentication-state-aware evaluati
 - [Phase 11 — executed cumulative A–E evaluation results](docs/v4-cumulative-ablation-results.md)
 - [Final V4 technical research manuscript](docs/v4-research-paper.md)
 - [V4 release and publication checklist](docs/v4-release-and-publication.md)
+- [Internal V4 technical audit](docs/v4-final-technical-audit.md)
+- [Internal V4 security and artifact audit](docs/v4-final-security-artifact-audit.md)
 - [Final prior-art, novelty, and claim verification](docs/v4-final-research-review.md)
 - [Latest full V4 CI run — all seven jobs passed](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955)
 - [V4 reproducibility script](scripts/v4/reproduce_v4_evaluation.sh)
@@ -388,6 +390,6 @@ Read [Security and limitations](docs/security-and-limitations.md) before interpr
 
 **Latest published release: [v3.0.0](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v3.0.0).** V3 is merged into `main` and tagged at the release commit. V1 and V2 remain preserved; V2 implementation files and contracts are frozen. V3 adds the controlled HTTP scenario runner, cache analysis, identity-isolation oracle, V3 evidence persistence, and Varnish integration described in [the V3 documentation](docs/v3-architecture.md).
 
-V4.0.0 is the current release candidate. Future V5 work is intentionally not pre-scoped until V4 is publicly released; any subsequent capabilities should be selected from the documented prior research, evaluation against relevant implementations, and clearly demonstrated gaps—not a feature checklist for its own sake.
+V4 implementation is merged at `984d11081438f0b182f1047046e62b100ce60584`; the V4.0.0 tag and public release remain pending final audit and validation. Future V5 work is intentionally not pre-scoped until V4 is publicly released; any subsequent capabilities should be selected from the documented prior research, evaluation against relevant implementations, and clearly demonstrated gaps—not a feature checklist for its own sake.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
