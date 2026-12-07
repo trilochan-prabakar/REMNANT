@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import math
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -91,6 +92,7 @@ class PairwiseInteractionExperimentRunner:
         if (
             isinstance(timeout_seconds, bool)
             or not isinstance(timeout_seconds, (int, float))
+            or not math.isfinite(float(timeout_seconds))
             or timeout_seconds <= 0
         ):
             raise ValueError("timeout_seconds must be a positive number")
