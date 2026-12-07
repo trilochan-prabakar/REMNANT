@@ -46,3 +46,14 @@ def test_invalid_repetition_values_are_rejected():
     for value in (0, -1, 1001, True):
         with pytest.raises(ValueError, match="repetitions"):
             run_cumulative_ablation(repetitions=value)
+def test_cli_writes_valid_json_with_repetition_metrics(tmp_path):
+    import json
+    from scripts.v4.run_cumulative_ablation import main
+
+    output = tmp_path / "reports" / "cumulative.json"
+    assert main(["--repetitions", "1", "--output", str(output)]) == 0
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["record_count"] == 5
+    assert report["condition_summaries"]["A"]["validity_rate_wilson_95"]
+    assert report["condition_summaries"]["E"]["oracle_metrics"]["recall"] is not None
+    assert report["condition_summaries"]["A"].get("oracle_metrics") is None
