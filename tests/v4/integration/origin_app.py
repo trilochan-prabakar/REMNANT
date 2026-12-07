@@ -6,7 +6,7 @@ import time
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 app = FastAPI(docs_url=None, redoc_url=None)
 
@@ -85,13 +85,13 @@ async def control_wait(minimum: int = 1, timeout: float = 5.0) -> dict[str, Any]
 @app.get("/resource/{resource_id}")
 async def resource(
     resource_id: str,
+    request: Request,
     x_remnant_principal: str | None = Header(default=None, alias="X-REMNANT-PRINCIPAL"),
     x_remnant_cacheable: str | None = Header(default=None, alias="X-REMNANT-CACHEABLE"),
     authorization: str | None = Header(default=None),
     cache_revalidate: str | None = Header(default=None, alias="X-Cache-Revalidate"),
     x_remnant_vary: str | None = Header(default=None, alias="X-REMNANT-VARY"),
     x_remnant_cookie: str | None = Header(default=None, alias="X-REMNANT-COOKIE"),
-    request: Request = None,
 ):
     if not resource_id or len(resource_id) > 128 or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-" for c in resource_id):
         raise HTTPException(status_code=400, detail="invalid resource id")
@@ -121,7 +121,7 @@ async def resource(
         }
     )
     await state.gate.wait()
-    vary_value = request.headers.get("x-remnant-variant", "") if request is not None else ""
+    vary_value = request.headers.get("x-remnant-variant", "")
     payload = {
         "resource_id": resource_id,
         "principal": principal,
@@ -146,6 +146,6 @@ async def resource(
         __import__("json").dumps(stable_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest() + '"'
     headers["ETag"] = etag
-    if request is not None and request.headers.get("if-none-match") == etag:
-        return JSONResponse(status_code=304, content=None, headers=headers)
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
     return JSONResponse(status_code=200, content=payload, headers=headers)
