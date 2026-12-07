@@ -11,8 +11,10 @@ from uuid import uuid4
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
+from remnant.v4.authentication.state import AuthDecisionStatus, AuthStateController
 from remnant.v4.core.events import EventJournal, EventType
 
 
@@ -34,6 +36,7 @@ class _Flight:
     resource_id: str
     key: tuple[str, ...]
     leader_principal: str
+    leader_request_id: str
     future: asyncio.Future[ResponseSnapshot]
     condition: asyncio.Condition = field(default_factory=asyncio.Condition)
     follower_count: int = 0
@@ -65,6 +68,7 @@ class SyntheticCoalescer:
         key_mode: CoalescingKeyMode = CoalescingKeyMode.RESOURCE_ONLY,
         journal: EventJournal | None = None,
         vary_headers: tuple[str, ...] = (),
+        auth_controller: AuthStateController | None = None,
     ) -> None:
         if not isinstance(origin_client, httpx.AsyncClient):
             raise TypeError("origin_client must be an httpx.AsyncClient")
@@ -81,6 +85,12 @@ class SyntheticCoalescer:
         self.key_mode = key_mode
         self.vary_headers = tuple(name.lower() for name in vary_headers)
         self.journal = journal if journal is not None else EventJournal()
+        if auth_controller is not None and not isinstance(auth_controller, AuthStateController):
+            raise TypeError("auth_controller must be an AuthStateController or None")
+        if auth_controller is not None and auth_controller.journal is not self.journal:
+            raise ValueError("coalescer and authentication controller must share one EventJournal")
+        self._implicit_authentication = auth_controller is None
+        self.auth_controller = auth_controller if auth_controller is not None else AuthStateController(self.journal)
         self._lock = asyncio.Lock()
         self._flights: dict[tuple[str, ...], _Flight] = {}
         self._flights_by_id: dict[str, _Flight] = {}
@@ -121,6 +131,22 @@ class SyntheticCoalescer:
             or any(not isinstance(k, str) or not isinstance(v, str) for k, v in request_headers.items())
         ):
             raise TypeError("request_headers must be a string-to-string mapping")
+        request_id = uuid4().hex
+        if self._implicit_authentication:
+            # Standalone legacy fixtures have no credential registry. Register
+            # synthetic principals as valid while still recording admission.
+            try:
+                self.auth_controller.snapshot(principal)
+            except KeyError:
+                self.auth_controller.register(principal)
+        admission = self.auth_controller.admit(principal, request_id=request_id)
+        if admission.status is not AuthDecisionStatus.ALLOW:
+            pending = admission.status is AuthDecisionStatus.PENDING
+            return JSONResponse(
+                status_code=503 if pending else 403,
+                content={"error": "authentication_pending" if pending else "forbidden"},
+            )
+
         key = self._key(resource_id, principal, request_headers)
 
         async with self._lock:
@@ -133,17 +159,19 @@ class SyntheticCoalescer:
                     resource_id=resource_id,
                     key=key,
                     leader_principal=principal,
+                    leader_request_id=request_id,
                     future=loop.create_future(),
                 )
                 self._flights[key] = flight
                 self._flights_by_id[flight.flight_id] = flight
                 self.journal.record(
                     EventType.COALESCING_LEADER_STARTED,
-                    request_id=flight.flight_id,
+                    request_id=request_id,
                     principal_label=principal,
                     metadata={
                         "resource_id": resource_id,
                         "key_mode": self.key_mode.value,
+                        "flight_id": flight.flight_id,
                     },
                 )
             else:
@@ -153,13 +181,14 @@ class SyntheticCoalescer:
                     flight.condition.notify_all()
                 self.journal.record(
                     EventType.COALESCING_FOLLOWER_JOINED,
-                    request_id=flight.flight_id,
+                    request_id=request_id,
                     principal_label=principal,
                     metadata={
                         "resource_id": resource_id,
                         "leader_principal": flight.leader_principal,
                         "follower_count": follower_count,
                         "key_mode": self.key_mode.value,
+                        "flight_id": flight.flight_id,
                     },
                 )
 
@@ -199,10 +228,11 @@ class SyntheticCoalescer:
                 flight.future.set_result(snapshot)
             self.journal.record(
                 EventType.COALESCING_FLIGHT_COMPLETED,
-                request_id=flight.flight_id,
+                request_id=flight.leader_request_id,
                 principal_label=flight.leader_principal,
                 metadata={
                     "resource_id": resource_id,
+                    "flight_id": flight.flight_id,
                     "follower_count": flight.follower_count,
                     "origin_status": snapshot.status_code,
                 },
