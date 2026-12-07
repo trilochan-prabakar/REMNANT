@@ -3,8 +3,8 @@
 **Review date:** 7 December 2026  
 **Repository branch:** `remnant-v4-development`  
 **Reviewed implementation head:** `c948dbb6379c26f5f612659ef90ce1fa51967045` (historical source-review snapshot)
-**Latest CI-validated evidence head:** `ae9898cad20310ffd997400295ca7a5e37c981ed`
-**Current documentation head:** `5749d45a9791955b7b7b487c9a62ca0c3fd2f011`
+**Latest candidate head:** `98a217a98878eab3e009f76a55102efeb570791a`
+**Latest full V4 CI:** [run 47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955), all seven jobs passed
 **Pull request:** [#15](https://github.com/trilochan-prabakar/REMNANT/pull/15) — remains open and draft  
 **Review type:** Targeted final internal review; not an independent peer review or exhaustive systematic literature review.
 
@@ -131,7 +131,7 @@ This is a positive but bounded novelty assessment. The project can proceed and b
 
 - Implementation/source review snapshot: `c948dbb6379c26f5f612659ef90ce1fa51967045`.
 - Current evidence/documentation head at this update: `ae9898cad20310ffd997400295ca7a5e37c981ed`.
-- [Latest V4 workflow run 47817158102](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47817158102): all seven jobs passed, including clean-checkout reproduction, full V1/V2/V3/V4 regression, wheel/CLI smoke test, upstream Skipper v0.28.36/v0.28.37 regressions, cumulative A–E evaluation, and real-proxy matrix.
+- [Latest V4 workflow run 47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955) on candidate head `98a217a98878eab3e009f76a55102efeb570791a`: all seven jobs passed, including clean-checkout reproduction, full V1/V2/V3/V4 regression, wheel/CLI smoke test, upstream Skipper v0.28.36/v0.28.37 regressions, cumulative A–E evaluation, and real-proxy matrix.
 - The maintainer-operated WSL2 reproduction used source commit `835146a061d7e5635cdb9d289916070ce261191f`; evidence was committed at `ae9898c`. This is not independent second-operator reproduction.
 - PR #15 remains open, draft, and unmerged.
 
@@ -143,7 +143,7 @@ The internal targeted prior-art and source review is complete. The project shoul
 
 ## 9. Subsequent evidence and importer trust boundary — 7 December 2026
 
-After the implementation/source review snapshot, the maintainer completed the documented reproduction in Ubuntu on WSL2 using Python 3.12.3 and source commit `835146a061d7e5635cdb9d289916070ce261191f`. The run produced 523 passing tests, 150 valid cumulative A–E records (30 per condition), and the two-record reference evaluation. Checksummed artifacts and environment metadata were committed at `ae9898cad20310ffd997400295ca7a5e37c981ed`. The latest branch-head CI run, [47817158102](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47817158102), passed all seven V4 jobs.
+After the implementation/source review snapshot, the maintainer completed the documented reproduction in Ubuntu on WSL2 using Python 3.12.3 and source commit `835146a061d7e5635cdb9d289916070ce261191f`. The run produced 523 passing tests, 150 valid cumulative A–E records (30 per condition), and the two-record reference evaluation. Checksummed artifacts and environment metadata were committed at `ae9898cad20310ffd997400295ca7a5e37c981ed`. The latest branch-head CI run, [47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955), passed all seven V4 jobs on `98a217a98878eab3e009f76a55102efeb570791a`.
 
 The targeted artifact review confirms explicit allowlisting for event metadata, body-free SQLite recipient decisions, and canary hashing in proxy-matrix normalization. However, `import_proxy_matrix()` accepts a caller-supplied JSON artifact and copies a selected set of fields; it is not a universal sanitizer for arbitrary untrusted input. Treat imported matrix files as trusted controlled experiment artifacts. This limitation is documented rather than represented as a general-purpose input-sanitization guarantee.
 
