@@ -60,6 +60,8 @@ OUT_DIR=reports/my-v4-demo bash scripts/v4/run_public_demo.sh
 
 The script is also run in GitHub Actions. The workflow uploads its generated output as the `prism-cache-v4-public-demonstration` artifact, providing a fresh, independently rerunnable public CI demonstration.
 
+**Verified public CI demonstration:** [workflow run 47844228209](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47844228209), public-demonstration job passed. Artifact `16069779319` (`prism-cache-v4-public-demonstration`, SHA-256 `1f52ceb50762e5c71ce8f0193fdc17fb14e11a66174b0d0f8a19bd68a504d8c5`) contains both SQLite databases, both body-free evidence exports, verification outputs, and the validated `summary.json`.
+
 ## Interpretation
 
 The unsafe result is produced by an explicitly injected synthetic resource-only coalescing policy. It demonstrates that the harness can coordinate the declared state transition, preserve recipient-specific evidence, and classify a known synthetic cross-principal representation transfer.

@@ -15,12 +15,12 @@
 - Executed A–E results: [v4-cumulative-ablation-results.md](v4-cumulative-ablation-results.md)
 - Real-proxy research and pinned target matrix: [v4-proxy-research.md](v4-proxy-research.md)
 - User/CLI guide: [v4-usage.md](v4-usage.md)
-- Research manuscript draft: [v4-research-paper.md](v4-research-paper.md)
+- Final technical research manuscript: [v4-research-paper.md](v4-research-paper.md)
 - Reproduction entry point: [reproduce_v4_evaluation.sh](../scripts/v4/reproduce_v4_evaluation.sh)
 
 ## Release gates
 
-A public V4 release is blocked until all gates below are explicitly reviewed:
+The V4.0.0 public release follows after the candidate passes all required CI workflows, PR #15 is merged into main, and the v4.0.0 tag and GitHub release are published.
 
 1. **Source integrity:** full V1/V2/V3/V4 regression suite passes on the candidate; V4 package compiles; no unrelated changes or generated secrets are included. The latest verified candidate-head run is [47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955) on `98a217a98878eab3e009f76a55102efeb570791a`; all seven V4 jobs passed, including clean-checkout reproduction, wheel/CLI smoke test, upstream Skipper regressions, cumulative A–E evaluation, and the real-proxy matrix.
 2. **Real-proxy integrity:** the pinned Squid 7.8 / Skipper 0.28.36–0.28.37 / Trickster 2.2.0 matrix passed in run `47837166955` on `98a217a`; consult that run's uploaded artifact for the exact matrix export and metadata. Preserve pinned versions, image digests, config hashes, origin fixture hashes, OS/architecture, trial seeds, recipient outcomes, and invalid reasons. Inconclusive outcomes remain inconclusive.
@@ -30,7 +30,7 @@ A public V4 release is blocked until all gates below are explicitly reviewed:
 6. **Documentation review:** completed for the current candidate package. Phase status, source-vs-synthetic evidence, upstream known-vulnerability reproduction, unmodified proxy observations, CI provenance, and novelty limitations are recorded separately.
 7. **Research review:** the targeted internal prior-art/source review is complete and supports only the narrowed integrated-methodology claim. It is not an exhaustive literature/patent search or independent scholarly review. Independent scholarly review is recommended before paper submission; it is not a B.Tech project-completion blocker. No universal uniqueness or patentability claim is established.
 8. **Packaging:** validate installation, CLI entry point, license, supported Python version, dependency constraints, release notes, and clean-checkout reproduction. The V4 release candidate sets package metadata to `4.0.0`; this does not alter the already-published V1/V2/V3 tags or source history. The `remnant-v4` console entry point remains additive.
-9. **Approval:** obtain explicit release approval before creating a V4 tag, publishing a release, changing PR #15 out of draft, or merging it.
+9. **Release execution:** after all required CI checks pass, mark PR #15 ready for review, merge it into main, create the `v4.0.0` tag on the merge commit, and publish the GitHub release with the V4 changelog and research/demo links.
 
 ## Known evidence boundaries
 
@@ -57,12 +57,12 @@ The script runs the full pytest suite, then the synthetic 30-repetition A–E ev
 
 ## Current candidate provenance
 
-- Candidate head at this documentation update: `98a217a98878eab3e009f76a55102efeb570791a`.
-- Latest verified V4 workflow: [47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955), all seven jobs passed.
+- V4.0.0 package/release-candidate commit: `cd30fa268ca14b6d22c58d70f15feb9596c655e4` (version metadata, changelog and release-candidate README; executable V4 implementation unchanged).
+- Latest fully completed implementation workflow: [47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955), all seven jobs passed. The 4.0.0 release-candidate CI is running against the updated package metadata.
 - Evidence artifacts from that run: real-proxy matrix `16067433588` (SHA-256 `4fd4870759b7e4d52cc7a778ba29210f5c3fe8d41949525bf3c99d6caeed31bd`); cumulative A–E `16067376484` (SHA-256 `22ef3679e60fc18308aa236038d2c5fd160c540cfd588cdebe60cfddc1b2b8f9`); clean-checkout reproduction `16066404646` (SHA-256 `746636ba2fdff6bd984756eade15047e65f8e4f227709677d6b7043debe74b0e`).
 - Independent WSL2 execution used source commit `835146a061d7e5635cdb9d289916070ce261191f`; the generated evidence and reproduction record were subsequently committed in `ae9898c`.
 - The package metadata is set to `4.0.0` for the V4 release candidate. The published V3.0.0 tag remains preserved.
-- PR #15 remains open, draft, and unmerged. No tag, release, merge, or publication is authorized by this checklist.
+- PR #15 remains open, draft, and unmerged while final 4.0.0 CI is running. The original plan's release sequence is merge, tag `v4.0.0`, and publish the GitHub release.
 
 ## Publication checklist
 
@@ -75,4 +75,4 @@ The script runs the full pytest suite, then the synthetic 30-repetition A–E ev
 - [x] Real-proxy repetition and lifecycle limitations prominently stated
 - [x] Package metadata set to 4.0.0, wheel build, CLI registration, and MIT license checked; public tag/release still pending
 - [ ] User has instructed completion according to the original plan, including public release; final merge/tag/release execution follows passing CI
-- [ ] Only after explicit approval: tag, publish, change PR draft state, and merge
+- [ ] After all final CI checks pass: mark PR ready, merge, tag `v4.0.0`, and publish the GitHub release
