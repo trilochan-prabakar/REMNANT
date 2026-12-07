@@ -37,7 +37,7 @@ _SAFE_METADATA_KEYS = {
     "result_state", "previous_state", "current_state", "component",
     "decision", "participant", "arrived_count", "expected_count",
     "controller_release", "reason_code", "key_mode", "leader_principal",
-    "follower_count", "origin_status",
+    "follower_count", "origin_status", "revalidated",
 }
 _SAFE_LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 _ALLOWED_VALUE_TYPES = (str, int, float, bool, type(None))
