@@ -305,7 +305,9 @@ A version-pinned black-box regression harness is implemented for the published G
 A version-pinned black-box integration is implemented using the generic `reverseproxycache` / ObjectProxyCache path, not the time-series DeltaProxyCache engine. The harness tests cross-principal separation and same-principal coalescing. CI must verify the tagged v2.2.0 Authorization-aware key derivation, shareability rules, and Vary waiter checks. Declare internal singleflight admission unsupported to the black-box adapter unless reliable instrumentation is added.
 
 ### Phase 10 — Interaction discovery and experimental orchestration
-Extend identity probing to selected combinations, phase/authentication interaction schedules, negative controls, and controlled fault injection. Include public sharing, private/no-store, Vary, Set-Cookie, and stale/revalidation controls where the target supports them.
+**Initial implementation:** selected pairwise identity probing now supports a 2×2 factorial design with response fingerprints and conditional-effect comparison. This is an initial interaction-discovery primitive only; it does not establish cache-key membership or principal isolation.
+
+**Remaining acceptance work:** integrate selected identity combinations with phase/authentication interaction schedules, negative controls, and controlled fault injection. Include public sharing, private/no-store, Vary, Set-Cookie, and stale/revalidation controls where the target supports them. Validate each supported condition with repeated trials and per-recipient oracle evidence.
 
 ### Phase 11 — Evaluation
 Run repeated experiments, ablations, cross-architecture comparisons, statistical summaries, and limitation analysis. Use the declared repetition policy and report invalid/excluded runs, denominators, confidence intervals, and unsupported phases.
