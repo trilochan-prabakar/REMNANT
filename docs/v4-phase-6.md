@@ -61,6 +61,22 @@ Tests cover:
 - HTTPX proxy-client lifecycle, response capture, duplicate Set-Cookie preservation, and explicit unsupported reset/configuration behavior.
 - Typed request/response validation.
 
-## Next
+## Version-pinned Squid 7.8 adapter
 
-Implement a version-pinned Squid 7.x adapter and isolated integration fixture. Its supported phase matrix must be derived from observable Squid behavior and lab evidence, not inferred from the synthetic barrier model.
+`Squid78BlackBoxAdapter` provides a typed adapter contract for the isolated
+Squid 7.8 integration target. It accepts only an HTTP loopback endpoint and
+delegates request/response handling to the shared HTTPX black-box client.
+Its declared version is exactly 7.8; its only supported phase is
+`RESPONSE_COMPLETE`, and its response mode remains `unknown`.
+
+The isolated integration fixture remains in
+`tests/v4/integration/Dockerfile.squid` and `squid.conf`. The matrix runner
+uses the pinned adapter for Squid 7.8 rather than a generic adapter with an
+unspecified version. Origin request records remain separate correlation
+evidence and do not establish internal Squid follower admission. No Squid
+internal lifecycle phase is inferred from timing, origin request counts, or
+client completion.
+
+This is a black-box adapter profile, not instrumentation of Squid internals.
+Further phase support requires a separately validated observation source and
+tests demonstrating that it establishes the claimed phase.

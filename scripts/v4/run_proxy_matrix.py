@@ -203,34 +203,40 @@ async def start_adapter(
     name: str,
     port: int,
     control: httpx.AsyncClient,
-) -> HTTPXBlackBoxAdapter:
+) -> HTTPXBlackBoxAdapter | Squid78BlackBoxAdapter:
     async def reset_origin() -> None:
         response = await control.post(f"{ORIGIN_URL}/__control/reset")
         response.raise_for_status()
 
-    adapter = HTTPXBlackBoxAdapter(
-        origin_base_url=f"http://127.0.0.1:{port}",
-        proxy_url=None,
-        direct_endpoint=True,
-        capabilities=AdapterCapabilities(
-            adapter_name=name,
-            version="pinned-by-integration-matrix",
-            supported_phases=(AdapterPhase.RESPONSE_COMPLETE,),
-            response_mode="unknown",
-            notes=(
-                "Only client-visible completion is directly observed.",
-                "Origin-generated IDs correlate upstream fetches; internal follower admission is unsupported.",
+    if name == "squid-7.8":
+        adapter = Squid78BlackBoxAdapter(
+            endpoint=f"http://127.0.0.1:{port}",
+            reset_callback=reset_origin,
+            timeout_seconds=15,
+        )
+    else:
+        adapter = HTTPXBlackBoxAdapter(
+            origin_base_url=f"http://127.0.0.1:{port}",
+            proxy_url=None,
+            direct_endpoint=True,
+            capabilities=AdapterCapabilities(
+                adapter_name=name,
+                version="pinned-by-integration-matrix",
+                supported_phases=(AdapterPhase.RESPONSE_COMPLETE,),
+                response_mode="unknown",
+                notes=(
+                    "Only client-visible completion is directly observed.",
+                    "Origin-generated IDs correlate upstream fetches; internal follower admission is unsupported.",
+                ),
             ),
-        ),
-        timeout_seconds=15,
-        reset_callback=reset_origin,
-    )
+            timeout_seconds=15,
+            reset_callback=reset_origin,
+        )
     await adapter.start()
     if not await adapter.health_check():
         await adapter.stop()
         raise RuntimeError(f"{name} failed its proxied /health check")
     return adapter
-
 
 async def wait_for_first_origin(control: httpx.AsyncClient, timeout: float = 5.0) -> list[dict[str, Any]]:
     deadline = time.monotonic() + timeout
