@@ -58,7 +58,7 @@ Filesystem and error-output issues were identified and addressed on the audit br
 ### SEC-03 — Malformed YAML parser errors could echo source excerpts
 - **Severity:** Medium (accidental disclosure through CLI error output)
 - **Evidence:** The merged configuration loader embedded the complete PyYAML exception text in `ConfigFormatError`. PyYAML parser diagnostics can include a source-line excerpt; malformed configuration containing a sensitive scalar could therefore expose that scalar in a traceback.
-- **Fix on audit branch:** Error messages now report only the parser line/column and suppress the chained PyYAML exception. A regression test supplies a secret marker in malformed YAML and asserts it is absent from the raised error.
+- **Fix on audit branch:** Error messages now report only the parser line/column and suppress the chained PyYAML exception. The CLI also catches expected input/filesystem/database errors and prints a concise message without a traceback. Regression tests supply a secret marker in malformed YAML and assert it is absent from both the exception and CLI output.
 - **Status:** Code and test committed on `v4-final-audit`; CI validation pending.
 
 ### SEC-04 — CLI evidence exports inherited ambient file permissions
