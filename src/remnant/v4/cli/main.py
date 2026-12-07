@@ -6,6 +6,8 @@ import asyncio
 import hashlib
 import json
 import os
+import sqlite3
+import sys
 from pathlib import Path
 from uuid import uuid4
 
@@ -236,8 +238,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    return args.handler(args)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return args.handler(args)
+    except (OSError, ValueError, KeyError, sqlite3.Error) as exc:
+        print(f"{parser.prog}: error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
