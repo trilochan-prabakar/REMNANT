@@ -210,3 +210,14 @@ It does **not** establish a real-proxy cross-user disclosure on the official Ski
 The official real-proxy matrix can be normalized with `scripts/v4/import_proxy_matrix.py`. Its JSONL output is an **unlabeled observation stream**, not a scored evaluation dataset: records deliberately retain `ground_truth: null` and `scoring_status: "unlabeled_observation"`. The importer does not infer truth from a proxy version, advisory, expected behavior, or oracle classification. Do not feed these observations into precision/recall/F1/FPR calculations. Statistical reports are generated separately by `scripts/v4/evaluate_dataset.py` from explicitly labeled datasets only. Any future proxy scoring requires a separately reviewed ground-truth annotation with independent evidence and provenance.
 
 The current official matrix remains five trials per target. Its classifications and evidence may be reported descriptively, with Skipper 0.28.36 black-box INCONCLUSIVE results kept INCONCLUSIVE; the separately reproduced upstream advisory regression is a different evidence category. The five-trial matrix does not satisfy the 10-run preliminary-stability or 30-run important-finding targets, and it is not a substitute for repeated, valid per-condition synthetic trials.
+
+## Executed CI evidence — 7 December 2026, current V4 candidate
+
+**Workflow:** [REMNANT V4 Tests, run 47805290996](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47805290996)  
+**Commit:** `52fdbc69a4f97bee7acc89c10fce7e4dd905ff0f`  
+**Result:** all six jobs passed, including the clean-checkout reproduction and the real-proxy matrix.  
+**Artifacts:** real-proxy matrix `16053946347`; clean-checkout reproduction `16053357516`; cumulative A–E `16051494558`.
+
+The current-head matrix retains the same interpretation boundaries: official Skipper v0.28.36 black-box trials remain INCONCLUSIVE; official v0.28.37, Squid 7.8, and Trickster 2.2.0 have five SAFE private/no-store cross-principal trials each. The upstream Skipper v0.28.36 regression reproduces the known issue, while v0.28.37 passes the regression. These are separate evidence classes.
+
+The downloaded matrix artifact was checked for sanitization: 140 `origin_canary_sha256` fields, zero raw `origin_canary` fields, and no `PRISM-CANARY::` marker. A scan of scalar string values found no literal Authorization/Cookie/Set-Cookie header lines, bearer/basic credential strings, or raw canary marker. The matrix includes boolean presence metadata such as `authorization_present` and `cookie_enabled`; these are not credential values. This is an automated artifact-content check, not a substitute for a full independent security review.
