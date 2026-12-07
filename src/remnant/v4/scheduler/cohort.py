@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import re
 from dataclasses import dataclass
 
@@ -54,7 +55,12 @@ class CohortBarrier:
     async def arrive(
         self, participant: str, *, request_id: str | None = None, timeout: float = 10.0
     ) -> None:
-        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(float(timeout))
+            or timeout <= 0
+        ):
             raise ValueError("timeout must be a positive number")
         if request_id is not None and (not isinstance(request_id, str) or not request_id.strip()):
             raise ValueError("request_id must be a non-empty string or None")
@@ -97,7 +103,12 @@ class CohortBarrier:
         )
 
     async def wait_for_all(self, *, timeout: float = 10.0) -> None:
-        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(float(timeout))
+            or timeout <= 0
+        ):
             raise ValueError("timeout must be a positive number")
         try:
             await asyncio.wait_for(self._all_arrived.wait(), timeout=float(timeout))
