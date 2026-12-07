@@ -35,7 +35,7 @@ The report is descriptive evidence only. It explicitly leaves ground truth null,
 - Optional `Vary` request-header names.
 - Optional ETag generation and `If-None-Match` handling.
 
-The origin emits the configured `Cache-Control` and `Vary` response headers. Configured Vary dimensions are reflected into a synthetic `vary_values` payload member so experiments can verify that the representation changed with the named request header. ETags are calculated from stable representation fields, excluding per-request identifiers, and matching conditional requests receive a bodyless 304 response. Principal-specific `Set-Cookie` values can be configured using `set_principal_response_header`.
+The origin emits the configured `Cache-Control` and `Vary` response headers. Configured Vary dimensions are reflected into a synthetic `vary_values` payload member so experiments can verify that the representation changed with the named request header. ETags are calculated from stable representation fields, excluding per-request identifiers. A matching conditional request receives a bodyless 304; an outdated validator after a controlled content update receives the new 200 representation and ETag. The origin accepts stale-while-revalidate and stale-if-error directives as policy inputs, but does not itself simulate a proxy's stale-object store or background refresh. Principal-specific `Set-Cookie` values can be configured using `set_principal_response_header`.
 
 The origin is a controlled synthetic fixture. Its cache directives and ETag behavior provide deterministic inputs; they do not model every proxy's storage, freshness, collapsed-forwarding, or background-refresh implementation.
 
