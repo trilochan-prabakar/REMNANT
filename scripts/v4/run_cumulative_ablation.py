@@ -153,13 +153,18 @@ def run_cumulative_ablation(*, repetitions: int = 3, timeout: float = 2.0) -> di
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
         raise ValueError("timeout must be a positive number")
     records = []
-    discovery = None
     for condition in CONDITIONS:
         for repetition in range(1, repetitions + 1):
             row = _run_trial(condition, repetition, float(timeout))
-            if condition["identity_discovery"] and discovery is None:
-                discovery = asyncio.run(_identity_probe())
-            row["identity_discovery_evidence"] = discovery if condition["identity_discovery"] else None
+            # Repeat the differential probe for every trial in B–E so the
+            # discovery evidence has the same repetition granularity as the
+            # coalescing experiment. It remains an independent synthetic probe.
+            discovery = (
+                asyncio.run(_identity_probe())
+                if condition["identity_discovery"] else None
+            )
+            row["identity_discovery_evidence"] = discovery
+            row["identity_probe_repetition"] = repetition if discovery is not None else None
             records.append(row)
     summaries = {}
     for condition in CONDITIONS:

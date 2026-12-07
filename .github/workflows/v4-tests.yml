@@ -157,3 +157,59 @@ jobs:
           path: artifacts/v4-proxy-matrix.json
           if-no-files-found: warn
           retention-days: 30
+
+  cumulative-ablation-evaluation:
+    name: V4 cumulative A–E evaluation (30 repetitions)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run cumulative A–E experiment
+        run: |
+          mkdir -p artifacts
+          python scripts/v4/run_cumulative_ablation.py \
+            --repetitions 30 \
+            --output artifacts/v4-cumulative-ablation.json
+
+      - name: Validate complete experiment evidence
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("artifacts/v4-cumulative-ablation.json").read_text())
+          assert report["record_count"] == 150, report["record_count"]
+          assert report["design"]["total_trials"] == 150
+          for condition in "ABCDE":
+              summary = report["condition_summaries"][condition]
+              assert summary["attempted"] == 30, (condition, summary)
+              assert summary["valid"] == 30, (condition, summary)
+              assert summary["invalid"] == 0, (condition, summary)
+          for row in report["records"]:
+              if row["condition"] in "BCDE":
+                  assert row["identity_discovery_evidence"] is not None
+                  assert row["identity_probe_repetition"] == row["repetition"]
+          print("Validated 150/150 valid trials; 30 per condition; repeated identity probes.")
+          print(json.dumps(report["condition_summaries"]["E"]["oracle_metrics"], indent=2))
+          PY
+
+      - name: Upload cumulative A–E evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-cache-v4-cumulative-ablation
+          path: artifacts/v4-cumulative-ablation.json
+          if-no-files-found: warn
+          retention-days: 90
