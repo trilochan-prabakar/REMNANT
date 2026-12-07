@@ -25,6 +25,7 @@ from remnant.v4.adapters.base import (
     ProxyRequest,
 )
 from remnant.v4.adapters.httpx_client import HTTPXBlackBoxAdapter
+from remnant.v4.adapters.squid import Squid78BlackBoxAdapter
 
 ROOT = Path(__file__).resolve().parents[2]
 INTEGRATION = ROOT / "tests" / "v4" / "integration"
