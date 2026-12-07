@@ -162,10 +162,13 @@ def run_cumulative_ablation(*, repetitions: int = 3, timeout: float = 2.0) -> di
     summaries = {}
     for condition in CONDITIONS:
         group = [r for r in records if r["condition"] == condition["id"]]
-        summaries[condition["id"]] = {
+        valid_count = sum(r["valid"] for r in group)
+        summary = {
             "attempted": len(group),
-            "valid": sum(r["valid"] for r in group),
-            "invalid": sum(not r["valid"] for r in group),
+            "valid": valid_count,
+            "invalid": len(group) - valid_count,
+            "validity_rate": valid_count / len(group),
+            "validity_rate_wilson_95": wilson_interval(valid_count, len(group)),
             "classification_exposed": condition["full_oracle_evidence"],
             "mean_event_count": sum(r["event_count"] for r in group) / len(group),
             "mean_origin_observation_count": sum(r["origin_observation_count"] for r in group) / len(group),
@@ -173,6 +176,24 @@ def run_cumulative_ablation(*, repetitions: int = 3, timeout: float = 2.0) -> di
                 r["classification"] for r in group if r["classification"] is not None
             ).items())),
         }
+        if condition["full_oracle_evidence"]:
+            scored = [
+                EvaluationCase(True, OracleClassification(row["classification"]), row["valid"])
+                for row in group
+            ]
+            metrics = evaluate_cases(scored)
+            summary["oracle_metrics"] = {
+                "true_positive": metrics.true_positive,
+                "false_negative": metrics.false_negative,
+                "inconclusive_positive": metrics.inconclusive_positive,
+                "invalid_cases": metrics.invalid_cases,
+                "valid_cases": metrics.valid_cases,
+                "recall": metrics.recall,
+                "recall_wilson_95": metrics.recall_wilson_95,
+                "decisive_coverage": metrics.overall_decisive_coverage,
+                "decisive_coverage_wilson_95": metrics.overall_decisive_coverage_wilson_95,
+            }
+        summaries[condition["id"]] = summary
     design = {
         "type": "cumulative_A_to_E",
         "conditions": list(CONDITIONS),
