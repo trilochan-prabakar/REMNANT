@@ -1,0 +1,99 @@
+# PRISM-Cache: Automated Phase-Aware Testing of Principal Isolation in HTTP Request Coalescing
+
+**Research manuscript draft — 7 December 2026**  
+**Project:** REMNANT V4  
+**Status:** Internal research draft; not peer reviewed or submitted.
+
+## Abstract
+
+HTTP request coalescing can reduce duplicate upstream work by allowing concurrent requests to share an in-flight operation. When requests represent different principals, incorrect response-sharing decisions can expose one principal's representation to another. PRISM-Cache is a controlled research harness for evaluating principal isolation across observable coalescing behavior, identity dimensions, authentication-state transitions, and recipient-specific evidence. It combines differential identity probing, event-driven scheduling, controlled authentication transitions, per-recipient response oracles, and adapters for selected proxy architectures. This draft reports a 30-repetition-per-condition synthetic cumulative ablation (150 trials total) and a pinned real-proxy validation workflow. All 150 synthetic trials were valid; condition E classified all 30 controlled positive fault trials as UNSAFE. The results demonstrate repeatable behavior in the synthetic harness, not generalizable real-proxy detection accuracy. A pinned real-proxy matrix separately exercises Squid 7.8, Skipper 0.28.36/0.28.37, and Trickster 2.2.0, while preserving inconclusive outcomes where black-box evidence is insufficient.
+
+## 1. Problem and scope
+
+A coalescing intermediary may assign one request as a leader and subsequent requests as followers. Depending on implementation and response eligibility, followers may wait for, reuse, revalidate, or independently fetch a representation. A security failure occurs when a response specific to one principal is delivered to another principal without independent authorization and representation checks.
+
+PRISM-Cache tests systems in an isolated environment under the operator's control. It is not an unrestricted scanner, production proxy, authentication provider, or authorization service. A negative result applies only to the tested versions, configuration, identity dimensions, policy, lifecycle observations, and repetitions.
+
+## 2. Research questions
+
+- **RQ1:** Can differential probes identify request dimensions that affect observed response identity?
+- **RQ2:** Does event-driven scheduling improve control and reproducibility of supported experiment phases?
+- **RQ3:** Do authentication-state transitions around observable coalescing events expose outcomes missed by static-authentication tests?
+- **RQ4:** Do selected proxy architectures exhibit different observable isolation outcomes under controlled conditions?
+- **RQ5:** Does combining schedule, authentication, origin, and per-recipient evidence support more defensible classifications?
+
+These questions are not all answered by the cumulative A–E experiment. In particular, the synthetic ablation does not establish comparative real-proxy performance or causal effects for each individual capability.
+
+## 3. Related work and novelty boundary
+
+Request collapsing, leader/follower coordination, cache-key discovery, private-response handling, and cross-user disclosure are established prior art. Relevant documented examples include Squid collapsed-forwarding behavior, HTTP caching requirements in RFC 9111, and the Skipper GHSA-9hwf-c47m-j4pg disclosure and fix. REMNANT V3 already provides sequential cache/origin diagnostics and a cross-identity cached-disclosure oracle.
+
+Accordingly, this work does not claim novelty for singleflight, deterministic barriers, cross-user cold-miss disclosure, private/no-store handling, or cache identity dimensions in isolation. The candidate contribution is the integrated, reproducible methodology for combining identity discovery, lifecycle-aware authentication transitions, per-recipient oracles, and cross-architecture evidence. Its distinctiveness remains provisional and requires further literature and source-level review.
+
+See [the maintained prior-art register](v4-prior-art-register.md).
+
+## 4. Method
+
+### 4.1 Synthetic harness
+
+The V4 harness models a controlled origin, authentication state, event journal, scheduler, synthetic coalescer, recipient oracle, and durable evidence. Each principal receives a unique canary. The oracle classifies each recipient independently. Missing or ambiguous evidence remains INCONCLUSIVE.
+
+### 4.2 Cumulative ablation
+
+The cumulative design has five staged conditions:
+
+| Condition | Added capability |
+|---|---|
+| A | Basic concurrent requests |
+| B | A plus differential identity-dimension discovery |
+| C | B plus deterministic phase scheduling |
+| D | C plus authentication-state transition |
+| E | D plus full per-recipient oracle and correlated evidence |
+
+The controlled fault is a resource-only shared flight across Alice and Bob. Ground truth is predeclared from this injected configuration, not inferred from the oracle. The differential probe uses a synthetic `x-tenant` header and tests whether the response representation changes; it does not test cache-key membership.
+
+The runner always executes its oracle internally as part of its validity contract. Conditions A–D redact classifications in exported records; they measure evidence availability and descriptive instrumentation, not detector accuracy. Only E exports recipient classifications and correlated evidence.
+
+### 4.3 Real-proxy targets
+
+The pinned target set comprises Squid 7.8, Skipper 0.28.36 and 0.28.37, and Trickster 2.2.0. The Skipper pair is a known-vulnerable/patched regression comparison based on the upstream advisory. The adapters make only black-box claims supported by client-visible response completion and correlated origin observations. Internal follower admission, stale-serving, or background-refresh phases are not inferred when the proxy does not expose them reliably.
+
+## 5. Synthetic results
+
+The cumulative experiment ran on 7 December 2026 with 30 repetitions per condition (150 total). All trials were valid: 30/30 in A, B, C, D, and E; zero invalid trials. Identity discovery was independently repeated for each B–E trial, producing 120 differential probes (two requests per probe).
+
+| Condition | Valid / attempted | Mean event count | Mean origin observations |
+|---|---:|---:|---:|
+| A | 30/30 | 14 | 2 |
+| B | 30/30 | 14 | 2 |
+| C | 30/30 | 11 | 1 |
+| D | 30/30 | 12 | 1 |
+| E | 30/30 | 12 | 1 |
+
+For E, all 30 valid positive fault trials were UNSAFE: TP=30, FN=0, inconclusive-positive=0, invalid=0. Recall and decisive coverage were 1.0. The reported Wilson 95% interval for each is approximately [0.8865, 1.0].
+
+The recipient evidence showed Alice received her own canary (SAFE) and Bob received Alice's canary (UNSAFE). The identity probe observed a response change for the tested synthetic header, which is evidence of a response-affecting dimension only.
+
+## 6. Interpretation
+
+The synthetic run establishes that the configured harness scenario was executed 150 times without invalid trials and that the E oracle consistently identified the controlled cross-principal canary transfer. It does not establish a general detection rate. Repeated trials share one process/environment and should not automatically be treated as independent statistical samples.
+
+Mean event counts and origin observations are descriptive measurements. Fewer origin observations under a phased schedule do not, by themselves, prove either safe isolation or unsafe response transfer. Conditions A–D do not export oracle classifications and cannot support precision, recall, F1, or false-positive-rate comparisons.
+
+The synthetic identity probe does not establish cache-key membership. A real proxy's internal follower state is not inferred from request timing or a single origin fetch.
+
+## 7. Real-proxy evidence and limitations
+
+The real-proxy workflow validates pinned integration targets and preserves per-trial evidence. The separate Skipper upstream regression reproduces the known defect on v0.28.36 and passes on v0.28.37. The black-box Skipper 0.28.36 matrix observations remain INCONCLUSIVE where per-recipient proof is insufficient; they are not relabeled UNSAFE solely because the upstream regression demonstrates a known defect. The patched target's observations are evaluated independently.
+
+Exact run identifiers, artifact IDs, image digests, configuration digests, OS/architecture, trial seeds, and validity reasons must accompany any externally reported proxy result. The current five-trial-per-target matrix is exploratory and below the 10-run preliminary-stability and 30-run important-finding targets.
+
+## 8. Reproducibility
+
+The cumulative experiment is automated in GitHub Actions. The run on 7 December 2026 is [workflow run 47785010546](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47785010546). Its machine-readable artifact is `prism-cache-v4-cumulative-ablation`, artifact ID `16044206442`, retained for 90 days. The repository includes a reproduction script and evaluation methodology.
+
+## 9. Conclusion and future work
+
+PRISM-Cache provides an executable synthetic methodology for exploring the interaction of identity probing, phase scheduling, authentication transitions, and recipient-specific evidence. The completed A–E run is internally consistent with the predeclared synthetic fault and demonstrates repeatable E-condition classification in this environment. The real-proxy adapters provide a separate, constrained evidence stream and deliberately preserve inconclusive results.
+
+Before external publication, the project still requires a final source and evidence audit, a longer real-proxy repetition campaign where technically supported, independent review of the novelty position, and reproduction by a second operator/environment. No claim of exhaustive proxy coverage, universal detection accuracy, or established scientific novelty is made here.

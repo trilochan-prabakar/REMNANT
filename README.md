@@ -40,6 +40,11 @@ REMNANT V4 is being developed on the separate `remnant-v4-development` branch un
 - [Evaluation metrics and reporting rules](docs/v4-evaluation.md)
 - [Real proxy research and versioned test matrix](docs/v4-proxy-research.md)
 - [V4 usage and CLI](docs/v4-usage.md)
+- [Phase 10 — interaction discovery and orchestration](docs/v4-phase-10.md)
+- [Phase 11 — executed cumulative A–E evaluation results](docs/v4-cumulative-ablation-results.md)
+- [V4 research paper draft](docs/v4-research-paper.md)
+- [V4 release and publication checklist](docs/v4-release-and-publication.md)
+- [V4 reproducibility script](scripts/v4/reproduce_v4_evaluation.sh)
 
 The current V4 implementation is experimental and should not be treated as a production scanner or proxy.
 
