@@ -84,9 +84,14 @@ class SyntheticCoalescer:
         self.origin_client = origin_client
         self.key_mode = key_mode
         self.vary_headers = tuple(name.lower() for name in vary_headers)
-        self.journal = journal if journal is not None else EventJournal()
         if auth_controller is not None and not isinstance(auth_controller, AuthStateController):
             raise TypeError("auth_controller must be an AuthStateController or None")
+        self.journal = (
+            journal
+            if journal is not None
+            else auth_controller.journal if auth_controller is not None
+            else EventJournal()
+        )
         if auth_controller is not None and auth_controller.journal is not self.journal:
             raise ValueError("coalescer and authentication controller must share one EventJournal")
         self._implicit_authentication = auth_controller is None
