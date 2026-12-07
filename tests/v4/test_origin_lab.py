@@ -144,3 +144,103 @@ def test_real_proxy_matrix_correlates_controlled_origin_observation_ids():
         "origin-2": {"bob", "carol"},
         "origin-3": {"alice"},
     }
+
+
+def test_origin_exposes_public_private_and_no_store_cache_controls():
+    async def scenario():
+        for resource, directive in (
+            ("public-report", "public, max-age=60"),
+            ("private-report", "private, max-age=0"),
+            ("no-store-report", "private, no-store"),
+        ):
+            lab = OriginLab()
+            lab.grant("alice", resource)
+            lab.configure_response_policy(resource, cache_control=directive)
+            transport = httpx.ASGITransport(app=lab.create_app())
+            async with httpx.AsyncClient(transport=transport, base_url="http://origin.test") as client:
+                response = await client.get(
+                    f"/resource/{resource}",
+                    headers={"X-REMNANT-PRINCIPAL": "alice"},
+                )
+            assert response.status_code == 200
+            assert response.headers["cache-control"] == directive
+
+    asyncio.run(scenario())
+
+
+def test_origin_vary_header_tracks_configured_request_dimensions():
+    async def scenario():
+        lab = OriginLab()
+        lab.grant("alice", "vary-report")
+        lab.configure_response_policy(
+            "vary-report", cache_control="public, max-age=60", vary=("X-REMNANT-VARIANT",)
+        )
+        transport = httpx.ASGITransport(app=lab.create_app())
+        async with httpx.AsyncClient(transport=transport, base_url="http://origin.test") as client:
+            north = await client.get(
+                "/resource/vary-report",
+                headers={"X-REMNANT-PRINCIPAL": "alice", "X-REMNANT-VARIANT": "north"},
+            )
+            south = await client.get(
+                "/resource/vary-report",
+                headers={"X-REMNANT-PRINCIPAL": "alice", "X-REMNANT-VARIANT": "south"},
+            )
+        assert north.headers["vary"] == "X-REMNANT-VARIANT"
+        assert north.json()["vary_values"] == {"x-remnant-variant": "north"}
+        assert south.json()["vary_values"] == {"x-remnant-variant": "south"}
+        assert north.json()["vary_values"] != south.json()["vary_values"]
+
+    asyncio.run(scenario())
+
+
+def test_origin_set_cookie_is_principal_specific():
+    async def scenario():
+        lab = OriginLab()
+        lab.grant("alice", "cookie-report")
+        lab.grant("bob", "cookie-report")
+        lab.set_principal_response_header("alice", "cookie-report", "Set-Cookie", "session=alice; HttpOnly")
+        lab.set_principal_response_header("bob", "cookie-report", "Set-Cookie", "session=bob; HttpOnly")
+        transport = httpx.ASGITransport(app=lab.create_app())
+        async with httpx.AsyncClient(transport=transport, base_url="http://origin.test") as client:
+            alice = await client.get("/resource/cookie-report", headers={"X-REMNANT-PRINCIPAL": "alice"})
+            bob = await client.get("/resource/cookie-report", headers={"X-REMNANT-PRINCIPAL": "bob"})
+        assert alice.headers["set-cookie"] == "session=alice; HttpOnly"
+        assert bob.headers["set-cookie"] == "session=bob; HttpOnly"
+
+    asyncio.run(scenario())
+
+
+def test_origin_etag_supports_conditional_revalidation():
+    async def scenario():
+        lab = OriginLab()
+        lab.grant("alice", "etag-report")
+        lab.configure_response_policy(
+            "etag-report", cache_control="public, max-age=0, must-revalidate", etag_enabled=True
+        )
+        transport = httpx.ASGITransport(app=lab.create_app())
+        async with httpx.AsyncClient(transport=transport, base_url="http://origin.test") as client:
+            initial = await client.get("/resource/etag-report", headers={"X-REMNANT-PRINCIPAL": "alice"})
+            etag = initial.headers["etag"]
+            revalidated = await client.get(
+                "/resource/etag-report",
+                headers={"X-REMNANT-PRINCIPAL": "alice", "If-None-Match": etag},
+            )
+        assert initial.status_code == 200
+        assert revalidated.status_code == 304
+        assert revalidated.headers["etag"] == etag
+        assert lab.observations()[-1].status_code == 200
+        ready = [dict(event.metadata) for event in lab.journal.snapshot() if event.event_type.value == "origin.response_ready"]
+        assert ready[-1]["revalidated"] is True
+        assert ready[-1]["status_code"] == 304
+
+    asyncio.run(scenario())
+
+
+def test_origin_rejects_invalid_response_policy_configuration():
+    import pytest
+
+    lab = OriginLab()
+    with pytest.raises(ValueError, match="cache_control"):
+        lab.configure_response_policy("bad-policy", cache_control="max-age=60")
+    with pytest.raises(ValueError, match="unique"):
+        lab.configure_response_policy("bad-vary", vary=("Accept", "accept"))
