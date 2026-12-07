@@ -22,7 +22,7 @@ def test_pairwise_auth_schedule_runner_observes_origin_response_policy_controls(
         )
         lab.configure_response_policy(
             "phase10-report",
-            cache_control="public, max-age=0, stale-while-revalidate=30, must-revalidate",
+            cache_control="public, max-age=0, stale-while-revalidate=30",
             vary=("X-REMNANT-VARIANT",),
             etag_enabled=True,
         )
