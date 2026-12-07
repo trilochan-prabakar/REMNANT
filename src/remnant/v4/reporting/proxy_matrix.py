@@ -5,6 +5,7 @@ observed SAFE/INCONCLUSIVE classification is not a source of ground truth.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any, Mapping

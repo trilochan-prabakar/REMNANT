@@ -76,6 +76,9 @@ def test_import_preserves_official_proxy_trials_without_assigning_truth():
     assert all(record["valid"] for record in records)
     assert records[0]["provenance"]["artifact_id"] == 123
     assert records[0]["proxy_image_id"].startswith("sha256:")
+    recipient = records[0]["recipients"][0]
+    assert recipient["origin_canary_sha256"]
+    assert "origin_canary" not in recipient
 
 
 def test_inconclusive_observation_remains_inconclusive_and_unlabeled():
@@ -136,6 +139,8 @@ def test_jsonl_output_is_stable_and_has_no_implicit_ground_truth():
     decoded = [json.loads(line) for line in rendered.splitlines()]
     assert len(decoded) == 4
     assert all(item["ground_truth"] is None for item in decoded)
+    assert "PRISM-CANARY::" not in rendered
+    assert "origin_canary_sha256" in rendered
     assert rendered.endswith("\n")
 
 

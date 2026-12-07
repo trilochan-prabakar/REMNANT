@@ -108,11 +108,31 @@ def stop_container(name: str) -> None:
     docker("rm", "-f", name, check=False)
 
 
+def sanitize_canary_values(value: Any) -> Any:
+    """Replace synthetic canary values with one-way digests before artifact export."""
+    if isinstance(value, dict):
+        sanitized: dict[str, Any] = {}
+        for key, item in value.items():
+            if key == "origin_canary" and isinstance(item, str):
+                sanitized["origin_canary_sha256"] = hashlib.sha256(
+                    item.encode("utf-8")
+                ).hexdigest()
+            else:
+                sanitized[key] = sanitize_canary_values(item)
+        return sanitized
+    if isinstance(value, list):
+        return [sanitize_canary_values(item) for item in value]
+    if isinstance(value, tuple):
+        return [sanitize_canary_values(item) for item in value]
+    return value
+
+
 def persist_results(results: dict[str, Any]) -> Path:
     output = ROOT / "artifacts" / "v4-proxy-matrix.json"
     output.parent.mkdir(parents=True, exist_ok=True)
+    sanitized = sanitize_canary_values(results)
     output.write_text(
-        json.dumps(results, indent=2, sort_keys=True) + "\n",
+        json.dumps(sanitized, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     return output
