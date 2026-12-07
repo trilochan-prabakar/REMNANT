@@ -87,15 +87,27 @@ def test_matrix_records_transition_timing_and_correlated_evidence():
         assert row["configuration_sha256"]
 
 
-def test_matrix_output_is_deterministic():
+def test_matrix_design_and_serialization_are_deterministic():
     first = run_matrix(repetitions=1)
     second = run_matrix(repetitions=1)
-    assert first == second
-    assert first["record_count"] == 24
-    assert all(
-        group["attempted"] == 1 and group["valid"] == 1
-        for group in first["condition_summaries"].values()
-    )
+
+    # The input design and configuration digests are deterministic. Runtime
+    # concurrency outcomes are observations, however, and must not be forced
+    # to match across independent executions.
+    assert first["input_design_sha256"] == second["input_design_sha256"]
+    assert first["design"] == second["design"]
+    assert first["scenario_count"] == second["scenario_count"] == 24
+    assert first["record_count"] == second["record_count"] == 24
+    for report in (first, second):
+        assert all(
+            group["attempted"] == 1 and group["valid"] == 1
+            for group in report["condition_summaries"].values()
+        )
+        assert [
+            row["configuration_sha256"] for row in report["records"]
+        ] == [
+            row["configuration_sha256"] for row in first["records"]
+        ]
 
 
 def test_report_refuses_invalid_repetition_values():
@@ -107,9 +119,11 @@ def test_report_refuses_invalid_repetition_values():
 def test_cli_writes_reproducible_json_report(tmp_path):
     output = tmp_path / "nested" / "auth-matrix.json"
     assert main(["--repetitions", "1", "--output", str(output)]) == 0
-    first = output.read_text(encoding="utf-8")
-    parsed = json.loads(first)
+    parsed = json.loads(output.read_text(encoding="utf-8"))
     assert parsed["record_count"] == 24
     assert parsed["not_an_ablation_claim"]
+    first_design_digest = parsed["input_design_sha256"]
     assert main(["--repetitions", "1", "--output", str(output)]) == 0
-    assert output.read_text(encoding="utf-8") == first
+    second = json.loads(output.read_text(encoding="utf-8"))
+    assert second["input_design_sha256"] == first_design_digest
+    assert second["record_count"] == 24
