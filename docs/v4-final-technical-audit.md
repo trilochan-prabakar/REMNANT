@@ -34,12 +34,12 @@ The merged V4 implementation has a substantial, coherent test and documentation 
 - **Required fix:** Normalize the non-memory database path once with `Path(...).expanduser()` and use the normalized value for both directory creation and SQLite connection; add a regression test.
 - **Status:** Path normalization and permission fix plus regression tests committed on `v4-final-audit`; CI validation pending.
 
-### TECH-04 — Dependency versions are not fully constrained
+### TECH-04 — Dependency versions were not fully constrained in the merged source
 - **Severity:** Medium (reproducibility / supply-chain hygiene)
 - **Evidence:** `pyproject.toml` declares unbounded `fastapi`, `httpx`, and `redis`, and only a lower bound for `PyYAML`. Development dependencies are also broadly unbounded. The workflow installs from the live package index without a lock or constraints file.
 - **Impact:** A future clean install can resolve materially different dependency versions from those used in the recorded experiments, weakening reproducibility and increasing exposure to upstream breaking or vulnerable releases.
 - **Required fix:** Record tested dependency versions in a constraints/lock file and use it in reproduction/CI, or define supported version ranges and document the resolver policy. Do not invent pins without rerunning the full suite.
-- **Status:** Open.
+- **Status:** `constraints-v4.txt` added from the recorded maintainer WSL2 environment and wired into V4 CI/package installation on `v4-final-audit`; CI must confirm the lock resolves and the suite passes. This is a tested-environment snapshot, not a continuous dependency vulnerability scanner.
 
 ## Areas reviewed and observations
 
