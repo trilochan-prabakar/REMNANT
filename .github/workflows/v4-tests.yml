@@ -45,6 +45,31 @@ jobs:
       - name: Compile V4 package
         run: python -m compileall -q src/remnant/v4
 
+
+  package-build-smoke:
+    name: Build wheel and verify installed V4 CLI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build distribution wheel
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip wheel . --no-deps --wheel-dir dist
+          test -n "$(find dist -maxdepth 1 -name 'remnant-*.whl' -print -quit)"
+
+      - name: Install built wheel and exercise V4 console command
+        run: |
+          python -m pip install dist/remnant-*.whl
+          remnant-v4 --help
+          remnant-v4 demo --mode safe --database /tmp/remnant-v4-package-smoke.sqlite3
+
   skipper-vulnerable-regression:
     name: Skipper v0.28.36 — upstream vulnerability reproduction
     runs-on: ubuntu-latest
