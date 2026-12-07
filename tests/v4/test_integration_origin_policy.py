@@ -9,6 +9,7 @@ from tests.v4.integration.origin_app import app, state
 def test_real_proxy_origin_emits_public_and_private_no_store_directives():
     async def scenario():
         await state.reset()
+        await state.release()
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://origin.test") as client:
             private = await client.get(
