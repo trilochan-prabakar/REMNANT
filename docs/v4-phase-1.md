@@ -1,6 +1,6 @@
 # REMNANT V4 Phase 1 — Controlled Origin and Event Model
 
-**Status:** Implemented on the V4 development branch; automated CI verification is tracked separately.
+**Status:** Implemented and CI-validated on 7 December 2026 at commit `66ed50c7d5e482497b17e66cca832ba6cc4f931c`. See [workflow run 47785520724](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47785520724).
 
 ## Delivered components
 

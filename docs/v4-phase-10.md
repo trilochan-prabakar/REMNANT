@@ -1,6 +1,6 @@
 # REMNANT V4 Phase 10 — Interaction Discovery and Experimental Orchestration
 
-**Status:** Implemented in the synthetic origin/coalescer harness and covered by regression tests. Real-proxy response-policy controls are exposed by the integration origin, but adapter observations remain black-box and are limited to client-visible response completion. Proxy-specific behavior must be validated per pinned release; unsupported internal phases are not inferred.
+**Status:** Implemented and CI-validated on 7 December 2026 at commit `66ed50c7d5e482497b17e66cca832ba6cc4f931c`. Real-proxy response-policy controls are exposed by the integration origin, but adapter observations remain black-box and are limited to client-visible response completion. Proxy-specific behavior must be validated per pinned release; unsupported internal phases are not inferred. See [workflow run 47785520724](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47785520724).
 
 ## Scope
 

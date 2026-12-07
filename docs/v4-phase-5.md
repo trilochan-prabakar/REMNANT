@@ -1,6 +1,6 @@
 # REMNANT V4 Phase 5 — Durable Evidence and Integrity
 
-**Status:** Initial transactional SQLite evidence store implemented; CI verification is pending for the current branch head.
+**Status:** Transactional SQLite evidence store and CLI implemented and CI-validated on 7 December 2026 at commit `66ed50c7d5e482497b17e66cca832ba6cc4f931c`. See [workflow run 47785520724](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47785520724).
 
 ## Delivered
 

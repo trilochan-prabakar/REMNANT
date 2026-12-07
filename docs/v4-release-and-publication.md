@@ -8,7 +8,8 @@
 
 - Research and engineering specification: [v4-prism-cache-spec.md](v4-prism-cache-spec.md)
 - Prior-art register and novelty caveats: [v4-prior-art-register.md](v4-prior-art-register.md)
-- Phase implementation records: [Phase 1](v4-phase-1.md) through [Phase 10](v4-phase-10.md)
+- Canonical [12-phase completion roadmap](v4-phase-roadmap.md)
+- Phase implementation records: [Phase 1](v4-phase-1.md), [2](v4-phase-2.md), [3](v4-phase-3.md), [4](v4-phase-4.md), [5](v4-phase-5.md), [6](v4-phase-6.md), [7](v4-phase-7.md), [8](v4-phase-8.md), [9](v4-phase-9.md), and [10](v4-phase-10.md)
 - Evaluation methodology and metrics: [v4-evaluation.md](v4-evaluation.md)
 - Executed A–E results: [v4-cumulative-ablation-results.md](v4-cumulative-ablation-results.md)
 - Real-proxy research and pinned target matrix: [v4-proxy-research.md](v4-proxy-research.md)

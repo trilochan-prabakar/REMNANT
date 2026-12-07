@@ -1,6 +1,6 @@
 # REMNANT V4 Phase 4 — Synthetic Coalescer and Recipient Oracle
 
-**Status:** Initial synthetic target and strict per-recipient oracle implemented; CI verification is pending for the current branch head.
+**Status:** Synthetic target and strict per-recipient oracle implemented and CI-validated on 7 December 2026 at commit `66ed50c7d5e482497b17e66cca832ba6cc4f931c`. See [workflow run 47785520724](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47785520724).
 
 ## Synthetic coalescer
 
