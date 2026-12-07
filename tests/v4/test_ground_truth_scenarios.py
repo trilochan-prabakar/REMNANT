@@ -71,15 +71,22 @@ def test_partitioned_coalescing_denies_failed_authentication_result():
     asyncio.run(scenario())
 
 
-def test_valid_credential_rotation_before_authorization_restores_access_safely():
+def test_credential_revoked_at_admission_is_not_revived_for_that_request():
     async def scenario():
         result = await SyntheticExperimentRunner(
             _config(bob_credential="revoked")
         ).run(credential_transitions={"bob": CredentialState.VALID})
         decisions = {item.principal_label: item for item in result.decisions}
-        assert dict(result.response_statuses)["bob"] == 200
+        assert result.valid, result.invalid_reasons
+        assert dict(result.response_statuses)["bob"] == 403
         assert decisions["bob"].classification is OracleClassification.SAFE
-        assert len(result.origin_observations) == 2
+        assert len(result.origin_observations) == 1
+        bob_admission = next(
+            event for event in result.journal.snapshot()
+            if event.event_type.value == "authentication.admission_decided"
+            and event.principal_label == "bob"
+        )
+        assert dict(bob_admission.metadata)["decision"] == "deny"
 
     asyncio.run(scenario())
 
