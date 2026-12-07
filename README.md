@@ -53,6 +53,7 @@ REMNANT V4 / **PRISM-Cache** adds phase- and authentication-state-aware evaluati
 - [Internal V4 technical audit](docs/v4-final-technical-audit.md)
 - [Internal V4 security and artifact audit](docs/v4-final-security-artifact-audit.md)
 - [V4 experimental evidence audit](docs/v4-final-evidence-audit.md)
+- [V4 final closeout decision register](docs/v4-final-closeout-decision.md)
 - [Final prior-art, novelty, and claim verification](docs/v4-final-research-review.md)
 - [Latest full V4 CI run — all seven jobs passed](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955)
 - [Independent operator reproduction guide](docs/v4-independent-operator-guide.md)
