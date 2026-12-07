@@ -59,6 +59,7 @@ The script runs the full pytest suite, then the synthetic 30-repetition A–E ev
 
 - Candidate head at this documentation update: `98a217a98878eab3e009f76a55102efeb570791a`.
 - Latest verified V4 workflow: [47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955), all seven jobs passed.
+- Evidence artifacts from that run: real-proxy matrix `16067433588` (SHA-256 `4fd4870759b7e4d52cc7a778ba29210f5c3fe8d41949525bf3c99d6caeed31bd`); cumulative A–E `16067376484` (SHA-256 `22ef3679e60fc18308aa236038d2c5fd160c540cfd588cdebe60cfddc1b2b8f9`); clean-checkout reproduction `16066404646` (SHA-256 `746636ba2fdff6bd984756eade15047e65f8e4f227709677d6b7043debe74b0e`).
 - Independent WSL2 execution used source commit `835146a061d7e5635cdb9d289916070ce261191f`; the generated evidence and reproduction record were subsequently committed in `ae9898c`.
 - The package metadata remains version `3.0.0`; this is the existing V3 package version, not a V4 release identifier. V4 remains an unreleased branch candidate.
 - PR #15 remains open, draft, and unmerged. No tag, release, merge, or publication is authorized by this checklist.
