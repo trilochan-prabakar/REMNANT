@@ -386,6 +386,6 @@ Read [Security and limitations](docs/security-and-limitations.md) before interpr
 
 **Latest published release: [v3.0.0](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v3.0.0).** V3 is merged into `main` and tagged at the release commit. V1 and V2 remain preserved; V2 implementation files and contracts are frozen. V3 adds the controlled HTTP scenario runner, cache analysis, identity-isolation oracle, V3 evidence persistence, and Varnish integration described in [the V3 documentation](docs/v3-architecture.md).
 
-Future development beyond V3 is intentionally not pre-scoped. Any subsequent major work should follow additional research, evaluation against relevant implementations, and clearly demonstrated gaps—not a feature checklist for its own sake.
+V4 is the current development candidate on this branch. Future V5 work is intentionally not pre-scoped until V4 is closed; any subsequent capabilities should be selected from the documented prior research, evaluation against relevant implementations, and clearly demonstrated gaps—not a feature checklist for its own sake.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
