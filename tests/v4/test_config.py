@@ -109,3 +109,14 @@ def test_loader_rejects_unsupported_schedule_modes(mode):
     )
     with pytest.raises(ConfigFormatError, match="schedule.mode"):
         V4ConfigLoader().loads(bad)
+
+
+
+def test_loader_does_not_echo_sensitive_text_from_malformed_yaml():
+    secret_marker = "SYNTHETIC_SECRET_SHOULD_NOT_APPEAR"
+    malformed = f"schema_version: [{secret_marker}\n"
+    with pytest.raises(ConfigFormatError) as captured:
+        V4ConfigLoader().loads(malformed)
+    assert secret_marker not in str(captured.value)
+    assert captured.value.__cause__ is None
+    assert "line" in str(captured.value)
