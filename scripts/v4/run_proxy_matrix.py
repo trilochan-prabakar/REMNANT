@@ -205,7 +205,7 @@ async def start_adapter(
     name: str,
     port: int,
     control: httpx.AsyncClient,
-) -> HTTPXBlackBoxAdapter | Squid78BlackBoxAdapter:
+) -> HTTPXBlackBoxAdapter | Squid78BlackBoxAdapter | Trickster220BlackBoxAdapter:
     async def reset_origin() -> None:
         response = await control.post(f"{ORIGIN_URL}/__control/reset")
         response.raise_for_status()
