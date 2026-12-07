@@ -6,7 +6,12 @@ import pytest
 from remnant.v4.identity.discovery import (
     IdentityDimension, IdentityDimensionLocation, ProbeRequest, ProbeResponse,
 )
-from remnant.v4.identity.interaction import PairwiseInteractionDiscovery
+from remnant.v4.identity.interaction import (
+    PairwiseInteractionDiscovery, PairwiseInteractionResult,
+)
+from remnant.v4.identity.report import (
+    build_pairwise_interaction_report, render_pairwise_interaction_report,
+)
 
 
 def _dimensions():
@@ -76,10 +81,6 @@ def test_pairwise_discovery_rejects_duplicate_and_unknown_pairs():
 
     asyncio.run(scenario())
 
-from remnant.v4.identity.report import (
-    build_pairwise_interaction_report,
-    render_pairwise_interaction_report,
-)
 
 
 def test_pairwise_report_reconstructs_interaction_from_four_cells():
