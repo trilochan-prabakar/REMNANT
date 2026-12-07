@@ -50,7 +50,7 @@ def test_pairwise_auth_schedule_runner_observes_origin_response_policy_controls(
                 ),
                 (
                     IdentityDimension(
-                        "variant",
+                        "X-REMNANT-VARIANT",
                         IdentityDimensionLocation.HEADER,
                         "north",
                         "south",
