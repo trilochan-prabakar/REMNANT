@@ -87,3 +87,11 @@ The merged V4 implementation has a substantial, coherent test and documentation 
 ## Audit boundary
 
 This report records confirmed findings from repository tree inspection, selected implementation modules, packaging metadata, workflow configuration, and the V4 research/evaluation/release documents. It is not a line-by-line proof of all 243 tracked files, a formal concurrency proof, an exhaustive static-analysis scan, a dependency vulnerability scan, or a third-party review. Findings not yet confirmed must not be represented as defects. The audit remains open until TECH-01's corrected workflow passes, TECH-02 is corrected, TECH-03 is fixed or explicitly accepted, and TECH-04 has a documented reproducibility decision.
+
+
+### TECH-05 — One barrier wait path accepted non-finite timeout values
+- **Severity:** Low (input validation / deterministic test scheduling)
+- **Evidence:** `AsyncBarrier.wait_until_reached` accepted NaN and infinite timeout values, while the other barrier wait methods already rejected non-finite values.
+- **Impact:** Invalid timeout inputs could behave inconsistently across the scheduler API and undermine predictable timeout handling.
+- **Fix on audit branch:** Added finite-number validation and made repeated abort calls idempotent, preserving the original abort reason. Added tests for NaN/infinite timeouts and repeated abort behavior.
+- **Status:** Fix and tests committed on `v4-final-audit`; current V4 CI run pending.
