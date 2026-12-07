@@ -15,8 +15,8 @@ This register separates work the maintainers can complete internally from work t
 
 | Stage | Status | Evidence / remaining action |
 |---|---|---|
-| 1. Final technical audit | In progress | Findings recorded in `v4-final-technical-audit.md`. PR #16 addresses the main-branch CI trigger, SQLite path handling and dependency constraints. CI and remaining full-module review still required. |
-| 2. Security and artifact audit | Internal review recorded; follow-up pending | `v4-final-security-artifact-audit.md` records body-free evidence controls, hash-chain limits and file-permission remediation. A complete temporary-file review and dependency vulnerability scan have not been completed. |
+| 1. Final technical audit | In progress | Findings recorded in `v4-final-technical-audit.md`. PR #16 addresses the main-branch CI trigger, SQLite path handling and dependency constraints. V4 CI passed on commit `099f850e` (run `47875174985`); the current barrier edge-case fix and final post-merge `main` workflow remain to be validated. |
+| 2. Security and artifact audit | Internal review recorded; follow-up pending | `v4-final-security-artifact-audit.md` records body-free evidence controls, hash-chain limits and file-permission remediation. A dedicated temporary-file review remains outstanding. `pip-audit` passed on `constraints-v4.txt` in run `47875174985` with no known vulnerabilities reported. |
 | 3. Research and novelty review | Internal review complete | `v4-final-research-review.md` supports only the narrow integrated-methodology claim. It is not an exhaustive systematic literature/patent review or independent scholarly review. |
 | 4. Experimental evidence review | Internal evidence audit complete | `v4-final-evidence-audit.md` verifies 150/150 synthetic A–E records, the two-record reference dataset, and the downloaded real-proxy artifact. Five trials per proxy target remain exploratory. |
 | 5. Independent reproduction package | Guide prepared; independent run pending | `v4-independent-operator-guide.md` provides setup, commands, expected outputs, provenance and discrepancy handling. A different operator must execute it. |
