@@ -5,6 +5,9 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
+import sqlite3
+import sys
 from pathlib import Path
 from uuid import uuid4
 
@@ -183,8 +186,12 @@ def _export(args: argparse.Namespace) -> int:
     rendered = json.dumps(exported, indent=2, sort_keys=True)
     if args.output:
         output_path = Path(args.output)
+        if output_path.is_symlink():
+            raise ValueError("export output path must not be a symbolic link")
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(rendered + "\n", encoding="utf-8")
+        if os.name == "posix":
+            os.chmod(output_path, 0o600)
     else:
         print(rendered)
     return 0 if exported["integrity_valid"] else 1
@@ -231,8 +238,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    return args.handler(args)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return args.handler(args)
+    except (OSError, ValueError, KeyError, sqlite3.Error) as exc:
+        print(f"{parser.prog}: error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

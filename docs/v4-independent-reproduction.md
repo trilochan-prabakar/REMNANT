@@ -62,5 +62,5 @@ All seven jobs passed on candidate commit `98a217a98878eab3e009f76a55102efeb5707
 ## Release status
 
 This record documents validation evidence only.
-It does not authorize merging PR #15, tagging, publishing,
-or declaring a V4 release.
+This record is validation evidence only. It does not by itself authorize tagging,
+publishing, or declaring a V4 release.

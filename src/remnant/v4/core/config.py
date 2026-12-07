@@ -135,7 +135,12 @@ class V4ConfigLoader:
         try:
             raw = yaml.load(source, Loader=_UniqueKeyLoader)
         except yaml.YAMLError as exc:
-            raise ConfigFormatError(f"invalid YAML: {exc}") from exc
+            mark = getattr(exc, "problem_mark", None)
+            if mark is not None:
+                raise ConfigFormatError(
+                    f"invalid YAML syntax at line {mark.line + 1}, column {mark.column + 1}"
+                ) from None
+            raise ConfigFormatError("invalid YAML syntax") from None
 
         root = self._mapping(raw, "document", self.ROOT_KEYS, self.ROOT_KEYS)
         version = root["schema_version"]

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sqlite3
 from datetime import datetime, timezone
@@ -52,9 +53,12 @@ class V4EvidenceStore:
     def __init__(self, path: str | Path) -> None:
         if not isinstance(path, (str, Path)) or not str(path).strip():
             raise ValueError("database path must be a non-empty string or Path")
-        self.path = str(path)
+        self.path = ":memory:" if str(path) == ":memory:" else str(Path(path).expanduser())
         if self.path != ":memory:":
-            Path(self.path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
+            database_path = Path(self.path)
+            if database_path.is_symlink():
+                raise ValueError("database path must not be a symbolic link")
+            database_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = RLock()
         self._connection = sqlite3.connect(
             self.path,
@@ -62,6 +66,8 @@ class V4EvidenceStore:
             check_same_thread=False,
             isolation_level=None,
         )
+        if self.path != ":memory:" and os.name == "posix":
+            os.chmod(self.path, 0o600)
         self._connection.row_factory = sqlite3.Row
         self._connection.execute("PRAGMA foreign_keys = ON")
         self._connection.execute("PRAGMA busy_timeout = 5000")

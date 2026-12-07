@@ -1,5 +1,9 @@
 """CLI end-to-end tests for V4 synthetic demonstrations and evidence commands."""
 import json
+import os
+import stat
+
+import pytest
 
 from remnant.v4.cli.main import main
 
@@ -134,3 +138,42 @@ principals:
     assert output["follower_principal"] == "bob"
     assert output["follower_classification"] == "unsafe"
     assert output["evidence_integrity_valid"] is True
+
+
+
+def test_cli_export_file_is_private_and_symlink_targets_are_rejected(tmp_path, capsys):
+    database = tmp_path / "evidence.sqlite3"
+    assert main(["demo", "--mode", "safe", "--database", str(database)]) == 0
+    demo = json.loads(capsys.readouterr().out)
+
+    export_path = tmp_path / "private-export.json"
+    assert main([
+        "export", "--database", str(database), "--run-id", demo["run_id"],
+        "--output", str(export_path),
+    ]) == 0
+    if os.name == "posix":
+        assert stat.S_IMODE(export_path.stat().st_mode) == 0o600
+
+    target = tmp_path / "existing-target.json"
+    target.write_text("leave-this-file-unchanged", encoding="utf-8")
+    link = tmp_path / "export-link.json"
+    link.symlink_to(target)
+    assert main([
+        "export", "--database", str(database), "--run-id", demo["run_id"],
+        "--output", str(link),
+    ]) == 2
+    assert "symbolic link" in capsys.readouterr().err
+    assert target.read_text(encoding="utf-8") == "leave-this-file-unchanged"
+
+
+
+def test_cli_malformed_config_does_not_echo_sensitive_text_or_traceback(tmp_path, capsys):
+    marker = "SYNTHETIC_SECRET_SHOULD_NOT_APPEAR"
+    config_path = tmp_path / "malformed.yml"
+    config_path.write_text(f"schema_version: [{marker}\n", encoding="utf-8")
+
+    assert main(["validate-config", "--path", str(config_path)]) == 2
+    error = capsys.readouterr().err
+    assert marker not in error
+    assert "Traceback" not in error
+    assert "invalid YAML syntax" in error
