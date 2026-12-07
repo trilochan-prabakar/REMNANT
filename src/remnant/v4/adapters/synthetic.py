@@ -105,7 +105,11 @@ class SyntheticCoalescer:
         base = (resource_id,) if self.key_mode is CoalescingKeyMode.RESOURCE_ONLY else (resource_id, principal)
         headers = {name.lower(): value for name, value in (request_headers or {}).items()}
         vary = tuple(f"{name}={headers.get(name, '')}" for name in self.vary_headers)
-        return base + vary
+        conditionals = tuple(
+            f"{name}={headers.get(name, '')}"
+            for name in ("if-none-match", "if-modified-since")
+        )
+        return base + vary + conditionals
 
     async def handle_request(
         self, resource_id: str, principal: str, request_headers: Mapping[str, str] | None = None
@@ -172,7 +176,7 @@ class SyntheticCoalescer:
                         "X-REMNANT-PRINCIPAL": principal,
                         **{
                             name: value for name, value in (request_headers or {}).items()
-                            if name.lower() in self.vary_headers
+                            if name.lower() in self.vary_headers or name.lower() in {"if-none-match", "if-modified-since"}
                         },
                     },
                 )
