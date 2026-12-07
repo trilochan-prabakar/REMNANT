@@ -29,6 +29,7 @@ def test_real_proxy_origin_emits_public_and_private_no_store_directives():
 def test_real_proxy_origin_vary_and_set_cookie_are_principal_and_request_specific():
     async def scenario():
         await state.reset()
+        await state.release()
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://origin.test") as client:
             north = await client.get(
@@ -61,6 +62,7 @@ def test_real_proxy_origin_vary_and_set_cookie_are_principal_and_request_specifi
 def test_real_proxy_origin_supports_etag_conditional_revalidation():
     async def scenario():
         await state.reset()
+        await state.release()
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://origin.test") as client:
             initial = await client.get(
