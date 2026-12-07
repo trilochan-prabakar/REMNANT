@@ -3,9 +3,10 @@
 **Review date:** 7 December 2026  
 **Repository branch:** `remnant-v4-development`  
 **Reviewed implementation head:** `c948dbb6379c26f5f612659ef90ce1fa51967045` (historical source-review snapshot)
-**Latest candidate head:** `98a217a98878eab3e009f76a55102efeb570791a`
+**Merged main commit:** `984d11081438f0b182f1047046e62b100ce60584`  
+**Audit branch:** `v4-final-audit`
 **Latest full V4 CI:** [run 47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955), all seven jobs passed
-**Pull request:** [#15](https://github.com/trilochan-prabakar/REMNANT/pull/15) — remains open and draft  
+**Pull request:** [#15](https://github.com/trilochan-prabakar/REMNANT/pull/15) — merged on 7 December 2026
 **Review type:** Targeted final internal review; not an independent peer review or exhaustive systematic literature review.
 
 ## Executive verdict
@@ -133,7 +134,7 @@ This is a positive but bounded novelty assessment. The project can proceed and b
 - Current implementation candidate reviewed by CI: `98a217a98878eab3e009f76a55102efeb570791a`.
 - [Latest V4 workflow run 47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955) on candidate head `98a217a98878eab3e009f76a55102efeb570791a`: all seven jobs passed, including clean-checkout reproduction, full V1/V2/V3/V4 regression, wheel/CLI smoke test, upstream Skipper v0.28.36/v0.28.37 regressions, cumulative A–E evaluation, and real-proxy matrix.
 - The maintainer-operated WSL2 reproduction used source commit `835146a061d7e5635cdb9d289916070ce261191f`; evidence was committed at `ae9898c`. This is not independent second-operator reproduction.
-- PR #15 remains open, draft, and unmerged.
+- PR #15 is merged at `984d11081438f0b182f1047046e62b100ce60584`. The research conclusion remains an internal, targeted assessment; merge status does not convert it into independent scholarly review.
 
 CI validates the implementation and the scripted experiments; it does not establish novelty.
 
