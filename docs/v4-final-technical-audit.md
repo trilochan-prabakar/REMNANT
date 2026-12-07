@@ -18,21 +18,21 @@ The merged V4 implementation has a substantial, coherent test and documentation 
 - **Evidence:** At the audited merge commit, `.github/workflows/v4-tests.yml` triggered pushes only to `remnant-v4-development` and pull requests targeting `main`. The post-merge push run list for merge SHA `984d1108...` contained the legacy Tests and V3 workflows, but no V4 workflow.
 - **Impact:** Passing PR checks validates the PR head, but there was no automatic full V4 regression, package smoke, cumulative evaluation, public demo, and real-proxy matrix run on the exact merged `main` commit.
 - **Required fix:** Include `main` in the V4 workflow push branches and verify the resulting main-branch run.
-- **Status:** Workflow trigger corrected on `v4-final-audit`; validation pending.
+- **Status:** Corrected on `v4-final-audit` to include `main` pushes; validation pending.
 
 ### TECH-02 — Publication status is stale in canonical documentation
 - **Severity:** Medium (publication correctness)
 - **Evidence:** At the audited merge SHA, `docs/v4-phase-roadmap.md` and `docs/v4-release-and-publication.md` still state PR #15 is open/draft/unmerged or that merge is pending. The README still calls V4 a release candidate. GitHub confirms PR #15 is merged and the merge commit is `984d11081438f0b182f1047046e62b100ce60584`.
 - **Impact:** Readers receive contradictory repository status and cannot reliably determine what remains before publication.
 - **Required fix:** Update README, roadmap, release checklist and provenance references after final CI results. Distinguish merged source, release candidate, tag, and published release.
-- **Status:** Open.
+- **Status:** Corrected on `v4-final-audit` in README, roadmap, release checklist, final research review and reproduction record; verify remaining references before merge.
 
 ### TECH-03 — SQLite database path does not consistently expand a leading home-directory marker
 - **Severity:** Low (usability / portability)
 - **Evidence:** `V4EvidenceStore.__init__` expands `~` when creating the parent directory but passes the original unexpanded string to `sqlite3.connect`.
 - **Impact:** A caller passing a path such as `~/remnant/evidence.sqlite3` may create the parent under the home directory but ask SQLite to open a literal path containing `~`, causing a failure or an unexpected relative path.
 - **Required fix:** Normalize the non-memory database path once with `Path(...).expanduser()` and use the normalized value for both directory creation and SQLite connection; add a regression test.
-- **Status:** Open; fix recommended before release.
+- **Status:** Path normalization and permission fix plus regression tests committed on `v4-final-audit`; CI validation pending.
 
 ### TECH-04 — Dependency versions are not fully constrained
 - **Severity:** Medium (reproducibility / supply-chain hygiene)
