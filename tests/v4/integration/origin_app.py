@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import time
 from typing import Any
 
@@ -142,8 +144,8 @@ async def resource(
     if x_remnant_cookie == "true":
         headers["Set-Cookie"] = f"session={principal}; HttpOnly; SameSite=Lax"
     stable_payload = {key: value for key, value in payload.items() if key not in {"request_id", "canary"}}
-    etag = '"' + __import__("hashlib").sha256(
-        __import__("json").dumps(stable_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    etag = '"' + hashlib.sha256(
+        json.dumps(stable_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest() + '"'
     headers["ETag"] = etag
     if request.headers.get("if-none-match") == etag:
