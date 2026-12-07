@@ -158,9 +158,22 @@ def test_cli_export_file_is_private_and_symlink_targets_are_rejected(tmp_path, c
     target.write_text("leave-this-file-unchanged", encoding="utf-8")
     link = tmp_path / "export-link.json"
     link.symlink_to(target)
-    with pytest.raises(ValueError, match="symbolic link"):
-        main([
-            "export", "--database", str(database), "--run-id", demo["run_id"],
-            "--output", str(link),
-        ])
+    assert main([
+        "export", "--database", str(database), "--run-id", demo["run_id"],
+        "--output", str(link),
+    ]) == 2
+    assert "symbolic link" in capsys.readouterr().err
     assert target.read_text(encoding="utf-8") == "leave-this-file-unchanged"
+
+
+
+def test_cli_malformed_config_does_not_echo_sensitive_text_or_traceback(tmp_path, capsys):
+    marker = "SYNTHETIC_SECRET_SHOULD_NOT_APPEAR"
+    config_path = tmp_path / "malformed.yml"
+    config_path.write_text(f"schema_version: [{marker}\n", encoding="utf-8")
+
+    assert main(["validate-config", "--path", str(config_path)]) == 2
+    error = capsys.readouterr().err
+    assert marker not in error
+    assert "Traceback" not in error
+    assert "invalid YAML syntax" in error
