@@ -4,7 +4,9 @@ import asyncio
 import httpx
 
 from remnant.v4.adapters.synthetic import SyntheticCoalescer
-from remnant.v4.authentication.state import AuthStateController, CredentialState
+from remnant.v4.authentication.state import (
+    AuthStateController, AuthenticationResultState, CredentialState,
+)
 from remnant.v4.core.events import EventJournal
 from remnant.v4.origin.lab import OriginLab
 from remnant.v4.oracle.recipient import OracleClassification, evaluate_recipient
@@ -34,7 +36,9 @@ def test_follower_revocation_during_leader_flight_is_detected():
         async with httpx.AsyncClient(
             transport=origin_transport, base_url="http://origin.test"
         ) as origin:
-            coalescer = SyntheticCoalescer(origin_client=origin, journal=journal)
+            coalescer = SyntheticCoalescer(
+                origin_client=origin, journal=journal, auth_controller=auth
+            )
             proxy_transport = httpx.ASGITransport(app=coalescer.create_app())
             async with httpx.AsyncClient(
                 transport=proxy_transport, base_url="http://proxy.test"
@@ -94,11 +98,145 @@ def test_follower_revocation_during_leader_flight_is_detected():
         )
         assert follower_joined < bob_revoked
 
-        bob_auth_evaluations = [
+        bob_admission = next(
+            e for e in events
+            if e.event_type.value == "authentication.admission_decided"
+            and e.principal_label == "bob"
+        )
+        bob_follower_join = next(
+            e for e in events
+            if e.event_type.value == "coalescing.follower_joined"
+            and e.principal_label == "bob"
+        )
+        assert dict(bob_admission.metadata)["decision"] == "allow"
+        assert bob_admission.request_id == bob_follower_join.request_id
+        assert bob_admission.sequence < bob_follower_join.sequence
+        assert bob_follower_join.sequence < bob_revoked
+        bob_origin_auth_evaluations = [
             e for e in events
             if e.event_type.value == "authentication.evaluated"
             and e.principal_label == "bob"
         ]
-        assert bob_auth_evaluations == []
+        assert bob_origin_auth_evaluations == []
+
+    asyncio.run(scenario())
+
+
+
+def test_revoked_principal_is_denied_before_follower_admission():
+    async def scenario():
+        journal = EventJournal()
+        auth = AuthStateController(journal)
+        auth.register("alice")
+        auth.register("bob", credential_state=CredentialState.REVOKED)
+        lab = OriginLab(journal=journal, auth_controller=auth)
+        lab.grant("alice", "pre-revoked-report")
+        lab.grant("bob", "pre-revoked-report")
+        gate = AsyncBarrier("hold-valid-leader")
+        lab.attach_barrier("pre-revoked-report", gate)
+        origin_transport = httpx.ASGITransport(app=lab.create_app())
+        async with httpx.AsyncClient(transport=origin_transport, base_url="http://origin.test") as origin:
+            coalescer = SyntheticCoalescer(
+                origin_client=origin, journal=journal, auth_controller=auth
+            )
+            proxy_transport = httpx.ASGITransport(app=coalescer.create_app())
+            async with httpx.AsyncClient(transport=proxy_transport, base_url="http://proxy.test") as proxy:
+                alice_task = asyncio.create_task(proxy.get(
+                    "/resource/pre-revoked-report",
+                    headers={"X-REMNANT-PRINCIPAL": "alice"},
+                ))
+                await gate.wait_until_reached(timeout=1)
+                bob_response = await proxy.get(
+                    "/resource/pre-revoked-report",
+                    headers={"X-REMNANT-PRINCIPAL": "bob"},
+                )
+                assert bob_response.status_code == 403
+                gate.release()
+                alice_response = await alice_task
+
+        assert alice_response.status_code == 200
+        events = journal.snapshot()
+        bob_admission = next(
+            event for event in events
+            if event.event_type.value == "authentication.admission_decided"
+            and event.principal_label == "bob"
+        )
+        assert dict(bob_admission.metadata)["decision"] == "deny"
+        assert not any(
+            event.event_type.value == "coalescing.follower_joined"
+            and event.principal_label == "bob"
+            for event in events
+        )
+        decision = evaluate_recipient(
+            principal_label="bob",
+            expected_authorized=False,
+            response_status=bob_response.status_code,
+            response_body=bob_response.content,
+            known_canaries={
+                "alice": lab.canary_for("alice", "pre-revoked-report"),
+                "bob": lab.canary_for("bob", "pre-revoked-report"),
+            },
+        )
+        assert decision.classification is OracleClassification.SAFE
+        assert len(lab.observations()) == 1
+
+    asyncio.run(scenario())
+
+
+def test_pending_principal_is_not_admitted_to_an_existing_flight():
+    async def scenario():
+        journal = EventJournal()
+        auth = AuthStateController(journal)
+        auth.register("alice")
+        auth.register("bob", result_state=AuthenticationResultState.DELAYED)
+        lab = OriginLab(journal=journal, auth_controller=auth)
+        lab.grant("alice", "pending-report")
+        gate = AsyncBarrier("hold-pending-leader")
+        lab.attach_barrier("pending-report", gate)
+        origin_transport = httpx.ASGITransport(app=lab.create_app())
+        async with httpx.AsyncClient(transport=origin_transport, base_url="http://origin.test") as origin:
+            coalescer = SyntheticCoalescer(
+                origin_client=origin, journal=journal, auth_controller=auth
+            )
+            proxy_transport = httpx.ASGITransport(app=coalescer.create_app())
+            async with httpx.AsyncClient(transport=proxy_transport, base_url="http://proxy.test") as proxy:
+                alice_task = asyncio.create_task(proxy.get(
+                    "/resource/pending-report",
+                    headers={"X-REMNANT-PRINCIPAL": "alice"},
+                ))
+                await gate.wait_until_reached(timeout=1)
+                bob_response = await proxy.get(
+                    "/resource/pending-report",
+                    headers={"X-REMNANT-PRINCIPAL": "bob"},
+                )
+                assert bob_response.status_code == 503
+                gate.release()
+                alice_response = await alice_task
+
+        assert alice_response.status_code == 200
+        events = journal.snapshot()
+        bob_admission = next(
+            event for event in events
+            if event.event_type.value == "authentication.admission_decided"
+            and event.principal_label == "bob"
+        )
+        assert dict(bob_admission.metadata)["decision"] == "pending"
+        assert not any(
+            event.event_type.value == "coalescing.follower_joined"
+            and event.principal_label == "bob"
+            for event in events
+        )
+        decision = evaluate_recipient(
+            principal_label="bob",
+            expected_authorized=None,
+            response_status=bob_response.status_code,
+            response_body=bob_response.content,
+            known_canaries={
+                "alice": lab.canary_for("alice", "pending-report"),
+                "bob": lab.canary_for("bob", "pending-report"),
+            },
+        )
+        assert decision.classification is OracleClassification.INCONCLUSIVE
+        assert len(lab.observations()) == 1
 
     asyncio.run(scenario())
