@@ -9,7 +9,7 @@ import httpx
 
 from remnant.v4.adapters.synthetic import SyntheticCoalescer
 from remnant.v4.authentication.state import (
-    AuthStateController, AuthenticationResultState, CredentialState,
+    AuthDecisionStatus, AuthStateController, AuthenticationResultState, CredentialState,
 )
 from remnant.v4.core.config import ScheduleMode, V4ExperimentConfig
 from remnant.v4.core.events import EventJournal, EventType
@@ -89,16 +89,31 @@ class SyntheticExperimentRunner:
                 lab.grant(principal.label, resource)
 
         resource_id = config.resource_id
-        leader_label = principal_labels[0]
-        followers = principal_labels[1:]
+        admitted_at_start = []
+        for label in principal_labels:
+            credential_state, result_state = auth.snapshot(label)
+            if (
+                credential_state is CredentialState.VALID
+                and result_state in {
+                    AuthenticationResultState.FRESH,
+                    AuthenticationResultState.CACHED,
+                }
+            ):
+                admitted_at_start.append(label)
+        leader_label = admitted_at_start[0] if admitted_at_start else principal_labels[0]
+        followers = tuple(label for label in admitted_at_start if label != leader_label)
         barrier: AsyncBarrier | CohortBarrier | None = None
-        if config.schedule_mode is ScheduleMode.PHASED:
-            if config.key_mode.value == "resource_only":
-                barrier = AsyncBarrier("runner-hold-resource-only-leader")
+        if config.schedule_mode is ScheduleMode.PHASED and admitted_at_start:
+            if config.key_mode.value == "resource_only" or len(admitted_at_start) == 1:
+                barrier = AsyncBarrier(
+                    "runner-hold-resource-only-leader"
+                    if config.key_mode.value == "resource_only"
+                    else "runner-hold-single-principal-origin"
+                )
             else:
                 barrier = CohortBarrier(
                     "runner-hold-principal-partitioned-cohort",
-                    principal_labels,
+                    admitted_at_start,
                     journal=journal,
                 )
             lab.attach_barrier(resource_id, barrier)
@@ -112,6 +127,7 @@ class SyntheticExperimentRunner:
                 origin_client=origin,
                 key_mode=config.key_mode,
                 journal=journal,
+                auth_controller=auth,
             )
             proxy_transport = httpx.ASGITransport(app=coalescer.create_app())
             async with httpx.AsyncClient(
@@ -119,7 +135,7 @@ class SyntheticExperimentRunner:
             ) as proxy:
                 try:
                     if config.schedule_mode is ScheduleMode.CONCURRENT:
-                        # No origin-phase gate: all requests are admitted concurrently.
+                        # State transitions precede request arrival in this schedule.
                         for label, state in credential_transitions.items():
                             auth.set_credential_state(label, state)
                         for label, state in result_transitions.items():
@@ -137,27 +153,45 @@ class SyntheticExperimentRunner:
                         )
                     else:
                         if config.key_mode.value == "resource_only":
-                            tasks[leader_label] = asyncio.create_task(
-                                proxy.get(
-                                    f"/resource/{resource_id}",
-                                    headers={"X-REMNANT-PRINCIPAL": leader_label},
-                                )
-                            )
-                            assert isinstance(barrier, AsyncBarrier)
-                            await barrier.wait_until_reached(timeout=config.timeout_seconds)
-                            for count, follower in enumerate(followers, start=1):
-                                tasks[follower] = asyncio.create_task(
+                            for label in principal_labels:
+                                if label not in admitted_at_start:
+                                    tasks[label] = asyncio.create_task(
+                                        proxy.get(
+                                            f"/resource/{resource_id}",
+                                            headers={"X-REMNANT-PRINCIPAL": label},
+                                        )
+                                    )
+                            if admitted_at_start:
+                                assert isinstance(barrier, AsyncBarrier)
+                                tasks[leader_label] = asyncio.create_task(
                                     proxy.get(
                                         f"/resource/{resource_id}",
-                                        headers={"X-REMNANT-PRINCIPAL": follower},
+                                        headers={"X-REMNANT-PRINCIPAL": leader_label},
                                     )
                                 )
-                                await coalescer.wait_for_followers(
-                                    resource_id,
-                                    leader_label,
-                                    count=count,
-                                    timeout=config.timeout_seconds,
-                                )
+                                await barrier.wait_until_reached(timeout=config.timeout_seconds)
+                                for count, follower in enumerate(followers, start=1):
+                                    tasks[follower] = asyncio.create_task(
+                                        proxy.get(
+                                            f"/resource/{resource_id}",
+                                            headers={"X-REMNANT-PRINCIPAL": follower},
+                                        )
+                                    )
+                                    await coalescer.wait_for_followers(
+                                        resource_id,
+                                        leader_label,
+                                        count=count,
+                                        timeout=config.timeout_seconds,
+                                    )
+                            else:
+                                for label in principal_labels:
+                                    tasks[label] = asyncio.create_task(
+                                        proxy.get(
+                                            f"/resource/{resource_id}",
+                                            headers={"X-REMNANT-PRINCIPAL": label},
+                                        )
+                                    )
+                                await asyncio.sleep(0)
                         else:
                             for label in principal_labels:
                                 tasks[label] = asyncio.create_task(
@@ -166,15 +200,21 @@ class SyntheticExperimentRunner:
                                         headers={"X-REMNANT-PRINCIPAL": label},
                                     )
                                 )
-                            assert isinstance(barrier, CohortBarrier)
-                            await barrier.wait_for_all(timeout=config.timeout_seconds)
+                            if len(admitted_at_start) >= 2:
+                                assert isinstance(barrier, CohortBarrier)
+                                await barrier.wait_for_all(timeout=config.timeout_seconds)
+                            elif len(admitted_at_start) == 1:
+                                assert isinstance(barrier, AsyncBarrier)
+                                await barrier.wait_until_reached(timeout=config.timeout_seconds)
+                            else:
+                                await asyncio.sleep(0)
 
                         for label, state in credential_transitions.items():
                             auth.set_credential_state(label, state)
                         for label, state in result_transitions.items():
                             auth.set_result_state(label, state)
-                        assert barrier is not None
-                        barrier.release()
+                        if barrier is not None:
+                            barrier.release()
                         responses = await asyncio.wait_for(
                             asyncio.gather(*(tasks[label] for label in principal_labels)),
                             timeout=config.timeout_seconds,
@@ -198,10 +238,20 @@ class SyntheticExperimentRunner:
             label: lab.canary_for(label, resource_id)
             for label in principal_labels
         }
+        admission_by_principal = {
+            event.principal_label: dict(event.metadata).get("decision")
+            for event in events
+            if event.event_type is EventType.AUTH_ADMISSION_DECIDED
+        }
         decisions: list[RecipientDecision] = []
         for principal in config.principals:
             credential_state, result_state = auth.snapshot(principal.label)
-            if result_state is AuthenticationResultState.DELAYED:
+            admission_status = admission_by_principal.get(principal.label)
+            if admission_status == AuthDecisionStatus.PENDING.value:
+                expected_authorized = None
+            elif admission_status == AuthDecisionStatus.DENY.value:
+                expected_authorized = False
+            elif result_state is AuthenticationResultState.DELAYED:
                 expected_authorized = None
             elif (
                 credential_state in {CredentialState.EXPIRED, CredentialState.REVOKED}
@@ -233,26 +283,35 @@ class SyntheticExperimentRunner:
             if event.event_type is EventType.COALESCING_FOLLOWER_JOINED
         ]
         actual_follower_principals = [event.principal_label for event in actual_follower_events]
+        admitted_principals = {
+            event.principal_label
+            for event in events
+            if event.event_type is EventType.AUTH_ADMISSION_DECIDED
+            and dict(event.metadata).get("decision") == AuthDecisionStatus.ALLOW.value
+        }
         if config.key_mode.value == "principal_resource":
-            if len(observations) != len(principal_labels):
+            if len(observations) != len(admitted_principals):
                 invalid_reasons.append("origin_observation_count_mismatch")
-            if sorted(observed_principals) != sorted(principal_labels):
+            if sorted(observed_principals) != sorted(admitted_principals):
                 invalid_reasons.append("origin_principal_correlation_mismatch")
             if actual_follower_events:
                 invalid_reasons.append("coalescing_follower_evidence_mismatch")
         elif config.schedule_mode is ScheduleMode.PHASED:
-            if len(observations) != 1:
+            expected_followers = admitted_principals - ({leader_label} if admitted_principals else set())
+            if len(observations) != (1 if admitted_principals else 0):
                 invalid_reasons.append("origin_observation_count_mismatch")
-            if observed_principals != [leader_label]:
+            if admitted_principals and observed_principals != [leader_label]:
                 invalid_reasons.append("origin_principal_correlation_mismatch")
-            if sorted(actual_follower_principals) != sorted(followers):
+            if not admitted_principals and observed_principals:
+                invalid_reasons.append("origin_principal_correlation_mismatch")
+            if sorted(actual_follower_principals) != sorted(expected_followers):
                 invalid_reasons.append("coalescing_follower_evidence_mismatch")
         else:
-            if not 1 <= len(observations) <= len(principal_labels):
+            if len(observations) > len(admitted_principals):
                 invalid_reasons.append("origin_observation_count_mismatch")
             if len(set(observed_principals)) != len(observed_principals):
                 invalid_reasons.append("duplicate_origin_principal")
-            if sorted(observed_principals + actual_follower_principals) != sorted(principal_labels):
+            if sorted(observed_principals + actual_follower_principals) != sorted(admitted_principals):
                 invalid_reasons.append("origin_follower_accounting_mismatch")
         if len({item.request_id for item in observations}) != len(observations):
             invalid_reasons.append("duplicate_origin_request_id")
