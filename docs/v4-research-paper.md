@@ -90,7 +90,7 @@ Exact run identifiers, artifact IDs, image digests, configuration digests, OS/ar
 
 ## 8. Reproducibility
 
-The cumulative experiment is automated in GitHub Actions. On the current source audit commit `c4c75fffe7d68b63be8e50e03713de9db5f32cdf`, [workflow run 47804661313](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47804661313) completed the cumulative evaluation successfully and uploaded artifact ID `16053540182`. The separate [real-proxy run 47788283156](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47788283156) ran on implementation commit `1bf3529d9c8e14ebec018b0b1b05f99794871453`; its matrix artifact is ID `16046775575`. The current-head PR workflow skips real-proxy integration, so these evidence streams are distinct. The repository includes a reproduction script and evaluation methodology.
+The cumulative experiment and real-proxy matrix both passed on current candidate commit `52fdbc69a4f97bee7acc89c10fce7e4dd905ff0f` in [workflow run 47805290996](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47805290996), with all six jobs green. The clean-checkout reproduction job ran the documented script with Redis 7 and uploaded artifact `16053357516`; the cumulative A–E artifact is `16051494558`; the same-commit real-proxy matrix artifact is `16053946347`. This current-head run supersedes the earlier separated CI evidence for candidate verification. The repository includes a reproduction script and evaluation methodology.
 
 ## 9. Conclusion and future work
 
