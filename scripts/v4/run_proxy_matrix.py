@@ -26,6 +26,7 @@ from remnant.v4.adapters.base import (
 )
 from remnant.v4.adapters.httpx_client import HTTPXBlackBoxAdapter
 from remnant.v4.adapters.squid import Squid78BlackBoxAdapter
+from remnant.v4.adapters.trickster import Trickster220BlackBoxAdapter
 
 ROOT = Path(__file__).resolve().parents[2]
 INTEGRATION = ROOT / "tests" / "v4" / "integration"
@@ -211,6 +212,12 @@ async def start_adapter(
 
     if name == "squid-7.8":
         adapter = Squid78BlackBoxAdapter(
+            endpoint=f"http://127.0.0.1:{port}",
+            reset_callback=reset_origin,
+            timeout_seconds=15,
+        )
+    elif name == "trickster-2.2.0":
+        adapter = Trickster220BlackBoxAdapter(
             endpoint=f"http://127.0.0.1:{port}",
             reset_callback=reset_origin,
             timeout_seconds=15,
