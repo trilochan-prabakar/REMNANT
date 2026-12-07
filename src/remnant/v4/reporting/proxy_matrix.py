@@ -6,6 +6,7 @@ observed SAFE/INCONCLUSIVE classification is not a source of ground truth.
 from __future__ import annotations
 
 import hashlib
+import hashlib
 import json
 from pathlib import Path
 from typing import Any, Mapping
@@ -48,7 +49,12 @@ def _recipient_observation(recipient: Any, *, context: str) -> dict[str, Any]:
         "origin_request_owners": recipient.get("origin_request_owners", []),
         "origin_to_recipient_correlation_status": recipient["origin_to_recipient_correlation_status"],
         "cross_principal_mismatch": recipient.get("cross_principal_mismatch"),
-        "origin_canary": recipient.get("origin_canary"),
+        # New artifacts carry only a one-way canary digest. Accept legacy raw
+        # values for retained artifacts, but never re-export their raw value.
+        "origin_canary_sha256": recipient.get("origin_canary_sha256") or (
+            hashlib.sha256(recipient["origin_canary"].encode("utf-8")).hexdigest()
+            if isinstance(recipient.get("origin_canary"), str) else None
+        ),
     }
 
 
