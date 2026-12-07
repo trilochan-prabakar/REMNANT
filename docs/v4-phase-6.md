@@ -1,6 +1,6 @@
 # REMNANT V4 Phase 6 — Identity Discovery and Adapter Contract
 
-**Status:** Initial differential discovery engine and capability-aware adapter contract implemented. Real Squid/Skipper/Trickster adapters remain pending.
+**Status:** Differential identity discovery and version-pinned black-box adapter profiles for Squid 7.8 and Trickster 2.2.0 are implemented. Skipper remains on the shared version-labelled HTTPX black-box profile. No real-proxy adapter currently claims proxy-internal lifecycle phases.
 
 ## Identity-dimension discovery
 
@@ -48,6 +48,20 @@ The synthetic coalescer remains a test fixture and is not registered as a real p
 
 It deliberately declares response mode as unknown unless the target adapter has stronger evidence. The adapter does not launch or reconfigure a proxy. Cache reset requires an explicit external callback, and non-empty proxy configuration is rejected rather than silently ignored. The client observation does not prove leader/follower admission, internal queue state, response-header timing, or progressive streaming inside the proxy.
 
+## Version-pinned black-box profiles
+
+### Squid 7.8
+
+`Squid78BlackBoxAdapter` provides a typed adapter contract for the isolated Squid 7.8 integration target. It accepts only an HTTP loopback endpoint and delegates request/response handling to the shared HTTPX black-box client. Its declared version is exactly 7.8.
+
+### Trickster 2.2.0
+
+`Trickster220BlackBoxAdapter` provides the equivalent typed contract for the isolated Trickster 2.2.0 integration target. It accepts only an HTTP loopback endpoint and delegates request/response handling to the shared HTTPX black-box client. Its declared version is exactly 2.2.0.
+
+Both profiles declare only `RESPONSE_COMPLETE`, retain response mode `unknown`, support explicit external reset callbacks, and reject proxy-internal claims. Origin request records remain separate correlation evidence and do not establish internal follower/coalescing admission. Neither profile infers phases from timing, origin request counts, or client completion.
+
+These are black-box adapter profiles, not instrumentation of proxy internals. Further phase support requires a separately validated observation source and tests demonstrating that it establishes the claimed phase.
+
 ## Validation
 
 Tests cover:
@@ -59,24 +73,5 @@ Tests cover:
 - Invalid and duplicate dimension rejection.
 - Adapter capability declaration validation.
 - HTTPX proxy-client lifecycle, response capture, duplicate Set-Cookie preservation, and explicit unsupported reset/configuration behavior.
+- Version identity, loopback-only endpoint validation, request delegation, and response-completion-only observation for Squid and Trickster.
 - Typed request/response validation.
-
-## Version-pinned Squid 7.8 adapter
-
-`Squid78BlackBoxAdapter` provides a typed adapter contract for the isolated
-Squid 7.8 integration target. It accepts only an HTTP loopback endpoint and
-delegates request/response handling to the shared HTTPX black-box client.
-Its declared version is exactly 7.8; its only supported phase is
-`RESPONSE_COMPLETE`, and its response mode remains `unknown`.
-
-The isolated integration fixture remains in
-`tests/v4/integration/Dockerfile.squid` and `squid.conf`. The matrix runner
-uses the pinned adapter for Squid 7.8 rather than a generic adapter with an
-unspecified version. Origin request records remain separate correlation
-evidence and do not establish internal Squid follower admission. No Squid
-internal lifecycle phase is inferred from timing, origin request counts, or
-client completion.
-
-This is a black-box adapter profile, not instrumentation of Squid internals.
-Further phase support requires a separately validated observation source and
-tests demonstrating that it establishes the claimed phase.
