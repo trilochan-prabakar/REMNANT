@@ -53,7 +53,7 @@ python -m pytest -q
 bash scripts/v4/reproduce_v4_evaluation.sh
 ```
 
-The script runs the full pytest suite, then the synthetic 30-repetition A–E evaluation and the labeled reference-dataset evaluation. Its initial pytest command may exercise Redis-backed tests that skip when Redis is unavailable; use the documented Redis 7 service for a complete regression reproduction. CI exercises this script from a clean checkout with Redis 7 available; the latest verified run is [47817158102](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47817158102). Real-proxy integration is a separate Docker-based workflow and its results are available in that run's matrix artifact.
+The script runs the full pytest suite, then the synthetic 30-repetition A–E evaluation and the labeled reference-dataset evaluation. Its initial pytest command may exercise Redis-backed tests that skip when Redis is unavailable; use the documented Redis 7 service for a complete regression reproduction. CI exercises this script from a clean checkout with Redis 7 available; the latest verified implementation-candidate run is [47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955). Real-proxy integration is a separate Docker-based workflow and its results are available in that run's matrix artifact.
 
 ## Current candidate provenance
 
@@ -66,7 +66,7 @@ The script runs the full pytest suite, then the synthetic 30-repetition A–E ev
 ## Publication checklist
 
 - [x] Maintainer-operated second-environment reproduction (Ubuntu WSL2; source commit 835146a; 523 tests; 150/150 valid A–E records; evidence committed/checksummed)
-- [x] Current branch-head CI green, including full regression, clean-checkout reproduction, cumulative evaluation, package/CLI smoke test, upstream Skipper regressions, and real-proxy matrix (run 47817158102 on ae9898c; all seven V4 jobs passed)
+- [x] Current branch-head CI green, including full regression, clean-checkout reproduction, cumulative evaluation, package/CLI smoke test, upstream Skipper regressions, and real-proxy matrix (run 47837166955 on `98a217a`; all seven V4 jobs passed)
 - [ ] Recommended: independent second-operator reproduction before paper submission or stronger external claims
 - [x] Targeted internal security/artifact review completed; importer trust-boundary limitation documented
 - [x] Targeted internal prior-art review refreshed; independent scholarly review remains outstanding
