@@ -150,6 +150,7 @@ class PairwiseInteractionExperimentRunner:
             if len(normalized) != len(set(normalized)):
                 raise ValueError("duplicate dimension pairs are not allowed")
 
+        probe_set_digest = hashlib.sha256(probe_set_id.encode("utf-8")).hexdigest()[:12]
         interactions = []
         observations = []
         invalid_reasons = []
@@ -170,7 +171,7 @@ class PairwiseInteractionExperimentRunner:
                 request = self.engine._apply(request, second, second_value)
                 pair_id = f"pair-{pair_index:03d}"
                 cell_id = f"{pair_id}-cell-{cell_index:02d}"
-                journal_id = f"ps-{hashlib.sha256(probe_set_id.encode(\"utf-8\")).hexdigest()[:12]}-{cell_id}"
+                journal_id = f"ps-{probe_set_digest}-{cell_id}"
                 journal = EventJournal(journal_id)
                 auth = AuthStateController(journal)
                 principal = "synthetic-probe"
