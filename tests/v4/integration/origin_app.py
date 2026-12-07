@@ -5,7 +5,7 @@ import asyncio
 import time
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 app = FastAPI(docs_url=None, redoc_url=None)
@@ -89,6 +89,9 @@ async def resource(
     x_remnant_cacheable: str | None = Header(default=None, alias="X-REMNANT-CACHEABLE"),
     authorization: str | None = Header(default=None),
     cache_revalidate: str | None = Header(default=None, alias="X-Cache-Revalidate"),
+    x_remnant_vary: str | None = Header(default=None, alias="X-REMNANT-VARY"),
+    x_remnant_cookie: str | None = Header(default=None, alias="X-REMNANT-COOKIE"),
+    request: Request = None,
 ):
     if not resource_id or len(resource_id) > 128 or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-" for c in resource_id):
         raise HTTPException(status_code=400, detail="invalid resource id")
@@ -102,6 +105,8 @@ async def resource(
         raise HTTPException(status_code=400, detail="invalid synthetic principal")
     if x_remnant_cacheable not in {None, "true"}:
         raise HTTPException(status_code=400, detail="invalid synthetic cacheability flag")
+    if x_remnant_vary not in {None, "true"} or x_remnant_cookie not in {None, "true"}:
+        raise HTTPException(status_code=400, detail="invalid synthetic response control flag")
 
     observation = await state.record(
         {
@@ -110,25 +115,37 @@ async def resource(
             "authorization_present": bool(authorization),
             "cacheable": x_remnant_cacheable == "true",
             "cache_revalidate_header_present": cache_revalidate is not None,
+            "vary_enabled": x_remnant_vary == "true",
+            "cookie_enabled": x_remnant_cookie == "true",
             "arrival_monotonic_ns": time.monotonic_ns(),
         }
     )
     await state.gate.wait()
+    vary_value = request.headers.get("x-remnant-variant", "") if request is not None else ""
     payload = {
         "resource_id": resource_id,
         "principal": principal,
         "request_id": observation["origin_request_id"],
         "canary": f"PRISM-CANARY::{principal}::{observation['origin_request_id']}",
     }
-    return JSONResponse(
-        status_code=200,
-        content=payload,
-        headers={
-            "Cache-Control": (
-                "public, max-age=60"
-                if x_remnant_cacheable == "true"
-                else "private, no-store"
-            ),
-            "Content-Type": "application/json",
-        },
-    )
+    headers = {
+        "Cache-Control": (
+            "public, max-age=60"
+            if x_remnant_cacheable == "true"
+            else "private, no-store"
+        ),
+        "Content-Type": "application/json",
+    }
+    if x_remnant_vary == "true":
+        payload["vary_value"] = vary_value
+        headers["Vary"] = "X-REMNANT-VARIANT"
+    if x_remnant_cookie == "true":
+        headers["Set-Cookie"] = f"session={principal}; HttpOnly; SameSite=Lax"
+    stable_payload = {key: value for key, value in payload.items() if key not in {"request_id", "canary"}}
+    etag = '"' + __import__("hashlib").sha256(
+        __import__("json").dumps(stable_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest() + '"'
+    headers["ETag"] = etag
+    if request is not None and request.headers.get("if-none-match") == etag:
+        return JSONResponse(status_code=304, content=None, headers=headers)
+    return JSONResponse(status_code=200, content=payload, headers=headers)
