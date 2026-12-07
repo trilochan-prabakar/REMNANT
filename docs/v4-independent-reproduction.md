@@ -10,7 +10,7 @@
 
 ## Execution results
 
-The documented independent reproduction completed successfully.
+The maintainer-operated second-environment reproduction completed successfully. It is separate from GitHub Actions, but it is not an independent second-operator reproduction.
 
 - Automated test suite: 523 passed.
 - Cumulative A–E experiment: 150 records.
@@ -54,10 +54,10 @@ nor establish universal detection accuracy across arbitrary proxies.
 
 ## CI cross-reference
 
-GitHub Actions run:
-https://github.com/trilochan-prabakar/REMNANT/actions/runs/47814292846
+Latest GitHub Actions candidate-head run:
+https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955
 
-All seven jobs passed on the same source commit.
+All seven jobs passed on candidate commit `98a217a98878eab3e009f76a55102efeb570791a`. The WSL2 reproduction source commit remains `835146a061d7e5635cdb9d289916070ce261191f`.
 
 ## Release status
 
