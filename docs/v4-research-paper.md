@@ -1,8 +1,8 @@
 # PRISM-Cache: Automated Phase-Aware Testing of Principal Isolation in HTTP Request Coalescing
 
-**Research manuscript draft — 7 December 2026**  
+**Final technical manuscript for the REMNANT V4 project — 7 December 2026**  
 **Project:** REMNANT V4  
-**Status:** Internal research draft; not peer reviewed or submitted.
+**Status:** Final project manuscript; not peer reviewed and not submitted to a journal or conference.
 
 ## Abstract
 
@@ -26,7 +26,7 @@ These questions are not all answered by the cumulative A–E experiment. In part
 
 ## 3. Related work and novelty boundary
 
-Request collapsing, leader/follower coordination, cache-key discovery, private-response handling, and cross-user disclosure are established prior art. Relevant documented examples include Squid collapsed-forwarding behavior, HTTP caching requirements in RFC 9111, and the Skipper GHSA-9hwf-c47m-j4pg disclosure and fix. REMNANT V3 already provides sequential cache/origin diagnostics and a cross-identity cached-disclosure oracle.
+Request collapsing, leader/follower coordination, cache-key discovery, private-response handling, and cross-user disclosure are established prior art. HTTP caching and response-reuse requirements are specified in RFC 9111 [1]; Squid documents collapsed forwarding [2], and historical Squid CVE-2016-10003 is direct disclosure prior art [3]. The Skipper GHSA-9hwf-c47m-j4pg advisory and its v0.28.37 fix establish a current cold-miss cross-user coalescing regression case [4, 5]. Fastly and Trickster document established collapsed-forwarding designs and private-response handling [6, 7]. OWASP guidance already prescribes multi-user cache-isolation and cache-poisoning tests [8, 9]. REMNANT V3 already provides sequential cache/origin diagnostics and a cross-identity cached-disclosure oracle.
 
 Accordingly, this work does not claim novelty for singleflight, deterministic barriers, cross-user cold-miss disclosure, private/no-store handling, cache identity discovery, differential request mutation, or basic per-recipient identity checks. The final targeted prior-art and source review (7 December 2026) found no exact end-to-end equivalent in the sources examined. The defensible contribution is narrower: an integrated research harness combining controlled synthetic multi-principal in-flight coalescing, a credential/result-state transition after follower admission and before origin authorization, response-affecting identity fingerprints/pairwise interactions, per-recipient body/header-canary decisions, and durable correlated evidence, alongside a separate limited black-box matrix for selected proxy releases. This is a plausible differentiated research artifact/methodology, not proof of universal novelty or a new coalescing algorithm.
 
@@ -90,14 +90,52 @@ The real-proxy matrix is not a phase-aware authentication-transition experiment.
 
 Exact run identifiers, artifact IDs, image digests, configuration digests, OS/architecture, trial seeds, and validity reasons must accompany any externally reported proxy result. The current five-trial-per-target matrix is exploratory and below the 10-run preliminary-stability and 30-run important-finding targets.
 
-## 8. Reproducibility
+## 8. Real-proxy results
+
+The pinned real-proxy workflow completed on 7 December 2026 in [V4 workflow run 47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955). The machine-readable artifact is `prism-cache-v4-real-proxy-matrix` (artifact ID `16067433588`; SHA-256 `4fd4870759b7e4d52cc7a778ba29210f5c3fe8d41949525bf3c99d6caeed31bd`).
+
+| Official target | Private/no-store cross-principal trials | Interpretation |
+|---|---:|---|
+| Squid 7.8 | 5 SAFE / 0 UNSAFE / 0 INCONCLUSIVE | Each tested recipient received an origin-correlated response for its own principal |
+| Skipper v0.28.36 | 0 SAFE / 0 UNSAFE / 5 INCONCLUSIVE | Black-box cross-principal disclosure was not demonstrated; inconclusive is not evidence of safety |
+| Skipper v0.28.37 | 5 SAFE / 0 UNSAFE / 0 INCONCLUSIVE | Each tested recipient received an origin-correlated response for its own principal |
+| Trickster 2.2.0 | 5 SAFE / 0 UNSAFE / 0 INCONCLUSIVE | Each tested recipient received an origin-correlated response for its own principal |
+
+The separate upstream Skipper security-regression job fails as expected on v0.28.36 and passes on v0.28.37. That source-level regression reproduction is distinct from the official v0.28.36 black-box matrix, which remains INCONCLUSIVE. Sequential completed-response reuse was observed for the tested Skipper versions and Trickster. Same-principal concurrent response reuse was observed in the Trickster control; it was not established for the official Skipper controls. These observations are limited to the exact versions, configurations, response directives, request dimensions, and trial counts tested.
+
+The matrix uses five trials per target and a 250 ms overlap opportunity window for uninstrumented proxies. That interval does not prove internal follower admission. The matrix does not exercise real-proxy authentication-state transitions, progressive streaming, or internal stale-revalidation/background-refresh phases. Its results are exploratory, not a broad proxy safety certification.
+
+## 9. Reproducibility
 
 The latest verified candidate-head CI is [workflow run 47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955) on candidate commit `98a217a98878eab3e009f76a55102efeb570791a`; all seven V4 jobs passed, including the clean-checkout reproduction with Redis 7, cumulative A–E evaluation, package/CLI smoke test, upstream Skipper regressions, and real-proxy matrix. The maintainer also completed a separate Ubuntu WSL2 reproduction on source commit `835146a061d7e5635cdb9d289916070ce261191f`: 523 tests passed and 150/150 A–E records were valid. The resulting evidence and environment metadata were checksummed and committed in `ae9898c`. This is a separate execution environment, not an independent second-operator reproduction. The WSL2 run did not reproduce the real-proxy Docker matrix. The repository includes a reproduction script and evaluation methodology.
 
-## 9. Conclusion and future work
+## 10. Conclusion and future work
 
 PRISM-Cache provides an executable synthetic methodology for exploring the interaction of identity probing, phase scheduling, authentication transitions, and recipient-specific evidence. The completed A–E run is internally consistent with the predeclared synthetic fault and demonstrates repeatable E-condition classification in this environment. The real-proxy adapters provide a separate, constrained evidence stream and deliberately preserve inconclusive results.
 
 An internal targeted prior-art and source-level review was completed on 7 December 2026 and is recorded in [the final research review](v4-final-research-review.md). The review found no exact end-to-end equivalent in the sources examined, but narrowed the contribution to the implemented synthetic harness plus limited real-proxy evidence. Before external publication, independent scholarly review of the novelty position and reproduction by a second operator remain necessary; a larger real-proxy repetition campaign is also needed for stronger empirical claims. No claim of exhaustive proxy coverage, universal detection accuracy, or proven worldwide uniqueness is made here.
 
 The maintainer-operated WSL2 reproduction is documented in [the independent reproduction record](v4-independent-reproduction.md). It is distinct from CI execution but is not an independent second-operator review. The real-proxy matrix importer is intended for controlled experiment artifacts: it hashes canary values and normalizes selected fields, but it is not a general-purpose sanitizer for arbitrary untrusted JSON. Imported artifacts should therefore be treated as trusted research inputs and reviewed before redistribution.
+
+
+## References
+
+[1] R. Fielding, M. Nottingham, and J. Reschke, “HTTP Caching,” RFC 9111, June 2022. https://www.rfc-editor.org/rfc/rfc9111.html
+
+[2] Squid Project, “collapsed_forwarding — Squid Configuration Directive.” https://www.squid-cache.org/Doc/config/collapsed_forwarding/
+
+[3] Squid Project, “SQUID-2016:10: Incorrect HTTP request-header comparison in collapsed forwarding,” CVE-2016-10003. https://www.squid-cache.org/Advisories/SQUID-2016_10.txt
+
+[4] Zalando, “GHSA-9hwf-c47m-j4pg: Cross-user response disclosure in Skipper cache request collapsing,” 15 October 2026. https://github.com/zalando/skipper/security/advisories/GHSA-9hwf-c47m-j4pg
+
+[5] Zalando Skipper, “v0.28.37,” security-fix release. https://github.com/zalando/skipper/releases/tag/v0.28.37
+
+[6] Fastly, “Request collapsing.” https://www.fastly.com/documentation/guides/concepts/cache/request-collapsing/
+
+[7] Trickster, “Collapsed Forwarding.” https://trickstercache.org/docs/object-caching/collapsed-forwarding/
+
+[8] OWASP, “Web Cache Poisoning,” Web Security Testing Guide. https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/14-Web_Cache_Poisoning/
+
+[9] OWASP, “Web Cache Security Cheat Sheet.” https://cheatsheetseries.owasp.org/cheatsheets/Web_Cache_Security_Cheat_Sheet.html
+
+[10] HCache, research tool and project repository. https://github.com/phantomnothingness/HCache
