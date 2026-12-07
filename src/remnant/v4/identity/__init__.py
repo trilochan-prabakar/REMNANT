@@ -8,10 +8,12 @@ from remnant.v4.identity.interaction import (
 )
 from remnant.v4.identity.report import (
     build_identity_discovery_report, render_identity_discovery_report,
+    build_pairwise_interaction_report, render_pairwise_interaction_report,
 )
 __all__ = [
     "DiscoveryResult", "IdentityDimension", "IdentityDimensionLocation",
     "IdentityDiscoveryEngine", "ProbeRequest", "ProbeResponse", "ResponseFingerprint",
     "build_identity_discovery_report", "render_identity_discovery_report",
+    "build_pairwise_interaction_report", "render_pairwise_interaction_report",
     "FactorialCell", "PairwiseInteractionDiscovery", "PairwiseInteractionResult",
 ]
