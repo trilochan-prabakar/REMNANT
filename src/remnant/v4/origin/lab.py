@@ -11,13 +11,39 @@ from dataclasses import dataclass, field
 from typing import AsyncIterator
 from uuid import uuid4
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from remnant.v4.authentication.state import AuthDecisionStatus, AuthStateController
 from remnant.v4.core.events import EventJournal, EventType
 from remnant.v4.scheduler.barriers import AsyncBarrier
 from remnant.v4.scheduler.cohort import CohortBarrier
+
+
+@dataclass(frozen=True, slots=True)
+class ResponsePolicy:
+    """Explicit synthetic HTTP response policy for one controlled resource."""
+
+    cache_control: str = "private, no-store"
+    vary: tuple[str, ...] = ()
+    etag_enabled: bool = False
+
+    def __post_init__(self) -> None:
+        allowed = {"public", "private", "no-store"}
+        directives = {part.strip().lower().split("=", 1)[0] for part in self.cache_control.split(",")}
+        if not directives.intersection(allowed):
+            raise ValueError("cache_control must include public, private, or no-store")
+        if len(self.cache_control) > 256 or any(ord(ch) < 32 for ch in self.cache_control):
+            raise ValueError("cache_control must be a safe HTTP header value")
+        if not isinstance(self.vary, tuple) or any(
+            not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9-]{1,64}", name)
+            for name in self.vary
+        ):
+            raise ValueError("vary must be a tuple of safe HTTP header names")
+        if len({name.lower() for name in self.vary}) != len(self.vary):
+            raise ValueError("vary header names must be unique")
+        if type(self.etag_enabled) is not bool:
+            raise TypeError("etag_enabled must be a bool")
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +67,7 @@ class OriginLab:
     _observations: list[OriginObservation] = field(default_factory=list, repr=False)
     _barriers: dict[str, AsyncBarrier | CohortBarrier] = field(default_factory=dict, repr=False)
     _streaming: dict[str, tuple[int, float]] = field(default_factory=dict, repr=False)
+    _response_policies: dict[str, ResponsePolicy] = field(default_factory=dict, repr=False)
     _canary_key: bytes = field(default_factory=lambda: secrets.token_bytes(32), repr=False)
     response_delay_seconds: float = 0.0
 
@@ -97,6 +124,20 @@ class OriginLab:
             raise ValueError("header value must be 1-512 characters without control characters")
         self._principal_headers.setdefault((principal, resource_id), {})[name.lower()] = value
 
+    def configure_response_policy(
+        self,
+        resource_id: str,
+        *,
+        cache_control: str = "private, no-store",
+        vary: tuple[str, ...] = (),
+        etag_enabled: bool = False,
+    ) -> None:
+        """Set explicit cache, representation-variance, and revalidation controls."""
+        resource_id = self._validate_label(resource_id, "resource_id")
+        self._response_policies[resource_id] = ResponsePolicy(
+            cache_control=cache_control, vary=vary, etag_enabled=etag_enabled
+        )
+
     def set_response_delay(self, seconds: float) -> None:
         self._validate_delay(seconds)
         self.response_delay_seconds = float(seconds)
@@ -140,6 +181,7 @@ class OriginLab:
         @app.get("/resource/{resource_id}")
         async def get_resource(
             resource_id: str,
+            request: Request,
             x_remnant_principal: str | None = Header(default=None, alias="X-REMNANT-PRINCIPAL"),
         ):
             principal = x_remnant_principal
@@ -202,10 +244,10 @@ class OriginLab:
                 principal_label=principal,
                 metadata={"resource_id": resource_id, "allowed": allowed, "status_code": status},
             )
-            self._observations.append(
-                OriginObservation(request_id, principal, resource_id, allowed, status)
-            )
             if not allowed:
+                self._observations.append(
+                    OriginObservation(request_id, principal, resource_id, allowed, status)
+                )
                 return JSONResponse(
                     status_code=status,
                     content={
@@ -223,13 +265,37 @@ class OriginLab:
                 "canary": self.canary_for(principal, resource_id),
                 "request_id": request_id,
             }
+            policy = self._response_policies.get(resource_id, ResponsePolicy())
+            vary_values = {
+                name.lower(): request.headers.get(name.lower(), "")
+                for name in policy.vary
+            }
+            if vary_values:
+                payload["vary_values"] = vary_values
             encoded = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-            response_headers = self._principal_headers.get((principal, resource_id), {})
+            response_headers = dict(self._principal_headers.get((principal, resource_id), {}))
+            response_headers["Cache-Control"] = policy.cache_control
+            if policy.vary:
+                response_headers["Vary"] = ", ".join(policy.vary)
+            etag = '"' + hashlib.sha256(encoded).hexdigest() + '"'
+            if policy.etag_enabled:
+                response_headers["ETag"] = etag
+            self._observations.append(
+                OriginObservation(request_id, principal, resource_id, allowed, 200)
+            )
+            if policy.etag_enabled and request.headers.get("if-none-match") == etag:
+                self.journal.record(
+                    EventType.ORIGIN_RESPONSE_READY,
+                    request_id=request_id,
+                    principal_label=principal,
+                    metadata={"resource_id": resource_id, "status_code": 304, "revalidated": True},
+                )
+                return Response(status_code=304, headers=response_headers)
             self.journal.record(
                 EventType.ORIGIN_RESPONSE_READY,
                 request_id=request_id,
                 principal_label=principal,
-                metadata={"resource_id": resource_id, "status_code": 200},
+                metadata={"resource_id": resource_id, "status_code": 200, "revalidated": False},
             )
 
             stream_config = self._streaming.get(resource_id)
