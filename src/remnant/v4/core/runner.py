@@ -184,13 +184,8 @@ class SyntheticExperimentRunner:
                                         timeout=config.timeout_seconds,
                                     )
                             else:
-                                for label in principal_labels:
-                                    tasks[label] = asyncio.create_task(
-                                        proxy.get(
-                                            f"/resource/{resource_id}",
-                                            headers={"X-REMNANT-PRINCIPAL": label},
-                                        )
-                                    )
+                                # All requests were already launched above and
+                                # are rejected at admission without reaching origin.
                                 await asyncio.sleep(0)
                         else:
                             for label in principal_labels:
