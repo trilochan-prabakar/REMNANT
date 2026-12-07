@@ -7,7 +7,6 @@ from remnant.v4.authentication.state import (
 )
 from remnant.v4.core.config import V4ConfigLoader
 from remnant.v4.core.runner import SyntheticExperimentRunner
-from remnant.v4.core.config import V4ConfigLoader
 from remnant.v4.oracle.recipient import OracleClassification
 
 

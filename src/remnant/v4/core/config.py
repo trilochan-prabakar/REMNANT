@@ -66,6 +66,7 @@ class V4ExperimentConfig:
     resource_id: str
     key_mode: CoalescingKeyMode
     timeout_seconds: float
+    schedule_mode: ScheduleMode
     principals: tuple[PrincipalConfig, ...]
     schema_version: int = 1
 

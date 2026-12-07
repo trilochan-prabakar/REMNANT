@@ -45,10 +45,10 @@ class SyntheticExperimentResult:
 class SyntheticExperimentRunner:
     """Run a fully coordinated multi-principal synthetic experiment.
 
-    For a resource-only key, the first configured principal is deliberately
-    established as leader before followers are dispatched. For a
-    principal/resource key, a cohort barrier proves every configured principal
-    reached the controlled origin checkpoint before release.
+    Scheduling is independently selected by config. PHASED uses a
+    key-policy-specific origin checkpoint; CONCURRENT dispatches all requests
+    without an origin-phase gate. The coalescing key function is unchanged by
+    either schedule mode.
     """
 
     def __init__(self, config: V4ExperimentConfig) -> None:
