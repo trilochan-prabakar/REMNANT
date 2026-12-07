@@ -55,7 +55,7 @@ The Skipper GHSA-9hwf-c47m-j4pg advisory is especially close prior art: it docum
 
 REMNANT V3 already implements cache diagnostics and a cross-identity cached-disclosure oracle. Other advisories document shared-cache Set-Cookie leakage and Vary/identity handling failures. Squid documents collapsed forwarding and authentication-result caching; Trickster documents basic and progressive collapsed forwarding plus explicit refusal conditions.
 
-PRISM-Cache must not claim any of these individual mechanisms as new. The proposed contribution is only a candidate: a reproducible, phase- and authentication-state-aware evaluation methodology that compares per-recipient security outcomes across distinct coalescing architectures, including buffered and progressive streaming behavior. Whether this combined methodology is sufficiently distinct remains subject to further prior-art verification and experimental evidence.
+PRISM-Cache must not claim any of these individual mechanisms as new. The candidate contribution is the integrated research harness described below. The final 7 December 2026 prior-art/source review found no exact end-to-end equivalent in the reviewed sources, but this is a provisional research-artifact distinction, not proof of universal novelty. The current implementation does not perform real-proxy authentication-state transitions or progressive-streaming lifecycle experiments; those are not part of the completed evidence.
 
 ### 4.2 Proposed contribution
 
@@ -64,17 +64,17 @@ The candidate contribution is an integrated, architecture-aware evaluation metho
 - Differential discovery of response-affecting identity dimensions.
 - Controlled placement of authentication-state changes around supported request-coalescing lifecycle events.
 - Per-recipient authorization and response-sharing eligibility oracles for leaders and followers.
-- Comparison of buffered waitlist fan-out and progressive/streaming fan-out where supported.
-- Cross-architecture evaluation under equivalent policy, principal, and response conditions.
-- Reproducible evidence linking schedules, authentication decisions, origin observations, proxy observations, and each recipient's outcome.
+- A controlled synthetic state transition after follower admission and before the leader's origin authorization.
+- Cross-architecture black-box evidence for the specific private/no-store cross-principal and sequential-reuse controls actually executed.
+- Reproducible evidence linking synthetic schedules, authentication decisions, origin observations, and each recipient's outcome.
 
-Deterministic barriers and the basic cold-miss disclosure scenario are established prior art, not contributions. The research candidate is the systematic interaction matrix and comparative evaluation, particularly whether state transitions at distinct observable lifecycle points expose additional classes of isolation failures beyond static-authentication tests. This candidate is not yet established as novel; implementation and targeted prior-art verification must test it.
+The implementation boundary is important: the synthetic runner currently exercises a specific transition checkpoint, not a full transition matrix across every lifecycle phase. The official real-proxy adapters expose client response completion only; the matrix uses static Authorization values and does not instrument follower admission for unmodified proxy targets. Trickster progressive streaming is documented by the upstream project but is not enabled in the current matrix. Deterministic barriers, cache-key discovery, response-difference probing, and cross-user cold-miss disclosure are established prior art, not contributions.
 
 ### 4.3 Research questions
 
 - **RQ1 — Identity discovery:** Can differential probing identify request attributes that affect response identity and principal isolation beyond URL/method-only testing?
 - **RQ2 — Phase scheduling:** Does event-driven scheduling improve reproducibility and supported-phase coverage compared with uncontrolled concurrent request generation?
-- **RQ3 — Authentication transitions:** Do authentication-state transitions at different coalescing lifecycle points expose isolation failures missed by static-authentication tests?
+- **RQ3 — Authentication transitions:** In the controlled synthetic coalescer, can a credential/result-state transition after follower admission and before origin authorization expose a recipient-isolation failure that a static-authentication run would not expose?
 - **RQ4 — Architecture comparison:** Do different coalescing architectures exhibit different isolation outcomes and observable request patterns under equivalent experimental conditions?
 - **RQ5 — Evidence quality:** Can combined request schedules, authentication events, origin logs, response canaries, and proxy observations support reliable behavioral classification?
 
@@ -214,6 +214,22 @@ Fresh, cached, delayed, failed, expired, revoked.
 
 Fault injection is confined to synthetic fixtures or controlled test builds, never silently applied to real targets.
 
+### Current implementation and evidence boundary — final review, 7 December 2026
+The matrix above describes the intended research space, not a claim that every cell has been implemented or tested. Current evidence covers:
+- Synthetic resource-only versus principal/resource coalescing, deterministic follower admission, and one controlled authentication-state transition point before origin authorization.
+- Synthetic differential response fingerprints and pairwise 2x2 identity interactions. These show response-affecting behavior only; they do not reveal internal proxy cache-key membership.
+- Per-recipient canary/header isolation decisions and body-free evidence.
+- A five-trial-per-target private/no-store black-box matrix for selected pinned proxy releases, plus separate sequential reuse controls for selected targets.
+
+Current evidence does not cover:
+- Real-proxy authentication-state transitions.
+- Proxy-internal response-header/body-streaming/stale-revalidation/background-refresh phase instrumentation on official targets. The official adapters currently report response completion only.
+- Trickster Progressive Collapsed Forwarding. The current Trickster matrix configuration does not enable its progressive mode.
+- A 30-trial real-proxy campaign or a full lifecycle-by-authentication-state Cartesian matrix.
+- Independent second-operator reproduction.
+
+For uninstrumented real targets, the 250 ms overlap window is an opportunity for overlap, not proof of follower admission. Keep INCONCLUSIVE outcomes as such.
+
 ### Baseline and regression experiments
 - Safe public response sharing (negative control).
 - Independent authenticated requests.
@@ -352,4 +368,4 @@ Measure incremental detection, reproducibility, coverage, evidence completeness,
 - No regression or modification of V1/V2/V3 contracts.
 - If experiments reveal overlap or a false assumption, refine the methodology and document the change rather than hiding it.
 
-**V4 engineering objective:** demonstrate that the integrated methodology produces reproducible, policy-grounded isolation assessments across supported coalescing architectures and lifecycle conditions, and quantify what it detects beyond simpler testing baselines.
+**V4 engineering objective:** provide reproducible, policy-grounded synthetic multi-principal coalescing/authentication-state experiments, per-recipient evidence, and a carefully bounded black-box comparison of selected proxy releases. Claims about real-proxy lifecycle/authentication behavior or progressive streaming require separate future experiments.

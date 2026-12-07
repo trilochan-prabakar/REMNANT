@@ -1,6 +1,6 @@
 # REMNANT V4 — Prior-Art Register
 
-**Review date:** 2026-12-03  
+**Review date:** 2026-12-07  
 **Purpose:** Record close prior art, separate related problem classes, and prevent unsupported novelty claims.
 
 This is a living register, not a claim that the entire literature or all source repositories have been exhaustively searched. A candidate novelty claim remains provisional until targeted searches and source-level verification are complete.
@@ -168,32 +168,100 @@ These commits establish that the exact cold-miss disclosure case has been fixed 
 - Discusses reuse of a QUIC connection across origins and possible cross-tenant routing contamination.
 - This is connection coalescing, not HTTP request collapsing/singleflight. It is outside the current V4 implementation scope but should be considered as adjacent future work, not conflated with request coalescing.
 
-## 8. Current novelty assessment
+## 8. Final novelty assessment — 7 December 2026
 
-### Not novel on its own
-- Concurrent leader/follower request coordination.
-- A deterministic barrier that guarantees a follower joins an in-flight leader.
-- Cross-user disclosure on a cold cache miss.
-- Serving a private/no-store leader response to a follower.
-- Basic cache-key/identity-dimension discovery.
-- General cross-user and cross-tenant cache testing.
-- Basic versus progressive collapsed forwarding.
+### Established prior art: not novel on its own
+- Concurrent leader/follower request coordination and singleflight.
+- Deterministic barriers that ensure a follower joins an in-flight leader.
+- Cross-user disclosure on a cold cache miss, including private/no-store response fan-out.
+- Cache-key and response-affecting identity-dimension discovery.
+- Differential request mutation and response fingerprint comparison.
+- Per-recipient checks that compare expected identity with returned content.
+- Basic and progressive collapsed forwarding, including handling of private or non-cacheable responses.
+- Multi-user cache-isolation checks and authorization-change tests.
 
-### Candidate contribution requiring further verification
-A systematic evaluation methodology that combines:
-1. A structured matrix of supported coalescing lifecycle points (including response-header and streaming/body phases where observable).
-2. Independent credential-validity and authentication-result state transitions placed at those points.
-3. Per-recipient authorization and response-sharing oracles.
-4. Cross-architecture comparison of buffered and progressive fan-out behavior.
-5. Correlated evidence from each client, the authentication helper, origin, and proxy adapter.
-6. Ablation against a single cold-miss race test and static-authentication baselines.
+The closest direct overlap is the Skipper GHSA-9hwf-c47m-j4pg proof of concept and the retained `TestCoalesceCrossUserConfusion` regression test. It uses two Authorization identities, a deterministic miss barrier, a cold miss, a private/no-store response, and checks that each identity receives its own response. This is direct prior art for the basic cross-user cold-miss experiment. The patched v0.28.37 source now makes follower reuse conditional on response storeability or matching identity through configured key headers / Vary, otherwise fetching independently.
 
-This candidate is not declared novel yet. Further searches must include academic databases, proxy source histories, regression suites, and prior security advisories for each target adapter. If an equivalent framework or methodology is found, the research claim must be narrowed or replaced.
+Other important overlaps:
+- OWASP Web Security Testing Guide and Web Cache Security Cheat Sheet prescribe same-URL multi-user tests, changing request inputs, checking authenticated responses, and retaining sanitized evidence.
+- HCache (ACM CCS 2024) provides a systematic cache-key-aware request mutation and response-difference testing methodology for web cache poisoning.
+- Trickster 2.2.0 already implements singleflight response sharing, Vary-based follower suitability checks, and basic/progressive collapsed forwarding.
+- Fastly documents request waiting lists, private-response behavior, streaming-miss lifecycle phases, and follower reprocessing.
+- Traefik GHSA-6765-c87h-8mrf documents a concurrent BasicAuth verification singleflight key collision. It is adjacent authentication/singleflight prior art, but not HTTP response fan-out.
+- HTTP Request Synchronization (arXiv:2510.09952, 2025) proposes request-processing history across several proxy technologies. It is adjacent cross-proxy consistency work, not the same coalescing/authentication test harness.
+- Earlier cache-security studies, including "Cached and Confused" (USENIX Security 2020) and "Practical studies of local HTTP cache security" (IEEE 2021), establish substantial prior art in cache leakage, cache policy, and empirical testing.
 
-## 9. Next targeted prior-art tasks
+### Source-level review completed
+The final review examined:
+- Skipper v0.28.36 and v0.28.37 `filters/cache/filter.go` and the v0.28.37 `poc_ghsa-9hwf-c47m-j4pg_test.go`.
+- Trickster v2.2.0 `pkg/proxy/engines/objectproxycache.go`, `pkg/proxy/engines/singleflight.go`, its singleflight tests, and collapsed-forwarding documentation.
+- Squid 7.8 `src/CollapsedForwarding.cc` / `.h`, its collapsed-forwarding documentation, and the historical CVE-2016-10003 record.
+- PRISM-Cache V4 specification, paper, adapters, synthetic coalescer, authentication controller, scheduler, recipient oracle, proxy matrix runner, evaluation code, and focused tests.
 
-- Resolve the Skipper advisory's affected/fixed version discrepancy from the fix commit and tagged source.
-- Search academic work for stateful authentication, revocation, and concurrent request coalescing interactions.
-- Inspect Squid, Trickster, Varnish, Apache Traffic Server, and Skipper source paths for per-recipient authorization and response fan-out behavior.
-- Search test suites for follower-specific checks, response eligibility re-evaluation, and progressive-stream cancellation/revocation.
-- Identify whether any published framework already automates a cross-proxy phase/state matrix. Record negative searches as search logs, not proof of absence.
+### Defensible contribution after comparing the implementation with prior art
+No exact end-to-end equivalent was identified in the reviewed sources. The defensible contribution is a *combined research harness and evidence workflow* that brings together:
+1. Controlled synthetic multi-principal in-flight coalescing experiments.
+2. Separate credential-validity and authentication-result state models, with a controlled transition after follower admission and before the leader's origin authorization.
+3. Differential response-affecting identity probes and pairwise interaction fingerprints, without claiming cache-key membership.
+4. Per-recipient body-canary and principal-specific-header checks, with SAFE / UNSAFE / INCONCLUSIVE outcomes.
+5. Event and origin-correlated evidence, plus a separate black-box matrix for selected real proxy releases.
+
+This is a plausible differentiated *integrated methodology / research artifact* contribution. It is not a new coalescing algorithm, a newly discovered vulnerability, or proof that every constituent technique is novel. The review found no exact equivalent among the sources examined; that is not proof of universal uniqueness or a substitute for independent scholarly review.
+
+### Implementation boundary: claims that must not be made
+- The real-proxy matrix does not perform authentication-state transitions. It sends static per-principal Authorization values where enabled.
+- Official real-proxy adapters expose client response completion only; they do not observe internal follower admission, response-header, streaming-body, stale-revalidation, or background-refresh phases.
+- For uninstrumented proxy targets, the matrix uses a synchronized start and a 250 ms overlap opportunity. That is not proof that every request joined the same in-flight operation.
+- The matrix does not configure or test Trickster Progressive Collapsed Forwarding. Its current Trickster run must not be described as a progressive-streaming experiment.
+- The real-proxy private/no-store matrix has five trials per target. The official Skipper v0.28.36 black-box results remain INCONCLUSIVE; the separate upstream regression test is the successful reproduction of the known vulnerability.
+- The synthetic runner tests a controlled state transition at a specific checkpoint; it does not yet test a full matrix of transitions at every lifecycle phase.
+- The cumulative A–E study has one controlled synthetic positive-fault design. Conditions A–D redact classifications and are not accuracy comparisons. The E 30/30 result is not generalizable real-proxy detection accuracy.
+- The 30 synthetic repetitions share one process/environment and must not be treated as 30 independent environments.
+- The identity probe detects response-affecting differences, not whether a proxy includes a field in its internal cache/coalescing key.
+
+### Final novelty verdict
+**Proceed with the project using the narrowed integrated-methodology claim above.** The original broad claim—phase-aware authentication-state evaluation across real proxy architectures, including progressive streaming—is not supported by the current implementation and must not be used in the manuscript or public description.
+
+The project has a credible differentiated engineering/research contribution as a controlled synthetic phase/authentication-state harness paired with a limited real-proxy evidence matrix. A strong empirical claim about real-proxy lifecycle/authentication behavior would require additional proxy-side instrumentation and experiments; that is a future extension, not a reason to misstate the completed work.
+
+## 9. Additional prior art and source references reviewed on 7 December 2026
+
+### OWASP Web Security Testing Guide — Web Cache Poisoning
+- https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management/14-Web_Cache_Poisoning/
+- Covers identifying cache keys, unkeyed request inputs, authenticated/personalized response handling, and multi-user validation. This means generic cache-key discovery and cross-user cache checks are not novel.
+
+### OWASP Web Cache Security Cheat Sheet
+- https://cheatsheetseries.owasp.org/cheatsheets/Web_Cache_Security_Cheat_Sheet.html
+- Recommends two-user/tenant tests, one-input-at-a-time changes, authorization-change/logout tests, and sanitized request/evidence logging.
+
+### HCache — ACM CCS 2024
+- Paper: https://doi.org/10.1145/3658644.3690361
+- Open-source implementation: https://github.com/phantomnothingness/HCache
+- Uses cache-key-aware request generation/mutation and response-difference analysis to identify web cache poisoning. It is not an in-flight coalescing/authentication-transition framework, but it is direct prior art for systematic cache input discovery and response comparison.
+
+### Practical studies of local HTTP cache security — IEEE 2021
+- DOI: https://doi.org/10.1109/CPEE54040.2021.9585249
+- Studies HTTP cache security headers and browser cache behavior. Related empirical cache-security work, not direct in-flight proxy coalescing work.
+
+### Cached and Confused: Web Cache Deception in the Wild — USENIX Security 2020
+- https://www.usenix.org/system/files/sec20summer_mirheidari_prepub.pdf
+- Establishes prior empirical work on private-data leakage through web caching and systematic cache-deception testing. It studies cache deception rather than the specific V4 coalescing/auth-state combination.
+
+### Traefik GHSA-6765-c87h-8mrf — BasicAuth singleflight key collision
+- https://github.com/traefik/traefik/security/advisories/GHSA-6765-c87h-8mrf
+- A concurrent password-verification deduplication key collision can transfer a successful authentication result across identities under the advisory's stated prerequisites. Adjacent authentication/singleflight prior art, not a response-body fan-out test.
+
+### HTTP Request Synchronization Defeats Discrepancy Attacks
+- https://arxiv.org/abs/2510.09952
+- Proposes a request-processing-history mechanism and implementation across five proxy technologies. Related to cross-proxy consistency and request-path observability, but not the same security test methodology.
+
+### Fastly request collapsing and streaming miss
+- https://www.fastly.com/documentation/guides/concepts/cache/request-collapsing/
+- Documents waiting-list behavior, private/uncacheable response handling, response-phase joins, streaming miss, and the distinct outcomes of queued followers.
+
+### RFC 9111 — HTTP Caching
+- https://www.rfc-editor.org/rfc/rfc9111.html
+- Normative prior art for authenticated response reuse, Vary matching, and request collapsing.
+
+## 10. Review limitations
+This was a targeted, source-backed final review of the closest identified standards, advisories, research papers, tools, patents, and selected proxy implementations. It was not an exhaustive systematic literature review of every publication, patent family, proxy implementation, or non-English source. Search-result absence is not evidence that no equivalent exists. Independent researcher review and second-operator reproduction remain separate release/publication gates.
