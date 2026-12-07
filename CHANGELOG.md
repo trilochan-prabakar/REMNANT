@@ -19,9 +19,16 @@ REMNANT V4 adds a controlled research harness for evaluating principal isolation
 - Cumulative A–E synthetic evaluation, labeled reference-dataset evaluation and clean-checkout reproduction script.
 - `remnant-v4` CLI and reproducible safe-versus-unsafe public demonstration.
 
+### Final hardening and closeout
+
+- SQLite evidence paths expand `~`, reject database-path symlinks, and use POSIX mode `0600`; CLI evidence exports reject symlinks and use POSIX mode `0600`.
+- Malformed YAML errors report safe line/column information without echoing source content; CLI filesystem and SQLite errors are returned as concise errors rather than tracebacks.
+- Scheduler timeout inputs reject NaN and infinite values; repeated barrier aborts preserve the first abort reason.
+- `constraints-v4.txt` records the tested dependency snapshot and is used by V4 CI/reproduction; `pip-audit` reported no known vulnerabilities in that snapshot.
+
 ### Validation and evidence
 
-- Full V1/V2/V3/V4 regression and Python 3.12 / Redis 7 CI.
+- Full V1/V2/V3/V4 regression and Python 3.12 / Redis 7 CI; post-merge V4 run `47876712712` passed all nine jobs on `main`, including the real-proxy matrix. Nginx run `47876713270` and Varnish run `47876712876` also passed.
 - 150/150 valid synthetic A–E trials (30 per condition); E's 30/30 UNSAFE result is conditional on the injected synthetic fault and is not general detection accuracy.
 - Five-trial-per-target real-proxy matrix; Skipper v0.28.36 black-box outcomes remain INCONCLUSIVE, while tested Squid 7.8, Skipper v0.28.37 and Trickster 2.2.0 trials were SAFE under the recorded conditions.
 - Separate upstream Skipper regression reproduces the known defect on v0.28.36 and passes on v0.28.37.

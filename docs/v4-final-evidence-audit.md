@@ -82,6 +82,22 @@ The inspected JSON stores response-body byte counts, completion flags and SHA-25
 - The black-box Skipper v0.28.36 results remain INCONCLUSIVE despite the separate upstream vulnerability regression.
 - Synthetic and real-proxy observations must remain separate. No universal proxy safety or detection-accuracy claim is supported.
 
+
+
+## Post-merge main-branch confirmation
+
+The final V4 workflow ran on merge commit `c6d8e83c9290d593a379963f6560e75f550891f2` and passed all nine jobs: full V1/V2/V3/V4 regression, clean-checkout reproduction, A–E evaluation, public demo, wheel/CLI smoke, pip-audit, both Skipper upstream regressions, and the real-proxy matrix.
+
+- Workflow: [47876712712](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47876712712)
+- Main-branch real-proxy artifact ID: `16084534982`
+- Artifact ZIP SHA-256 (recomputed after download): `246b97ea48fcc2dcedbd4c39e07f7c6c9a7c150db61062848709b2e5bcb36bee`
+- Extracted JSON size: 452,803 bytes
+- Extracted JSON SHA-256: `e0d5d54b204e1122bc82aa31fc7a9009b4365c58d502f95d3485a15c10efc5c4`
+
+The main-branch artifact independently reproduced the documented official outcomes: Squid 7.8 5/5 SAFE; Skipper v0.28.36 5/5 INCONCLUSIVE; Skipper v0.28.37 5/5 SAFE; Trickster 2.2.0 5/5 SAFE. The diagnostic Skipper build recorded 5/5 SAFE. The loopback experiment remained 5/5 INCONCLUSIVE. The direct-backend experiment remained a recorded target error because the support-listener port collided and its diagnostic metric did not reach the expected threshold; it is not treated as a successful result.
+
+The post-merge Nginx proxy_cache workflow `47876713270` and Varnish 7.6 workflow `47876712876` both passed. These runs validate the merged source and do not expand the documented five-trial or lifecycle-coverage claims.
+
 ## Conclusion
 
 The available evidence supports the bounded claims in the V4 manuscript: a controlled synthetic methodology with a successful 150-trial A–E execution, a two-record reference smoke check, and exploratory observations on selected pinned real-proxy releases. The evidence does not support broader accuracy, exhaustive lifecycle coverage, or universal safety conclusions. Independent second-operator reproduction remains outstanding.

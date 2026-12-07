@@ -25,9 +25,9 @@ V3 is integrated into `main`. It adds controlled HTTP scenario execution, HTTP c
 
 > **Important scope boundary:** REMNANT is a controlled research and testing harness—not a general-purpose vulnerability scanner or production authorization system. It tests only the principal, resource, origin, cache path, and conditions exercised in a run. A negative result does not prove that a target is free of cache-related authorization flaws.
 
-## V4 release candidate
+## V4.0.0 release readiness
 
-REMNANT V4 / **PRISM-Cache** adds phase- and authentication-state-aware evaluation of HTTP request-coalescing isolation. It is additive; V1/V2/V3 source, tests, schemas, and report contracts remain unchanged. The V4 implementation is merged into `main` at `984d11081438f0b182f1047046e62b100ce60584`. Final internal audit and merged-commit validation are in progress; the `v4.0.0` tag and public GitHub release have not yet been published. No absolute novelty claim is made.
+REMNANT V4 / **PRISM-Cache** adds phase- and authentication-state-aware evaluation of HTTP request-coalescing isolation. It is additive; V1/V2/V3 source, tests, schemas, and report contracts remain unchanged. The V4 implementation and final audit fixes are merged into `main` at `c6d8e83c9290d593a379963f6560e75f550891f2`. The full post-merge V4 workflow passed all nine jobs on 7 December 2026 (run `47876712712`), including the real-proxy matrix; the Nginx and Varnish workflows also passed (runs `47876713270` and `47876712876`). The `v4.0.0` tag and public GitHub release are the remaining publication step. No absolute novelty claim is made.
 
 - [V4 research and engineering specification](docs/v4-prism-cache-spec.md)
 - [V4 prior-art register and novelty caveats](docs/v4-prior-art-register.md)
@@ -55,7 +55,7 @@ REMNANT V4 / **PRISM-Cache** adds phase- and authentication-state-aware evaluati
 - [V4 experimental evidence audit](docs/v4-final-evidence-audit.md)
 - [V4 final closeout decision register](docs/v4-final-closeout-decision.md)
 - [Final prior-art, novelty, and claim verification](docs/v4-final-research-review.md)
-- [Latest full V4 CI run — all seven jobs passed](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955)
+- [Latest full V4 CI run on main — all nine jobs passed](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47876712712)
 - [Independent operator reproduction guide](docs/v4-independent-operator-guide.md)
 - [V4 reproducibility script](scripts/v4/reproduce_v4_evaluation.sh)
 
@@ -393,6 +393,6 @@ Read [Security and limitations](docs/security-and-limitations.md) before interpr
 
 **Latest published release: [v3.0.0](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v3.0.0).** V3 is merged into `main` and tagged at the release commit. V1 and V2 remain preserved; V2 implementation files and contracts are frozen. V3 adds the controlled HTTP scenario runner, cache analysis, identity-isolation oracle, V3 evidence persistence, and Varnish integration described in [the V3 documentation](docs/v3-architecture.md).
 
-V4 implementation is merged at `984d11081438f0b182f1047046e62b100ce60584`; the V4.0.0 tag and public release remain pending final audit and validation. Future V5 work is intentionally not pre-scoped until V4 is publicly released; any subsequent capabilities should be selected from the documented prior research, evaluation against relevant implementations, and clearly demonstrated gaps—not a feature checklist for its own sake.
+V4 implementation and audit fixes are merged at `c6d8e83c9290d593a379963f6560e75f550891f2`; post-merge V4, Nginx and Varnish workflows passed. The `v4.0.0` tag and public release remain pending publication. Future V5 work is intentionally not pre-scoped until V4 is publicly released; any subsequent capabilities should be selected from the documented prior research, evaluation against relevant implementations, and clearly demonstrated gaps—not a feature checklist for its own sake.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.

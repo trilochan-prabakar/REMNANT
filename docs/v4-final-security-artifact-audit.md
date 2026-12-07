@@ -8,7 +8,7 @@
 
 The reviewed V4 evidence path is deliberately body-free: the event journal uses an allowlisted metadata schema, the recipient oracle computes a response-body digest without retaining the raw body in its decision object, and SQLite persists event metadata and recipient-decision fields rather than response bodies or canary values. The importer and documentation retain an important trust boundary: the proxy-matrix importer is a controlled research-artifact importer, not a universal sanitizer for arbitrary untrusted JSON.
 
-Filesystem and error-output issues were identified and addressed on the audit branch: SQLite database paths now expand `~` consistently, reject database-path symbolic links and use POSIX mode `0600`; CLI exports reject symbolic links and use POSIX mode `0600`; malformed YAML errors no longer echo parser source excerpts. Regression tests were added. The complete V4 workflow, including the new regression tests and dependency audit, passed on commit `099f850e57f1f70f6d60eb34ca67d7a449ef8a8b` (run `47875174985`). A documentation-only update followed; the latest documentation head is undergoing a repeat CI run.
+Filesystem and error-output issues were identified and addressed on the audit branch: SQLite database paths now expand `~` consistently, reject database-path symbolic links and use POSIX mode `0600`; CLI exports reject symbolic links and use POSIX mode `0600`; malformed YAML errors no longer echo parser source excerpts. Regression tests were added. The post-merge V4 workflow `47876712712` passed all nine jobs on `main`, including the real-proxy matrix and dependency audit. Nginx run `47876713270` and Varnish run `47876712876` also passed.
 
 ## Confirmed controls in reviewed code
 
@@ -45,7 +45,7 @@ Filesystem and error-output issues were identified and addressed on the audit br
 - **Evidence:** The merged constructor created parent directories and opened the SQLite file without setting a restrictive file mode. The resulting mode depended on the host's umask.
 - **Impact:** On a shared host with a permissive umask, experiment metadata and decisions could be readable by other local users.
 - **Fix on audit branch:** Expand the database path consistently, reject a symbolic-link database path, and apply POSIX mode `0600` after opening. Added tests cover home-path expansion, POSIX mode, and symbolic-link rejection.
-- **Status:** Fix and regression tests passed in V4 workflow run `47875174985` on commit `099f850e57f1f70f6d60eb34ca67d7a449ef8a8b`. Parent-directory permissions remain the operator's responsibility.
+- **Status:** Fix and regression tests passed in post-merge V4 run `47876712712`. Parent-directory permissions remain the operator's responsibility.
 
 ### SEC-02 — Dependency versions were not fully constrained in the merged V4 source
 - **Severity:** Medium (supply-chain and reproducibility)
@@ -60,7 +60,7 @@ Filesystem and error-output issues were identified and addressed on the audit br
 - **Severity:** Medium (accidental disclosure through CLI error output)
 - **Evidence:** The merged configuration loader embedded the complete PyYAML exception text in `ConfigFormatError`. PyYAML parser diagnostics can include a source-line excerpt; malformed configuration containing a sensitive scalar could therefore expose that scalar in a traceback.
 - **Fix on audit branch:** Error messages now report only the parser line/column and suppress the chained PyYAML exception. The CLI also catches expected input/filesystem/database errors and prints a concise message without a traceback. Regression tests supply a secret marker in malformed YAML and assert it is absent from both the exception and CLI output.
-- **Status:** Code and regression test passed in V4 workflow run `47875174985`.
+- **Status:** Code and regression test passed in post-merge V4 run `47876712712`.
 
 ### SEC-04 — CLI evidence exports inherited ambient file permissions
 - **Severity:** Medium (local confidentiality / multi-user host)
@@ -77,7 +77,7 @@ Filesystem and error-output issues were identified and addressed on the audit br
 | SQLite | Body-free event/decision schema; separate hash chains | Same-database hashes are not external authenticity |
 | Proxy-matrix import | Selected-field normalization and canary hashing are documented | Not a sanitizer for arbitrary untrusted JSON |
 | CLI output | Demo emits labels, statuses, classifications and evidence integrity state | Caller-supplied output/database paths remain filesystem operations |
-| Temporary files | No complete OS-level temporary-file/permission audit has been established in this pass | Requires a dedicated review of all scripts and runtime paths |
+| Temporary files | Bounded review of V4 scripts and runtime temporary directories completed | Standard `TemporaryDirectory` uses owner-only permissions; no additional temp-file defect confirmed in reviewed paths |
 
 ## Temporary-file and build-workspace review
 
@@ -101,7 +101,7 @@ The V4 source and `scripts/v4/` helpers were checked for temporary-file primitiv
 
 ## Security release recommendation
 
-Do not describe REMNANT as independently security-certified, production-hardened, or a universal artifact sanitizer. Keep the importer trust boundary, hash-chain limitations, five-trial real-proxy scope, and synthetic-vs-real distinction prominent. Merge the audit-branch SQLite permission/path fix only after its tests pass. The bounded temporary-file review found no additional defect. Dependency constraints and a point-in-time vulnerability scan are now in place, but must be maintained.
+Do not describe REMNANT as independently security-certified, production-hardened, or a universal artifact sanitizer. Keep the importer trust boundary, hash-chain limitations, five-trial real-proxy scope, and synthetic-vs-real distinction prominent. The SQLite/CLI permission fixes, safe YAML errors, barrier input validation, and dependency constraints passed post-merge CI. The bounded temporary-file review found no additional defect. Re-run dependency vulnerability scans when dependencies change.
 
 ## Audit boundary
 

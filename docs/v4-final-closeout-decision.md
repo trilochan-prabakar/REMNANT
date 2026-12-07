@@ -3,11 +3,11 @@
 **Date:** 7 December 2026  
 **Merged implementation:** `984d11081438f0b182f1047046e62b100ce60584`  
 **Audit/remediation PR:** [#16](https://github.com/trilochan-prabakar/REMNANT/pull/16)  
-**Decision state:** Owner-directed release closeout. Publish V4.0.0 after PR #16 and the final `main` V4 workflow pass. Independent external review and second-operator reproduction are explicitly deferred follow-up work, not represented as completed.
+**Decision state:** GO for V4.0.0 publication. PR #16 is merged and the full post-merge `main` V4 workflow passed; the tag and GitHub release remain to be published. Independent external review and second-operator reproduction are explicitly deferred follow-up work, not represented as completed.
 
 ## Executive decision
 
-V4's implemented scope and available experiments support the narrowed integrated-methodology contribution already stated in the research review. The public release may proceed once the audit/remediation PR passes, the corrected V4 workflow passes on the final merged `main` commit, and remaining internal findings are closed or explicitly accepted. On 7 December 2026, the project owner instructed that V4 be completed today; external scholarly/security review and independent second-operator reproduction are therefore deferred as transparent post-release follow-up, not claimed complete.
+V4's implemented scope and available experiments support the narrowed integrated-methodology contribution already stated in the research review. PR #16 merged as `c6d8e83c9290d593a379963f6560e75f550891f2`. The post-merge V4 workflow `47876712712` passed all nine jobs, including the real-proxy matrix; Nginx and Varnish workflows `47876713270` and `47876712876` also passed. On 7 December 2026, the project owner instructed that V4 be completed today; external scholarly/security review and independent second-operator reproduction are therefore deferred as transparent post-release follow-up, not claimed complete.
 
 This register separates work the maintainers can complete internally from work that requires an independent person. No external review or independent second-operator reproduction is claimed complete.
 
@@ -15,15 +15,15 @@ This register separates work the maintainers can complete internally from work t
 
 | Stage | Status | Evidence / remaining action |
 |---|---|---|
-| 1. Final technical audit | In progress | Findings recorded in `v4-final-technical-audit.md`. PR #16 addresses the main-branch CI trigger, SQLite path handling and dependency constraints. V4 CI passed on commit `099f850e` (run `47875174985`); the current barrier edge-case fix and final post-merge `main` workflow remain to be validated. |
-| 2. Security and artifact audit | Internal review recorded; follow-up pending | `v4-final-security-artifact-audit.md` records body-free evidence controls, hash-chain limits and file-permission remediation. A dedicated temporary-file review remains outstanding. `pip-audit` passed on `constraints-v4.txt` in run `47875174985` with no known vulnerabilities reported. |
+| 1. Final technical audit | Complete (internal scope) | Findings and remediations are recorded in `v4-final-technical-audit.md`. PR #16 merged; post-merge V4 run `47876712712` passed all nine jobs on `main`. Independent external review remains deferred. |
+| 2. Security and artifact audit | Targeted internal audit complete | `v4-final-security-artifact-audit.md` records body-free evidence controls, hash-chain limits, SQLite/CLI file permissions, safe YAML errors, the bounded temporary-file review, and `pip-audit` reporting no known vulnerabilities in the pinned snapshot. Not an independent penetration test or continuous monitoring. |
 | 3. Research and novelty review | Internal review complete | `v4-final-research-review.md` supports only the narrow integrated-methodology claim. It is not an exhaustive systematic literature/patent review or independent scholarly review. |
 | 4. Experimental evidence review | Internal evidence audit complete | `v4-final-evidence-audit.md` verifies 150/150 synthetic A–E records, the two-record reference dataset, and the downloaded real-proxy artifact. Five trials per proxy target remain exploratory. |
 | 5. Independent reproduction package | Guide prepared; independent run pending | `v4-independent-operator-guide.md` provides setup, commands, expected outputs, provenance and discrepancy handling. A different operator must execute it. |
 | 6. External reviews | Explicitly deferred post-release | No independent cybersecurity reviewer, scholarly reviewer or second operator has completed a review. These are recorded as follow-up tasks; the release will not imply they are complete. |
 | 7. Real-proxy experiment decision | Decision: no V4 scope expansion | Current experiments are sufficient only for the bounded V4 exploratory proxy observations. Additional repetitions, real-proxy auth transitions, lifecycle observability and Trickster progressive streaming would materially strengthen broader claims but are deferred to V5 rather than added blindly to V4. |
-| 8. Documentation and publication readiness | In progress | README, roadmap, release checklist, research review and reproduction record are corrected on PR #16; audit reports and independent-operator guide are added. Final consistency check follows CI. |
-| 9. Release readiness and final approval | Conditional GO | Merge PR #16 only after all PR checks pass, then require the full V4 workflow—including the real-proxy matrix—to pass on the resulting `main` commit. Publish `v4.0.0` only after verifying the tag target and release entry. External reviews remain visibly deferred. |
+| 8. Documentation and publication readiness | Complete for V4.0.0 publication | README, roadmap, release checklist, research review, reproduction record, audit reports and independent-operator guide are updated. The post-merge V4, Nginx and Varnish CI runs passed. |
+| 9. Release readiness and final approval | GO — publication pending | All internal audit and post-merge CI gates passed. Create `v4.0.0` on the approved `main` commit, publish the GitHub release, and verify both the tag target and release entry. External reviews remain visibly deferred. |
 
 ## Real-proxy experiment decision
 
@@ -56,4 +56,4 @@ Do not create the `v4.0.0` tag or GitHub release until:
 - Remaining low/medium findings are either remediated or transparently documented and accepted.
 - Independent external review and second-operator reproduction remain marked deferred, not completed.
 
-The current state is **conditional GO** once the PR and post-merge `main` workflow gates pass.
+The current state is **GO**. Only tag and GitHub release publication remain.

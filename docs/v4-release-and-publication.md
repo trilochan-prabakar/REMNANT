@@ -79,3 +79,14 @@ The script runs the full pytest suite, then the synthetic 30-repetition A–E ev
 - [x] Package metadata set to 4.0.0, wheel build, CLI registration, and MIT license checked; public tag/release still pending
 - [x] User has instructed completion of the V4 closeout; final tag/release execution remains gated on audits, CI and the external-review disposition
 - [ ] After all final audit findings are closed/accepted and full V4 CI passes on the final `main` candidate: tag `v4.0.0` and publish the GitHub release
+
+
+## Final post-merge validation (7 December 2026)
+
+- PR #16 merged to `main` as commit `c6d8e83c9290d593a379963f6560e75f550891f2`.
+- Full V4 workflow [47876712712](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47876712712): all nine jobs passed on the merge commit, including the real-proxy matrix and `pip-audit`.
+- Nginx proxy_cache workflow [47876713270](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47876713270): passed.
+- Varnish 7.6 integration workflow [47876712876](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47876712876): passed.
+- Main-branch real-proxy artifact ID: `16084534982`; ZIP SHA-256: `246b97ea48fcc2dcedbd4c39e07f7c6c9a7c150db61062848709b2e5bcb36bee`.
+- The release gate is GO. Only creation of the `v4.0.0` tag on the approved main commit and publication of the GitHub release remain.
+- Independent external security/scholarly review and second-operator reproduction are explicitly deferred follow-up items; they are not claimed complete.

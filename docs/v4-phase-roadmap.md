@@ -69,3 +69,8 @@ Prepare user documentation, research manuscript, prior-art register, reproducibi
 - The diagnostic and modified Skipper builds are not official release images; failed experiments remain documented as not demonstrated.
 - No internal follower phase is inferred from elapsed time or origin request count alone.
 - The roadmap marks implementation/evaluation work complete without claiming a public release or independently established research novelty.
+
+
+## Post-merge closeout status
+
+PR #16 merged as `c6d8e83c9290d593a379963f6560e75f550891f2`. The post-merge V4 workflow `47876712712` passed all nine jobs, including the real-proxy matrix. Nginx `47876713270` and Varnish `47876712876` also passed. The internal V4 audit and CI gates are complete; only the `v4.0.0` tag and public GitHub release remain. Independent external reviews and second-operator reproduction remain transparently deferred.
