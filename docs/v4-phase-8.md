@@ -1,7 +1,7 @@
 # REMNANT V4 Phase 8 — Skipper Security Regression
 
 **Status:** Upstream vulnerable/patched regression pair implemented and CI-validated on 7 December 2026. The official black-box vulnerable-release matrix remains INCONCLUSIVE and is not represented as a REMNANT reproduction.  
-**Evidence:** [V4 CI run 47785520724](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47785520724), artifact `prism-cache-v4-real-proxy-matrix` (ID `16044399600`).
+**Latest evidence:** [V4 CI run 47788283156](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47788283156), artifact `prism-cache-v4-real-proxy-matrix` (ID `16046775575`). The exported JSON contains 140 `origin_canary_sha256` fields, zero raw `origin_canary` fields, and no `PRISM-CANARY::` marker. Earlier artifact 16044399600 is superseded for sharing because it predates export sanitization.
 
 ## Delivered
 
