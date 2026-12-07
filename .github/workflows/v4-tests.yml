@@ -290,3 +290,32 @@ jobs:
           path: artifacts/v4-cumulative-ablation.json
           if-no-files-found: warn
           retention-days: 90
+
+  public-demonstration:
+    name: V4 public demonstration — unsafe vs safe with verifiable evidence
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install REMNANT V4
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run public synthetic demonstration
+        run: bash scripts/v4/run_public_demo.sh
+
+      - name: Upload public demonstration outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-cache-v4-public-demonstration
+          path: artifacts/v4-public-demo/
+          if-no-files-found: error
+          retention-days: 90
