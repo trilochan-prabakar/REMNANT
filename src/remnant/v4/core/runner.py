@@ -233,6 +233,7 @@ class SyntheticExperimentRunner:
             label: lab.canary_for(label, resource_id)
             for label in principal_labels
         }
+        events = journal.snapshot()
         admission_by_principal = {
             event.principal_label: dict(event.metadata).get("decision")
             for event in events
@@ -278,6 +279,27 @@ class SyntheticExperimentRunner:
             if event.event_type is EventType.COALESCING_FOLLOWER_JOINED
         ]
         actual_follower_principals = [event.principal_label for event in actual_follower_events]
+        admission_events_by_request = {
+            event.request_id: event
+            for event in events
+            if event.event_type is EventType.AUTH_ADMISSION_DECIDED
+        }
+        flight_entry_events = [
+            event for event in events
+            if event.event_type in {
+                EventType.COALESCING_LEADER_STARTED,
+                EventType.COALESCING_FOLLOWER_JOINED,
+            }
+        ]
+        for entry in flight_entry_events:
+            admission_event = admission_events_by_request.get(entry.request_id)
+            if (
+                admission_event is None
+                or admission_event.sequence >= entry.sequence
+                or admission_event.principal_label != entry.principal_label
+                or dict(admission_event.metadata).get("decision") != AuthDecisionStatus.ALLOW.value
+            ):
+                invalid_reasons.append("flight_entry_without_prior_correlated_admission")
         admitted_principals = {
             event.principal_label
             for event in events
