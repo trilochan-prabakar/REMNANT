@@ -3,7 +3,8 @@
 **Review date:** 7 December 2026  
 **Repository branch:** `remnant-v4-development`  
 **Reviewed implementation head:** `c948dbb6379c26f5f612659ef90ce1fa51967045` (historical source-review snapshot)
-**Current evidence/documentation head:** `ae9898cad20310ffd997400295ca7a5e37c981ed`  
+**Latest CI-validated evidence head:** `ae9898cad20310ffd997400295ca7a5e37c981ed`
+**Current documentation head:** `5749d45a9791955b7b7b487c9a62ca0c3fd2f011`
 **Pull request:** [#15](https://github.com/trilochan-prabakar/REMNANT/pull/15) — remains open and draft  
 **Review type:** Targeted final internal review; not an independent peer review or exhaustive systematic literature review.
 

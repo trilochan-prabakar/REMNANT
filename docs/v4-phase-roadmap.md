@@ -1,9 +1,10 @@
 # REMNANT V4 / PRISM-Cache — 12-Phase Completion Roadmap
 
 **Branch:** `remnant-v4-development`  
-**Implementation/source audit:** `c948dbb6379c26f5f612659ef90ce1fa51967045` (historical implementation review snapshot).  
-**Current candidate head:** `ae9898cad20310ffd997400295ca7a5e37c981ed`.  
-**Latest full V4 CI:** [Workflow run 47817158102](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47817158102) — all seven jobs passed, including the real-proxy matrix, clean-checkout reproduction, full V1/V2/V3/V4 regression, package/CLI smoke test, upstream Skipper regressions, and cumulative A–E evaluation.  
+**Implementation/source audit:** `c948dbb6379c26f5f612659ef90ce1fa51967045` (historical implementation review snapshot).
+**Latest CI-validated evidence head:** `ae9898cad20310ffd997400295ca7a5e37c981ed`.
+**Current documentation candidate head:** `5749d45a9791955b7b7b487c9a62ca0c3fd2f011` (documentation-only changes; CI pending).
+**Latest full V4 CI:** [Workflow run 47817158102](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47817158102) — all seven jobs passed on the CI-validated evidence head, including the real-proxy matrix, clean-checkout reproduction, full V1/V2/V3/V4 regression, package/CLI smoke test, upstream Skipper regressions, and cumulative A–E evaluation.
 **Artifacts:** real-proxy `16057615008`; clean-checkout reproduction `16055449666`; cumulative A–E `16056361056`.  
 **PR:** [#15](https://github.com/trilochan-prabakar/REMNANT/pull/15) remains open, draft, and unmerged.
 
