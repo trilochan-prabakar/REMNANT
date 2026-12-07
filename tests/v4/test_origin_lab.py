@@ -228,7 +228,7 @@ def test_origin_etag_supports_conditional_revalidation():
         assert initial.status_code == 200
         assert revalidated.status_code == 304
         assert revalidated.headers["etag"] == etag
-        assert lab.observations()[-1].status_code == 200
+        assert lab.observations()[-1].status_code == 304
         ready = [dict(event.metadata) for event in lab.journal.snapshot() if event.event_type.value == "origin.response_ready"]
         assert ready[-1]["revalidated"] is True
         assert ready[-1]["status_code"] == 304
