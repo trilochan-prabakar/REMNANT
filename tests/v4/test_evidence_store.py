@@ -1,6 +1,8 @@
 """Tests for V4 transactional, body-free, tamper-evident evidence storage."""
 import json
+import os
 import sqlite3
+import stat
 
 import pytest
 
@@ -131,3 +133,28 @@ def test_invalid_configuration_digest_is_rejected(tmp_path):
                 status="completed",
                 configuration_sha256="not-a-digest",
             )
+
+
+
+def test_home_directory_path_is_expanded_and_database_is_private(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    database = "~/private/evidence.sqlite3"
+
+    with V4EvidenceStore(database) as store:
+        assert store.path == str(home / "private" / "evidence.sqlite3")
+
+    if os.name == "posix":
+        mode = stat.S_IMODE((home / "private" / "evidence.sqlite3").stat().st_mode)
+        assert mode == 0o600
+
+
+def test_database_path_rejects_symbolic_link(tmp_path):
+    target = tmp_path / "target.sqlite3"
+    target.touch()
+    link = tmp_path / "linked.sqlite3"
+    link.symlink_to(target)
+
+    with pytest.raises(ValueError, match="symbolic link"):
+        V4EvidenceStore(link)
