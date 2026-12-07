@@ -9,7 +9,7 @@
   <a href="https://github.com/trilochan-prabakar/REMNANT/actions/workflows/tests.yml"><img src="https://github.com/trilochan-prabakar/REMNANT/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB" alt="Python 3.12+">
   <img src="https://img.shields.io/badge/Redis-7-DC382D" alt="Redis 7">
-  <a href="https://github.com/trilochan-prabakar/REMNANT/releases/tag/v3.0.0"><img src="https://img.shields.io/badge/Release-v3.0.0-16A6A1" alt="REMNANT v3.0.0 release"></a>
+  <a href="https://github.com/trilochan-prabakar/REMNANT/releases/tag/v4.0.0"><img src="https://img.shields.io/badge/Release-v4.0.0-16A6A1" alt="REMNANT v4.0.0 release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
 </p>
 
@@ -25,9 +25,9 @@ V3 is integrated into `main`. It adds controlled HTTP scenario execution, HTTP c
 
 > **Important scope boundary:** REMNANT is a controlled research and testing harness—not a general-purpose vulnerability scanner or production authorization system. It tests only the principal, resource, origin, cache path, and conditions exercised in a run. A negative result does not prove that a target is free of cache-related authorization flaws.
 
-## V4 development
+## V4 release candidate
 
-REMNANT V4 is being developed on the separate `remnant-v4-development` branch under the working research name **PRISM-Cache**. Its candidate direction is phase- and authentication-state-aware evaluation of HTTP request-coalescing isolation. V4 is not released, and no absolute novelty claim is made. The V4 work is additive; V1/V2/V3 source, tests, schemas, and report contracts remain unchanged.
+REMNANT V4 / **PRISM-Cache** adds phase- and authentication-state-aware evaluation of HTTP request-coalescing isolation. It is additive; V1/V2/V3 source, tests, schemas, and report contracts remain unchanged. The V4.0.0 release candidate is undergoing its final validation and release process. No absolute novelty claim is made.
 
 - [V4 research and engineering specification](docs/v4-prism-cache-spec.md)
 - [V4 prior-art register and novelty caveats](docs/v4-prior-art-register.md)
@@ -48,13 +48,13 @@ REMNANT V4 is being developed on the separate `remnant-v4-development` branch un
 - [V4 public demonstration runner](scripts/v4/run_public_demo.sh)
 - [Phase 10 — interaction discovery and orchestration](docs/v4-phase-10.md)
 - [Phase 11 — executed cumulative A–E evaluation results](docs/v4-cumulative-ablation-results.md)
-- [V4 research paper draft](docs/v4-research-paper.md)
+- [Final V4 technical research manuscript](docs/v4-research-paper.md)
 - [V4 release and publication checklist](docs/v4-release-and-publication.md)
 - [Final prior-art, novelty, and claim verification](docs/v4-final-research-review.md)
 - [Latest full V4 CI run — all seven jobs passed](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955)
 - [V4 reproducibility script](scripts/v4/reproduce_v4_evaluation.sh)
 
-The current V4 implementation is experimental and should not be treated as a production scanner or proxy.
+The V4 implementation is a controlled research/testing harness, not a production proxy or unrestricted scanner. Read the V4 public demonstration and research manuscript before interpreting its results.
 
 ## Why this matters
 
@@ -388,6 +388,6 @@ Read [Security and limitations](docs/security-and-limitations.md) before interpr
 
 **Latest published release: [v3.0.0](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v3.0.0).** V3 is merged into `main` and tagged at the release commit. V1 and V2 remain preserved; V2 implementation files and contracts are frozen. V3 adds the controlled HTTP scenario runner, cache analysis, identity-isolation oracle, V3 evidence persistence, and Varnish integration described in [the V3 documentation](docs/v3-architecture.md).
 
-V4 is the current development candidate on this branch. Future V5 work is intentionally not pre-scoped until V4 is closed; any subsequent capabilities should be selected from the documented prior research, evaluation against relevant implementations, and clearly demonstrated gaps—not a feature checklist for its own sake.
+V4.0.0 is the current release candidate. Future V5 work is intentionally not pre-scoped until V4 is publicly released; any subsequent capabilities should be selected from the documented prior research, evaluation against relevant implementations, and clearly demonstrated gaps—not a feature checklist for its own sake.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.

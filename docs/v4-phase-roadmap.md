@@ -19,7 +19,7 @@
 | 9 | Trickster 2.2.0 adapter | Complete | Five-trial integration, non-cacheable controls, sequential reuse and same-principal controls |
 | 10 | Interaction discovery and experimental orchestration | Complete | Pairwise 2×2 probes, auth transitions, phase scheduling, response policy/Vary/Set-Cookie/ETag controls and tests |
 | 11 | Evaluation | Complete for the defined evaluation scope | 150/150 valid synthetic A–E trials; labeled-dataset metrics and evidence workflow |
-| 12 | Release and publication package | Complete for B.Tech engineering-project scope; public release and paper submission remain separately gated | Documentation package, internal prior-art/claim review, maintainer WSL2 reproduction, and all seven latest candidate CI jobs passed; external independent reviews remain optional pre-publication enhancements |
+| 12 | Release and publication package | Final V4.0.0 release candidate assembled; public release pending final CI and merge | Final technical manuscript, public safe/unsafe demo, sanitized evidence artifacts, reproduction scripts, release notes and package metadata prepared; release validation in progress |
 
 ## Phase definitions
 
@@ -57,7 +57,7 @@ Combine pairwise identity interactions, authentication-state transitions, phase-
 Provide explicit ground truth, repeated trials, invalid/inconclusive accounting, confidence intervals, cumulative ablation, labeled reference-dataset evaluation, and machine-readable evidence.
 
 ### 12. Release and Publication Package
-Prepare user documentation, research manuscript, prior-art register, reproducibility instructions, evidence references, and release gates. The internal V4 package is complete for the B.Tech engineering-project scope. Independent second-operator reproduction, external security review, and scholarly review are recommended before paper submission or broader external claims, but are not project-completion blockers. Public tagging, publication, and merging still require explicit approval.
+Prepare user documentation, research manuscript, prior-art register, reproducibility instructions, evidence references, and release gates. The V4.0.0 release candidate includes the final manuscript, sanitized evidence, reproducibility scripts, and a public synthetic demonstration. The final release sequence is: pass all candidate CI, merge PR #15, create the v4.0.0 tag, and publish the GitHub release. Independent second-operator reproduction and external peer review remain valuable follow-up work, but are not part of the original Phase 12 release-package requirements.
 
 ## Evidence and non-claims
 

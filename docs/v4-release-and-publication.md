@@ -1,8 +1,8 @@
 # REMNANT V4 / PRISM-Cache — Release and Publication Package
 
-**Status:** Candidate package in development; not a public V4 release.  
+**Status:** Final V4.0.0 release candidate; publication follows final CI validation, PR merge, and tag creation.  
 **Branch:** `remnant-v4-development`  
-**Pull request:** [#15](https://github.com/trilochan-prabakar/REMNANT/pull/15) — keep open and draft pending explicit release approval.
+**Pull request:** [#15](https://github.com/trilochan-prabakar/REMNANT/pull/15) — final validation and merge are pending.
 
 ## Package contents
 
@@ -29,7 +29,7 @@ A public V4 release is blocked until all gates below are explicitly reviewed:
 5. **Security review:** the targeted internal review found body-free SQLite decisions, allowlisted event metadata, and canary hashing in proxy-matrix normalization. The importer accepts supplied JSON and selectively copies fields; it is not a universal sanitizer for arbitrary untrusted artifacts. Treat imported matrix JSON as trusted controlled experiment evidence. No raw bodies/canaries should be included in committed artifacts. Independent external security review is recommended before making broader external security-assurance claims; it is not a B.Tech project-completion blocker.
 6. **Documentation review:** completed for the current candidate package. Phase status, source-vs-synthetic evidence, upstream known-vulnerability reproduction, unmodified proxy observations, CI provenance, and novelty limitations are recorded separately.
 7. **Research review:** the targeted internal prior-art/source review is complete and supports only the narrowed integrated-methodology claim. It is not an exhaustive literature/patent search or independent scholarly review. Independent scholarly review is recommended before paper submission; it is not a B.Tech project-completion blocker. No universal uniqueness or patentability claim is established.
-8. **Packaging:** validate installation, CLI entry point, license, supported Python version, dependency constraints, release notes, and clean-checkout reproduction. The current package metadata intentionally remains `3.0.0` while V4 is unreleased; the `remnant-v4` console entry point is additive. Do not change the published V1–V3 package version as part of V4 candidate preparation.
+8. **Packaging:** validate installation, CLI entry point, license, supported Python version, dependency constraints, release notes, and clean-checkout reproduction. The V4 release candidate sets package metadata to `4.0.0`; this does not alter the already-published V1/V2/V3 tags or source history. The `remnant-v4` console entry point remains additive.
 9. **Approval:** obtain explicit release approval before creating a V4 tag, publishing a release, changing PR #15 out of draft, or merging it.
 
 ## Known evidence boundaries
@@ -61,7 +61,7 @@ The script runs the full pytest suite, then the synthetic 30-repetition A–E ev
 - Latest verified V4 workflow: [47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955), all seven jobs passed.
 - Evidence artifacts from that run: real-proxy matrix `16067433588` (SHA-256 `4fd4870759b7e4d52cc7a778ba29210f5c3fe8d41949525bf3c99d6caeed31bd`); cumulative A–E `16067376484` (SHA-256 `22ef3679e60fc18308aa236038d2c5fd160c540cfd588cdebe60cfddc1b2b8f9`); clean-checkout reproduction `16066404646` (SHA-256 `746636ba2fdff6bd984756eade15047e65f8e4f227709677d6b7043debe74b0e`).
 - Independent WSL2 execution used source commit `835146a061d7e5635cdb9d289916070ce261191f`; the generated evidence and reproduction record were subsequently committed in `ae9898c`.
-- The package metadata remains version `3.0.0`; this is the existing V3 package version, not a V4 release identifier. V4 remains an unreleased branch candidate.
+- The package metadata is set to `4.0.0` for the V4 release candidate. The published V3.0.0 tag remains preserved.
 - PR #15 remains open, draft, and unmerged. No tag, release, merge, or publication is authorized by this checklist.
 
 ## Publication checklist
@@ -73,6 +73,6 @@ The script runs the full pytest suite, then the synthetic 30-repetition A–E ev
 - [x] Targeted internal prior-art review refreshed; independent scholarly review is recommended before paper submission
 - [x] Paper checked for unsupported claims and statistical overstatement; narrowed contribution and limitations retained
 - [x] Real-proxy repetition and lifecycle limitations prominently stated
-- [x] Package metadata, wheel build, CLI registration, and MIT license checked; V4 package version remains unreleased
-- [ ] Explicit release approval obtained (required only to publish/tag/merge V4; not required to mark the B.Tech engineering project complete)
+- [x] Package metadata set to 4.0.0, wheel build, CLI registration, and MIT license checked; public tag/release still pending
+- [ ] User has instructed completion according to the original plan, including public release; final merge/tag/release execution follows passing CI
 - [ ] Only after explicit approval: tag, publish, change PR draft state, and merge
