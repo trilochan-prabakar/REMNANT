@@ -86,3 +86,26 @@ def test_loader_rejects_too_few_principals():
     bad = VALID.split("  - label: bob")[0]
     with pytest.raises(ConfigFormatError, match="between 2 and 16"):
         V4ConfigLoader().loads(bad)
+
+
+def test_schedule_mode_is_independent_and_defaults_to_phased():
+    loader = V4ConfigLoader()
+    phased = loader.loads(VALID)
+    concurrent = loader.loads(VALID.replace(
+        "schedule:\\n  timeout_seconds: 5",
+        "schedule:\\n  mode: concurrent\\n  timeout_seconds: 5",
+    ))
+    assert phased.schedule_mode.value == "phased"
+    assert concurrent.schedule_mode.value == "concurrent"
+    assert phased.key_mode is concurrent.key_mode
+    assert phased.sha256 != concurrent.sha256
+
+
+@pytest.mark.parametrize("mode", ["unknown", "uncontrolled-ish", ""])
+def test_loader_rejects_unsupported_schedule_modes(mode):
+    bad = VALID.replace(
+        "schedule:\\n  timeout_seconds: 5",
+        f"schedule:\\n  mode: {mode}\\n  timeout_seconds: 5",
+    )
+    with pytest.raises(ConfigFormatError, match="schedule.mode"):
+        V4ConfigLoader().loads(bad)

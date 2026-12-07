@@ -7,6 +7,7 @@ from remnant.v4.authentication.state import (
 )
 from remnant.v4.core.config import V4ConfigLoader
 from remnant.v4.core.runner import SyntheticExperimentRunner
+from remnant.v4.core.config import V4ConfigLoader
 from remnant.v4.oracle.recipient import OracleClassification
 
 
@@ -116,5 +117,54 @@ def test_delayed_authentication_remains_inconclusive_not_safe():
         decisions = {item.principal_label: item for item in result.decisions}
         assert dict(result.response_statuses)["bob"] == 503
         assert decisions["bob"].classification is OracleClassification.INCONCLUSIVE
+
+    asyncio.run(scenario())
+
+
+import pytest
+
+
+@pytest.mark.parametrize("key_mode", ["resource_only", "principal_resource"])
+@pytest.mark.parametrize("schedule_mode", ["phased", "concurrent"])
+def test_key_policy_is_preserved_across_independent_schedule_modes(key_mode, schedule_mode):
+    source = f"""
+schema_version: 1
+experiment:
+  id: cross-{key_mode}-{schedule_mode}
+  name: Crossed key and schedule policy
+resource:
+  id: report
+coalescing:
+  key_mode: {key_mode}
+schedule:
+  mode: {schedule_mode}
+  timeout_seconds: 2
+principals:
+  - label: alice
+    credential_state: valid
+    result_state: fresh
+    resources: [report]
+  - label: bob
+    credential_state: valid
+    result_state: cached
+    resources: [report]
+"""
+    async def scenario():
+        result = await SyntheticExperimentRunner(V4ConfigLoader().loads(source)).run()
+        assert result.valid, result.invalid_reasons
+        assert result.mode == key_mode
+        assert result.schedule_mode == schedule_mode
+        if key_mode == "principal_resource":
+            assert len(result.origin_observations) == 2
+            assert result.follower_principals == ()
+        elif schedule_mode == "phased":
+            assert len(result.origin_observations) == 1
+            assert result.follower_principals == ("bob",)
+        else:
+            assert 1 <= len(result.origin_observations) <= 2
+            assert len(result.origin_observations) + sum(
+                event.event_type.value == "coalescing.follower_joined"
+                for event in result.journal.snapshot()
+            ) == 2
 
     asyncio.run(scenario())

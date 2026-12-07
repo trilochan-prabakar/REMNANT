@@ -11,7 +11,7 @@ from remnant.v4.adapters.synthetic import SyntheticCoalescer
 from remnant.v4.authentication.state import (
     AuthStateController, AuthenticationResultState, CredentialState,
 )
-from remnant.v4.core.config import V4ExperimentConfig
+from remnant.v4.core.config import ScheduleMode, V4ExperimentConfig
 from remnant.v4.core.events import EventJournal, EventType
 from remnant.v4.origin.lab import OriginLab, OriginObservation
 from remnant.v4.oracle.recipient import RecipientDecision, evaluate_recipient
@@ -22,6 +22,7 @@ from remnant.v4.scheduler.cohort import CohortBarrier
 @dataclass(frozen=True, slots=True)
 class SyntheticExperimentResult:
     mode: str
+    schedule_mode: str
     journal: EventJournal
     leader_principal: str
     follower_principals: tuple[str, ...]
@@ -90,17 +91,17 @@ class SyntheticExperimentRunner:
         resource_id = config.resource_id
         leader_label = principal_labels[0]
         followers = principal_labels[1:]
-        if config.key_mode.value == "resource_only":
-            barrier: AsyncBarrier | CohortBarrier = AsyncBarrier(
-                "runner-hold-resource-only-leader"
-            )
-        else:
-            barrier = CohortBarrier(
-                "runner-hold-principal-partitioned-cohort",
-                principal_labels,
-                journal=journal,
-            )
-        lab.attach_barrier(resource_id, barrier)
+        barrier: AsyncBarrier | CohortBarrier | None = None
+        if config.schedule_mode is ScheduleMode.PHASED:
+            if config.key_mode.value == "resource_only":
+                barrier = AsyncBarrier("runner-hold-resource-only-leader")
+            else:
+                barrier = CohortBarrier(
+                    "runner-hold-principal-partitioned-cohort",
+                    principal_labels,
+                    journal=journal,
+                )
+            lab.attach_barrier(resource_id, barrier)
         origin_transport = httpx.ASGITransport(app=lab.create_app())
         tasks: dict[str, asyncio.Task[httpx.Response]] = {}
 
@@ -117,28 +118,12 @@ class SyntheticExperimentRunner:
                 transport=proxy_transport, base_url="http://proxy.test"
             ) as proxy:
                 try:
-                    if config.key_mode.value == "resource_only":
-                        tasks[leader_label] = asyncio.create_task(
-                            proxy.get(
-                                f"/resource/{resource_id}",
-                                headers={"X-REMNANT-PRINCIPAL": leader_label},
-                            )
-                        )
-                        await barrier.wait_until_reached(timeout=config.timeout_seconds)
-                        for count, follower in enumerate(followers, start=1):
-                            tasks[follower] = asyncio.create_task(
-                                proxy.get(
-                                    f"/resource/{resource_id}",
-                                    headers={"X-REMNANT-PRINCIPAL": follower},
-                                )
-                            )
-                            await coalescer.wait_for_followers(
-                                resource_id,
-                                leader_label,
-                                count=count,
-                                timeout=config.timeout_seconds,
-                            )
-                    else:
+                    if config.schedule_mode is ScheduleMode.CONCURRENT:
+                        # No origin-phase gate: all requests are admitted concurrently.
+                        for label, state in credential_transitions.items():
+                            auth.set_credential_state(label, state)
+                        for label, state in result_transitions.items():
+                            auth.set_result_state(label, state)
                         for label in principal_labels:
                             tasks[label] = asyncio.create_task(
                                 proxy.get(
@@ -146,22 +131,60 @@ class SyntheticExperimentRunner:
                                     headers={"X-REMNANT-PRINCIPAL": label},
                                 )
                             )
-                        await barrier.wait_for_all(timeout=config.timeout_seconds)
+                        responses = await asyncio.wait_for(
+                            asyncio.gather(*(tasks[label] for label in principal_labels)),
+                            timeout=config.timeout_seconds,
+                        )
+                    else:
+                        if config.key_mode.value == "resource_only":
+                            tasks[leader_label] = asyncio.create_task(
+                                proxy.get(
+                                    f"/resource/{resource_id}",
+                                    headers={"X-REMNANT-PRINCIPAL": leader_label},
+                                )
+                            )
+                            assert isinstance(barrier, AsyncBarrier)
+                            await barrier.wait_until_reached(timeout=config.timeout_seconds)
+                            for count, follower in enumerate(followers, start=1):
+                                tasks[follower] = asyncio.create_task(
+                                    proxy.get(
+                                        f"/resource/{resource_id}",
+                                        headers={"X-REMNANT-PRINCIPAL": follower},
+                                    )
+                                )
+                                await coalescer.wait_for_followers(
+                                    resource_id,
+                                    leader_label,
+                                    count=count,
+                                    timeout=config.timeout_seconds,
+                                )
+                        else:
+                            for label in principal_labels:
+                                tasks[label] = asyncio.create_task(
+                                    proxy.get(
+                                        f"/resource/{resource_id}",
+                                        headers={"X-REMNANT-PRINCIPAL": label},
+                                    )
+                                )
+                            assert isinstance(barrier, CohortBarrier)
+                            await barrier.wait_for_all(timeout=config.timeout_seconds)
 
-                    for label, state in credential_transitions.items():
-                        auth.set_credential_state(label, state)
-                    for label, state in result_transitions.items():
-                        auth.set_result_state(label, state)
-                    barrier.release()
-                    responses = await asyncio.wait_for(
-                        asyncio.gather(*(tasks[label] for label in principal_labels)),
-                        timeout=config.timeout_seconds,
-                    )
+                        for label, state in credential_transitions.items():
+                            auth.set_credential_state(label, state)
+                        for label, state in result_transitions.items():
+                            auth.set_result_state(label, state)
+                        assert barrier is not None
+                        barrier.release()
+                        responses = await asyncio.wait_for(
+                            asyncio.gather(*(tasks[label] for label in principal_labels)),
+                            timeout=config.timeout_seconds,
+                        )
                 except BaseException:
                     try:
-                        snapshot = barrier.snapshot()
-                        if not snapshot.released and not snapshot.aborted:
-                            barrier.abort("experiment runner aborted before release")
+                        if barrier is not None:
+                            snapshot = barrier.snapshot()
+                            if not snapshot.released and not snapshot.aborted:
+                                barrier.abort("experiment runner aborted before release")
                     except BarrierAlreadyReleased:
                         pass
                     for task in tasks.values():
@@ -204,26 +227,35 @@ class SyntheticExperimentRunner:
         observations = lab.observations()
         events = journal.snapshot()
         invalid_reasons = []
-        if config.key_mode.value == "resource_only":
-            expected_observation_count = 1
-            expected_origin_principals = [leader_label]
-            expected_follower_count = len(followers)
+        observed_principals = [item.principal_label for item in observations]
+        actual_follower_events = [
+            event for event in events
+            if event.event_type is EventType.COALESCING_FOLLOWER_JOINED
+        ]
+        actual_follower_principals = [event.principal_label for event in actual_follower_events]
+        if config.key_mode.value == "principal_resource":
+            if len(observations) != len(principal_labels):
+                invalid_reasons.append("origin_observation_count_mismatch")
+            if sorted(observed_principals) != sorted(principal_labels):
+                invalid_reasons.append("origin_principal_correlation_mismatch")
+            if actual_follower_events:
+                invalid_reasons.append("coalescing_follower_evidence_mismatch")
+        elif config.schedule_mode is ScheduleMode.PHASED:
+            if len(observations) != 1:
+                invalid_reasons.append("origin_observation_count_mismatch")
+            if observed_principals != [leader_label]:
+                invalid_reasons.append("origin_principal_correlation_mismatch")
+            if sorted(actual_follower_principals) != sorted(followers):
+                invalid_reasons.append("coalescing_follower_evidence_mismatch")
         else:
-            expected_observation_count = len(principal_labels)
-            expected_origin_principals = list(principal_labels)
-            expected_follower_count = 0
-        if len(observations) != expected_observation_count:
-            invalid_reasons.append("origin_observation_count_mismatch")
-        if sorted(item.principal_label for item in observations) != sorted(expected_origin_principals):
-            invalid_reasons.append("origin_principal_correlation_mismatch")
+            if not 1 <= len(observations) <= len(principal_labels):
+                invalid_reasons.append("origin_observation_count_mismatch")
+            if len(set(observed_principals)) != len(observed_principals):
+                invalid_reasons.append("duplicate_origin_principal")
+            if sorted(observed_principals + actual_follower_principals) != sorted(principal_labels):
+                invalid_reasons.append("origin_follower_accounting_mismatch")
         if len({item.request_id for item in observations}) != len(observations):
             invalid_reasons.append("duplicate_origin_request_id")
-        actual_follower_count = sum(
-            event.event_type is EventType.COALESCING_FOLLOWER_JOINED
-            for event in events
-        )
-        if actual_follower_count != expected_follower_count:
-            invalid_reasons.append("coalescing_follower_evidence_mismatch")
         for label, response in response_by_principal.items():
             if response.status_code not in {200, 403, 503}:
                 invalid_reasons.append(f"unexpected_http_status:{label}")
@@ -233,9 +265,10 @@ class SyntheticExperimentRunner:
 
         return SyntheticExperimentResult(
             mode=config.key_mode.value,
+            schedule_mode=config.schedule_mode.value,
             journal=journal,
-            leader_principal=leader_label,
-            follower_principals=followers,
+            leader_principal=observed_principals[0] if observed_principals else leader_label,
+            follower_principals=tuple(dict.fromkeys(actual_follower_principals)) if config.schedule_mode is ScheduleMode.CONCURRENT else followers,
             response_statuses=tuple(
                 (label, response_by_principal[label].status_code)
                 for label in principal_labels

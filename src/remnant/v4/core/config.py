@@ -46,6 +46,11 @@ class ConfigFormatError(ValueError):
     """Raised when a V4 experiment configuration is invalid or unsafe."""
 
 
+class ScheduleMode(StrEnum):
+    PHASED = "phased"
+    CONCURRENT = "concurrent"
+
+
 @dataclass(frozen=True, slots=True)
 class PrincipalConfig:
     label: str
@@ -70,7 +75,10 @@ class V4ExperimentConfig:
             "experiment": {"id": self.experiment_id, "name": self.name},
             "resource": {"id": self.resource_id},
             "coalescing": {"key_mode": self.key_mode.value},
-            "schedule": {"timeout_seconds": self.timeout_seconds},
+            "schedule": {
+                "mode": self.schedule_mode.value,
+                "timeout_seconds": self.timeout_seconds,
+            },
             "principals": [
                 {
                     "label": item.label,
@@ -153,8 +161,13 @@ class V4ConfigLoader:
             raise ConfigFormatError("coalescing.key_mode must be resource_only or principal_resource") from exc
 
         schedule = self._mapping(
-            root["schedule"], "schedule", {"timeout_seconds"}, {"timeout_seconds"}
+            root["schedule"], "schedule", {"mode", "timeout_seconds"}, {"timeout_seconds"}
         )
+        try:
+            schedule_mode = ScheduleMode(schedule.get("mode", ScheduleMode.PHASED.value))
+        except (ValueError, TypeError) as exc:
+            raise ConfigFormatError("schedule.mode must be phased or concurrent") from exc
+
         timeout = schedule["timeout_seconds"]
         if (
             isinstance(timeout, bool)
@@ -218,6 +231,7 @@ class V4ConfigLoader:
             resource_id=resource_id,
             key_mode=key_mode,
             timeout_seconds=float(timeout),
+            schedule_mode=schedule_mode,
             principals=tuple(principals),
             schema_version=version,
         )
