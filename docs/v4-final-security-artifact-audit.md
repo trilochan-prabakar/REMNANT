@@ -79,6 +79,18 @@ Filesystem and error-output issues were identified and addressed on the audit br
 | CLI output | Demo emits labels, statuses, classifications and evidence integrity state | Caller-supplied output/database paths remain filesystem operations |
 | Temporary files | No complete OS-level temporary-file/permission audit has been established in this pass | Requires a dedicated review of all scripts and runtime paths |
 
+## Temporary-file and build-workspace review
+
+The V4 source and `scripts/v4/` helpers were checked for temporary-file primitives and cleanup behavior.
+
+- The real-proxy matrix uses Python's `tempfile.TemporaryDirectory` for generated Skipper/Trickster configuration files. On POSIX, the standard-library temporary directory is created with owner-only access (mode `0700`) and is removed on context exit.
+- The generated proxy configuration contains fixed loopback endpoints and test routing only; no production credentials or user data are written there.
+- The Skipper build helper uses a dedicated path under GitHub Actions' `RUNNER_TEMP` (or `/tmp` for local execution), removes only that named workspace, clones a pinned upstream tag, and records source/binary hashes. It does not place credentials in the workspace.
+- The matrix's persistent JSON output is a sanitized, intentionally published experiment artifact rather than a temporary file; it contains response digests/metadata, not raw response bodies or raw canary values.
+- No additional `tempfile`, `mktemp`, or `NamedTemporaryFile` use was found in the reviewed V4 scripts.
+
+**Conclusion:** No additional temporary-file permission or cleanup defect was confirmed in this bounded review. This does not replace a review of every possible caller-supplied output path or the host's filesystem/mount permissions.
+
 ## Hash-chain limitations that must remain visible
 
 1. The event and decision chains detect accidental or partial modification when the stored chain head and database are trusted.
@@ -89,7 +101,7 @@ Filesystem and error-output issues were identified and addressed on the audit br
 
 ## Security release recommendation
 
-Do not describe REMNANT as independently security-certified, production-hardened, or a universal artifact sanitizer. Keep the importer trust boundary, hash-chain limitations, five-trial real-proxy scope, and synthetic-vs-real distinction prominent. Merge the audit-branch SQLite permission/path fix only after its tests pass. Complete a dedicated temporary-file review before claiming the security/artifact audit is fully closed. Dependency constraints and a point-in-time vulnerability scan are now in place, but must be maintained.
+Do not describe REMNANT as independently security-certified, production-hardened, or a universal artifact sanitizer. Keep the importer trust boundary, hash-chain limitations, five-trial real-proxy scope, and synthetic-vs-real distinction prominent. Merge the audit-branch SQLite permission/path fix only after its tests pass. The bounded temporary-file review found no additional defect. Dependency constraints and a point-in-time vulnerability scan are now in place, but must be maintained.
 
 ## Audit boundary
 
