@@ -1,0 +1,21 @@
+schema_version: 1
+experiment:
+  id: follower-revocation-demo
+  name: Follower credential revocation during in-flight request coalescing
+resource:
+  id: private-report
+coalescing:
+  key_mode: resource_only
+schedule:
+  timeout_seconds: 5
+principals:
+  - label: alice
+    credential_state: valid
+    result_state: fresh
+    resources:
+      - private-report
+  - label: bob
+    credential_state: valid
+    result_state: cached
+    resources:
+      - private-report

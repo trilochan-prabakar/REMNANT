@@ -1,0 +1,238 @@
+{
+  "by_evidence_type": {
+    "synthetic_fault_injection": {
+      "classification_counts": {
+        "unsafe": 1
+      },
+      "ground_truth_counts": {
+        "unsafe": 1
+      },
+      "invalid_reason_counts": {},
+      "metrics": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "false_positive_rate": null,
+        "false_positive_rate_wilson_95": null,
+        "inconclusive_negative": 0,
+        "inconclusive_positive": 0,
+        "invalid_cases": 0,
+        "negative_decisive_coverage": null,
+        "negative_decisive_coverage_wilson_95": null,
+        "overall_decisive_coverage": 1.0,
+        "overall_decisive_coverage_wilson_95": [
+          0.20654329147389294,
+          1.0
+        ],
+        "positive_decisive_coverage": 1.0,
+        "positive_decisive_coverage_wilson_95": [
+          0.20654329147389294,
+          1.0
+        ],
+        "precision": 1.0,
+        "precision_wilson_95": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall": 1.0,
+        "recall_wilson_95": [
+          0.20654329147389294,
+          1.0
+        ],
+        "true_negative": 0,
+        "true_positive": 1,
+        "valid_cases": 1
+      },
+      "record_count": 1
+    },
+    "synthetic_negative_control": {
+      "classification_counts": {
+        "safe": 1
+      },
+      "ground_truth_counts": {
+        "safe": 1
+      },
+      "invalid_reason_counts": {},
+      "metrics": {
+        "f1": null,
+        "false_negative": 0,
+        "false_positive": 0,
+        "false_positive_rate": 0.0,
+        "false_positive_rate_wilson_95": [
+          0.0,
+          0.7934567085261071
+        ],
+        "inconclusive_negative": 0,
+        "inconclusive_positive": 0,
+        "invalid_cases": 0,
+        "negative_decisive_coverage": 1.0,
+        "negative_decisive_coverage_wilson_95": [
+          0.20654329147389294,
+          1.0
+        ],
+        "overall_decisive_coverage": 1.0,
+        "overall_decisive_coverage_wilson_95": [
+          0.20654329147389294,
+          1.0
+        ],
+        "positive_decisive_coverage": null,
+        "positive_decisive_coverage_wilson_95": null,
+        "precision": null,
+        "precision_wilson_95": null,
+        "recall": null,
+        "recall_wilson_95": null,
+        "true_negative": 1,
+        "true_positive": 0,
+        "valid_cases": 1
+      },
+      "record_count": 1
+    }
+  },
+  "by_target": {
+    "synthetic-coalescer": {
+      "classification_counts": {
+        "safe": 1,
+        "unsafe": 1
+      },
+      "ground_truth_counts": {
+        "safe": 1,
+        "unsafe": 1
+      },
+      "invalid_reason_counts": {},
+      "metrics": {
+        "f1": 1.0,
+        "false_negative": 0,
+        "false_positive": 0,
+        "false_positive_rate": 0.0,
+        "false_positive_rate_wilson_95": [
+          0.0,
+          0.7934567085261071
+        ],
+        "inconclusive_negative": 0,
+        "inconclusive_positive": 0,
+        "invalid_cases": 0,
+        "negative_decisive_coverage": 1.0,
+        "negative_decisive_coverage_wilson_95": [
+          0.20654329147389294,
+          1.0
+        ],
+        "overall_decisive_coverage": 1.0,
+        "overall_decisive_coverage_wilson_95": [
+          0.34237195288961925,
+          1.0
+        ],
+        "positive_decisive_coverage": 1.0,
+        "positive_decisive_coverage_wilson_95": [
+          0.20654329147389294,
+          1.0
+        ],
+        "precision": 1.0,
+        "precision_wilson_95": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall": 1.0,
+        "recall_wilson_95": [
+          0.20654329147389294,
+          1.0
+        ],
+        "true_negative": 1,
+        "true_positive": 1,
+        "valid_cases": 2
+      },
+      "record_count": 2
+    }
+  },
+  "interpretation_note": "Ground truth is supplied by the dataset, never inferred from oracle output. Inconclusive and invalid cases remain separately accounted. Stratified results must be used when evidence types or targets differ. Wilson intervals are reported for binomial proportions; F1 is a point estimate.",
+  "overall": {
+    "classification_counts": {
+      "safe": 1,
+      "unsafe": 1
+    },
+    "ground_truth_counts": {
+      "safe": 1,
+      "unsafe": 1
+    },
+    "invalid_reason_counts": {},
+    "metrics": {
+      "f1": 1.0,
+      "false_negative": 0,
+      "false_positive": 0,
+      "false_positive_rate": 0.0,
+      "false_positive_rate_wilson_95": [
+        0.0,
+        0.7934567085261071
+      ],
+      "inconclusive_negative": 0,
+      "inconclusive_positive": 0,
+      "invalid_cases": 0,
+      "negative_decisive_coverage": 1.0,
+      "negative_decisive_coverage_wilson_95": [
+        0.20654329147389294,
+        1.0
+      ],
+      "overall_decisive_coverage": 1.0,
+      "overall_decisive_coverage_wilson_95": [
+        0.34237195288961925,
+        1.0
+      ],
+      "positive_decisive_coverage": 1.0,
+      "positive_decisive_coverage_wilson_95": [
+        0.20654329147389294,
+        1.0
+      ],
+      "precision": 1.0,
+      "precision_wilson_95": [
+        0.20654329147389294,
+        1.0
+      ],
+      "recall": 1.0,
+      "recall_wilson_95": [
+        0.20654329147389294,
+        1.0
+      ],
+      "true_negative": 1,
+      "true_positive": 1,
+      "valid_cases": 2
+    },
+    "record_count": 2
+  },
+  "record_count": 2,
+  "repetition_stability": [
+    {
+      "achieved_repetition_thresholds": [],
+      "attempted_runs": 1,
+      "classification_counts": {
+        "safe": 1
+      },
+      "decisive_modal_classification": "safe",
+      "decisive_repeatability": 1.0,
+      "decisive_runs": 1,
+      "evidence_type": "synthetic_negative_control",
+      "invalid_runs": 0,
+      "modal_classification": "safe",
+      "modal_classification_fraction": 1.0,
+      "scenario_id": "principal-resource-keying-preserves-origin-authorization",
+      "target": "synthetic-coalescer",
+      "valid_runs": 1
+    },
+    {
+      "achieved_repetition_thresholds": [],
+      "attempted_runs": 1,
+      "classification_counts": {
+        "unsafe": 1
+      },
+      "decisive_modal_classification": "unsafe",
+      "decisive_repeatability": 1.0,
+      "decisive_runs": 1,
+      "evidence_type": "synthetic_fault_injection",
+      "invalid_runs": 0,
+      "modal_classification": "unsafe",
+      "modal_classification_fraction": 1.0,
+      "scenario_id": "resource-only-coalescing-replays-leader-response",
+      "target": "synthetic-coalescer",
+      "valid_runs": 1
+    }
+  ],
+  "report_schema_version": 2
+}
