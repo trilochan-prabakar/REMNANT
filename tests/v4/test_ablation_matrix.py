@@ -78,13 +78,28 @@ def test_matrix_records_transition_timing_and_correlated_evidence():
     concurrent = rows[("principal_resource", "concurrent", "credential_revoked")]
     assert phased["transition_timing"] == "after_origin_barrier_before_authorization"
     assert concurrent["transition_timing"] == "before_request_dispatch"
-    for row in (phased, concurrent):
-        assert row["origin_observation_count"] == 2
-        assert row["origin_principals"] == ["alice", "bob"]
-        assert row["recipient_classifications"] == {
-            "alice": "safe", "bob": "safe"
-        }
-        assert row["configuration_sha256"]
+    # Phased requests are admitted while credentials are valid, then Bob is
+    # revoked at the origin barrier: both principals reach origin independently.
+    assert phased["origin_observation_count"] == 2
+    assert phased["origin_principals"] == ["alice", "bob"]
+    assert phased["response_statuses"] == {"alice": 200, "bob": 403}
+    assert phased["recipient_classifications"] == {
+        "alice": "safe", "bob": "safe"
+    }
+
+    # Concurrent-mode transitions happen before request dispatch/admission.
+    # Bob must be denied before creating a flight or reaching the origin.
+    assert concurrent["origin_observation_count"] == 1
+    assert concurrent["origin_principals"] == ["alice"]
+    assert concurrent["response_statuses"] == {"alice": 200, "bob": 403}
+    assert concurrent["recipient_classifications"] == {
+        "alice": "safe", "bob": "safe"
+    }
+    assert concurrent["event_types"]["authentication.admission_decided"] == 2
+    assert concurrent["event_types"].get("coalescing.leader_started", 0) == 1
+    assert concurrent["event_types"].get("coalescing.follower_joined", 0) == 0
+    assert phased["configuration_sha256"]
+    assert concurrent["configuration_sha256"]
 
 
 def test_matrix_design_and_serialization_are_deterministic():

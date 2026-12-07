@@ -7,6 +7,7 @@ from remnant.v4.authentication.state import (
 )
 from remnant.v4.core.config import V4ConfigLoader
 from remnant.v4.core.runner import SyntheticExperimentRunner
+from remnant.v4.core.events import EventType
 from remnant.v4.oracle.recipient import OracleClassification
 
 
@@ -66,6 +67,29 @@ def test_runner_keeps_principal_partitioned_requests_independent():
         assert decisions["bob"].classification is OracleClassification.SAFE
         assert len(result.origin_observations) == 2
         assert result.unsafe_count == 0
+
+        # Admission is an independent proxy checkpoint. Bob was admitted while
+        # valid; the later origin authentication evaluation observes revocation.
+        events = result.journal.snapshot()
+        bob_admission = next(
+            event for event in events
+            if event.event_type is EventType.AUTH_ADMISSION_DECIDED
+            and event.principal_label == "bob"
+        )
+        bob_origin_auth = next(
+            event for event in events
+            if event.event_type is EventType.AUTHENTICATION_EVALUATED
+            and event.principal_label == "bob"
+        )
+        bob_origin_authorization = next(
+            event for event in events
+            if event.event_type is EventType.AUTHORIZATION_DECIDED
+            and event.principal_label == "bob"
+        )
+        assert dict(bob_admission.metadata)["decision"] == "allow"
+        assert dict(bob_origin_auth.metadata)["decision"] == "deny"
+        assert bob_admission.sequence < bob_origin_auth.sequence
+        assert bob_origin_auth.sequence < bob_origin_authorization.sequence
 
     asyncio.run(scenario())
 
