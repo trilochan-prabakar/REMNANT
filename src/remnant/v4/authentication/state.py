@@ -167,7 +167,15 @@ class AuthStateController:
                 },
             )
 
-    def evaluate(self, principal: str, *, request_id: str | None = None) -> AuthDecision:
+    def evaluate(
+        self,
+        principal: str,
+        *,
+        request_id: str | None = None,
+        admission: bool = False,
+    ) -> AuthDecision:
+        if type(admission) is not bool:
+            raise TypeError("admission must be a boolean")
         principal = self._principal(principal)
         if request_id is not None and (not isinstance(request_id, str) or not request_id.strip()):
             raise ValueError("request_id must be a non-empty string or None")
@@ -207,7 +215,7 @@ class AuthStateController:
                 evaluated_at=datetime.now(timezone.utc).isoformat(),
             )
             self.journal.record(
-                EventType.AUTHENTICATION_EVALUATED,
+                EventType.AUTH_ADMISSION_DECIDED if admission else EventType.AUTHENTICATION_EVALUATED,
                 request_id=request_id or decision.decision_id,
                 principal_label=principal,
                 metadata={
@@ -218,6 +226,12 @@ class AuthStateController:
                 },
             )
             return decision
+
+    def admit(self, principal: str, *, request_id: str) -> AuthDecision:
+        """Evaluate a principal before the request may join or create a flight."""
+        if not isinstance(request_id, str) or not request_id.strip():
+            raise ValueError("request_id must be a non-empty string")
+        return self.evaluate(principal, request_id=request_id, admission=True)
 
     def snapshot(self, principal: str) -> tuple[CredentialState, AuthenticationResultState]:
         principal = self._principal(principal)
