@@ -268,7 +268,7 @@ class SyntheticExperimentRunner:
             schedule_mode=config.schedule_mode.value,
             journal=journal,
             leader_principal=observed_principals[0] if observed_principals else leader_label,
-            follower_principals=tuple(dict.fromkeys(actual_follower_principals)) if config.schedule_mode is ScheduleMode.CONCURRENT else followers,
+            follower_principals=tuple(dict.fromkeys(actual_follower_principals)),
             response_statuses=tuple(
                 (label, response_by_principal[label].status_code)
                 for label in principal_labels

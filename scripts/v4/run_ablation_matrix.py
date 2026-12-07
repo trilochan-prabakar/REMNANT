@@ -3,9 +3,8 @@
 This runner deliberately does not label the proposed cumulative A-E design an
 implemented ablation. It executes only factors that the current synthetic
 runner can actually vary: coalescing key mode and authentication-state
-transitions. Scheduling remains the runner's deterministic, key-mode-specific
-behavior; identity discovery and the recipient oracle remain separate/fixed
-capabilities.
+transitions. The scenario definitions currently use the default phased schedule;
+identity discovery and the recipient oracle remain separate/fixed capabilities.
 """
 from __future__ import annotations
 
@@ -170,6 +169,7 @@ def run_matrix(*, repetitions: int = 1, timeout: float = 2.0) -> dict:
                 "event_count": len(events),
                 "event_types": dict(sorted(Counter(e.event_type.value for e in events).items())),
                 "configuration_sha256": config.sha256,
+                "schedule_mode": result.schedule_mode,
                 "schedule_semantics": (
                     "leader_then_followers_deterministic"
                     if scenario["key_mode"] == "resource_only"
