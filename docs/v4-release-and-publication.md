@@ -27,7 +27,7 @@ A public V4 release is blocked until all gates below are explicitly reviewed:
 3. **Synthetic evaluation:** cumulative A–E artifact is retained with all attempts and per-recipient evidence. No A–D accuracy claims are made.
 4. **Reproducibility:** a maintainer-operated Ubuntu WSL2 reproduction completed on source commit `835146a061d7e5635cdb9d289916070ce261191f` (Python 3.12.3): 523 tests passed, 150/150 cumulative A–E records were valid, and the two-record reference evaluation completed. The evidence was checksummed and committed in `ae9898c`. This is a second environment relative to GitHub Actions, but not an independent second operator. A second-operator reproduction is recommended before paper submission or stronger external claims, but is not a blocker for completing this B.Tech engineering project. The WSL2 run does not reproduce the real-proxy Docker matrix.
 5. **Security review:** the targeted internal review found body-free SQLite decisions, allowlisted event metadata, and canary hashing in proxy-matrix normalization. The importer accepts supplied JSON and selectively copies fields; it is not a universal sanitizer for arbitrary untrusted artifacts. Treat imported matrix JSON as trusted controlled experiment evidence. No raw bodies/canaries should be included in committed artifacts. Independent external security review is recommended before making broader external security-assurance claims; it is not a B.Tech project-completion blocker.
-6. **Documentation review:** ensure every phase status matches implementation/tests; separate synthetic evidence, upstream known-vulnerability reproduction, and unmodified proxy observations.
+6. **Documentation review:** completed for the current candidate package. Phase status, source-vs-synthetic evidence, upstream known-vulnerability reproduction, unmodified proxy observations, CI provenance, and novelty limitations are recorded separately.
 7. **Research review:** the targeted internal prior-art/source review is complete and supports only the narrowed integrated-methodology claim. It is not an exhaustive literature/patent search or independent scholarly review. Independent scholarly review is recommended before paper submission; it is not a B.Tech project-completion blocker. No universal uniqueness or patentability claim is established.
 8. **Packaging:** validate installation, CLI entry point, license, supported Python version, dependency constraints, release notes, and clean-checkout reproduction. The current package metadata intentionally remains `3.0.0` while V4 is unreleased; the `remnant-v4` console entry point is additive. Do not change the published V1–V3 package version as part of V4 candidate preparation.
 9. **Approval:** obtain explicit release approval before creating a V4 tag, publishing a release, changing PR #15 out of draft, or merging it.
@@ -66,12 +66,12 @@ The script runs the full pytest suite, then the synthetic 30-repetition A–E ev
 ## Publication checklist
 
 - [x] Maintainer-operated second-environment reproduction (Ubuntu WSL2; source commit 835146a; 523 tests; 150/150 valid A–E records; evidence committed/checksummed)
-- [x] Current branch-head CI green, including full regression, clean-checkout reproduction, cumulative evaluation, package/CLI smoke test, upstream Skipper regressions, and real-proxy matrix (run 47837166955 on `98a217a`; all seven V4 jobs passed)
-- [ ] Recommended: independent second-operator reproduction before paper submission or stronger external claims
+- [x] Latest implementation-candidate CI green, including full regression, clean-checkout reproduction, cumulative evaluation, package/CLI smoke test, upstream Skipper regressions, and real-proxy matrix (run 47837166955 on `98a217a`; all seven V4 jobs passed)
+- [ ] Recommended before paper submission or stronger external claims: independent second-operator reproduction
 - [x] Targeted internal security/artifact review completed; importer trust-boundary limitation documented
-- [x] Targeted internal prior-art review refreshed; independent scholarly review remains outstanding
+- [x] Targeted internal prior-art review refreshed; independent scholarly review is recommended before paper submission
 - [x] Paper checked for unsupported claims and statistical overstatement; narrowed contribution and limitations retained
 - [x] Real-proxy repetition and lifecycle limitations prominently stated
 - [x] Package metadata, wheel build, CLI registration, and MIT license checked; V4 package version remains unreleased
-- [ ] Explicit release approval obtained (required only to publish/tag/merge V4)
+- [ ] Explicit release approval obtained (required only to publish/tag/merge V4; not required to mark the B.Tech engineering project complete)
 - [ ] Only after explicit approval: tag, publish, change PR draft state, and merge
