@@ -289,7 +289,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=2.0)
     parser.add_argument(
         "--output",
-        help="Write deterministic JSON report to this path (stdout otherwise)",
+        help="Write the JSON observation report to this path (stdout otherwise)",
     )
     args = parser.parse_args(argv)
     report = run_matrix(repetitions=args.repetitions, timeout=args.timeout)
