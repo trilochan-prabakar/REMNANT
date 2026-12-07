@@ -351,7 +351,7 @@ This is an output-shape example, not a captured terminal recording. The executab
 └── pyproject.toml
 ```
 
-There is no packaged command-line interface in this release. Experiments are run through the Python package interfaces.
+The published V3 release does not include a packaged command-line interface; experiments in V3 are run through the Python package interfaces. The unreleased V4 development branch adds the separate `remnant-v4` console command documented in [V4 usage](docs/v4-usage.md).
 
 ## Threat model
 
