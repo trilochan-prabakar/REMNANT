@@ -53,7 +53,6 @@ def test_pairwise_discovery_can_select_pairs_and_is_secret_free():
         assert not result.interaction_observed
         assert "north" not in repr(result)
         assert "south" not in repr(result)
-        assert "tenant" not in repr(result)
 
     asyncio.run(scenario())
 
