@@ -16,6 +16,7 @@ class EventType(StrEnum):
     REQUEST_RECEIVED = "request.received"
     AUTHORIZATION_DECIDED = "authorization.decided"
     AUTHENTICATION_EVALUATED = "authentication.evaluated"
+    AUTH_ADMISSION_DECIDED = "authentication.admission_decided"
     COALESCING_LEADER_STARTED = "coalescing.leader_started"
     COALESCING_FOLLOWER_JOINED = "coalescing.follower_joined"
     COALESCING_FLIGHT_COMPLETED = "coalescing.flight_completed"
@@ -37,7 +38,7 @@ _SAFE_METADATA_KEYS = {
     "result_state", "previous_state", "current_state", "component",
     "decision", "participant", "arrived_count", "expected_count",
     "controller_release", "reason_code", "key_mode", "leader_principal",
-    "follower_count", "origin_status", "revalidated",
+    "follower_count", "origin_status", "revalidated", "flight_id",
 }
 _SAFE_LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 _ALLOWED_VALUE_TYPES = (str, int, float, bool, type(None))
