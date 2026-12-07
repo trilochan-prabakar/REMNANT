@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Mapping
 from urllib.parse import urlsplit
 
+import httpx
+
 from remnant.v4.adapters.base import (
     AdapterCapabilities, AdapterPhase, ProxyObservation, ProxyRequest, ProxyResponse,
 )
@@ -28,6 +30,7 @@ class Squid78BlackBoxAdapter:
         endpoint: str,
         reset_callback: ResetCallback | None = None,
         timeout_seconds: float = 15.0,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         parsed = urlsplit(endpoint)
         if (
@@ -61,6 +64,7 @@ class Squid78BlackBoxAdapter:
             ),
             timeout_seconds=timeout_seconds,
             reset_callback=reset_callback,
+            transport=transport,
         )
 
     @property

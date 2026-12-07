@@ -38,12 +38,8 @@ def test_squid_adapter_delegates_http_and_reports_only_completion():
     async def scenario():
         adapter = Squid78BlackBoxAdapter(
             endpoint="http://127.0.0.1:18083",
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, content=b"controlled") if request.url.path != "/health" else httpx.Response(200)),
         )
-        async def handler(request):
-            if request.url.path == "/health":
-                return httpx.Response(200)
-            return httpx.Response(200, content=b"controlled")
-        adapter._client._transport = httpx.MockTransport(handler)
         await adapter.start()
         response = await adapter.send_request(
             ProxyRequest("squid-req-1", "GET", "/resource")
