@@ -19,6 +19,8 @@ from typing import Any, Sequence
 from remnant.v4.authentication.state import CredentialState
 from remnant.v4.core.config import V4ConfigLoader
 from remnant.v4.core.runner import SyntheticExperimentRunner
+from remnant.v4.oracle.recipient import OracleClassification
+from remnant.v4.reporting.metrics import EvaluationCase, evaluate_cases, wilson_interval
 from remnant.v4.identity.discovery import (
     IdentityDimension,
     IdentityDimensionLocation,
