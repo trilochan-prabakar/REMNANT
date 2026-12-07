@@ -1,9 +1,10 @@
 # REMNANT V4 / PRISM-Cache — 12-Phase Completion Roadmap
 
 **Branch:** `remnant-v4-development`  
-**Latest audited commit:** `66ed50c7d5e482497b17e66cca832ba6cc4f931c`  
-**CI evidence:** [Workflow run 47785520724](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47785520724) — all five jobs passed.  
-**PR:** [#15](https://github.com/trilochan-prabakar/REMNANT/pull/15) remains open and draft.
+**Latest source audit:** `c4c75fffe7d68b63be8e50e03713de9db5f32cdf` (7 December 2026).  
+**Current-head PR CI:** [Workflow run 47804661313](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47804661313) — four jobs passed; the real-proxy integration job was skipped because this was a pull-request event.  
+**Separate real-proxy evidence:** [Workflow run 47788283156](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47788283156) on implementation commit `1bf3529d9c8e14ebec018b0b1b05f99794871453` — all five jobs passed, including the real-proxy matrix; artifact `16046775575`.  
+**PR:** [#15](https://github.com/trilochan-prabakar/REMNANT/pull/15) remains open, draft, and unmerged.
 
 | Phase | Workstream | Status | Completion evidence |
 |---:|---|---|---|
