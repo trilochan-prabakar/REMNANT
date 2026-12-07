@@ -1,0 +1,82 @@
+# REMNANT V4 / PRISM-Cache — Internal Security and Artifact Audit
+
+**Audit date:** 7 December 2026  
+**Audited revision:** merge commit `984d11081438f0b182f1047046e62b100ce60584`  
+**Review type:** Internal source/documentation review. Not an independent security assessment or certification.
+
+## Executive status
+
+The reviewed V4 evidence path is deliberately body-free: the event journal uses an allowlisted metadata schema, the recipient oracle computes a response-body digest without retaining the raw body in its decision object, and SQLite persists event metadata and recipient-decision fields rather than response bodies or canary values. The importer and documentation retain an important trust boundary: the proxy-matrix importer is a controlled research-artifact importer, not a universal sanitizer for arbitrary untrusted JSON.
+
+One concrete filesystem issue was identified and addressed on the audit branch: the SQLite database path did not expand `~` consistently and the file inherited ambient process permissions. The audit-branch fix normalizes the path, rejects a database-path symbolic link, and applies POSIX mode `0600`; regression tests were added. Those changes still require CI execution.
+
+## Confirmed controls in reviewed code
+
+### Event metadata
+- `EventJournal` accepts only a fixed allowlist of metadata keys.
+- Sensitive-looking keys (authorization, cookie, token, secret, password, credential, API key, canary, body) are rejected.
+- Metadata values must be scalar and string values must match the synthetic-label grammar.
+- Event sequence assignment and snapshots are protected by a thread lock.
+- The allowlist is an application-level schema control; it does not replace review of every call site or protect against malicious changes to the source itself.
+
+### Recipient oracle
+- Raw response bytes are consumed to compute SHA-256 and parse the controlled JSON representation.
+- The returned decision contains classification, principal labels, boolean canary/header match flags, and a body digest—not the raw body or canary value.
+- Foreign canary and principal-specific-header matches are treated as UNSAFE.
+- Missing/ambiguous evidence is INCONCLUSIVE.
+- A digest is a correlation/consistency value and can still reveal equality across records; it is not encryption or anonymization.
+
+### SQLite evidence
+- The V4 store writes event and decision records transactionally and rolls back failed writes.
+- Stored event metadata and decision fields do not include raw response bodies or canary values.
+- Separate event and decision hash chains are verified against stored row ordering and chain heads.
+- Hash chains are not externally signed, anchored, or immutable against an attacker able to rewrite the database and recompute the chains.
+- Run metadata such as status, timestamps, and configuration digest is not independently anchored by an external signature.
+
+### Import/export boundary
+- The documented proxy-matrix importer normalizes selected fields and hashes canary values rather than exporting their raw values.
+- The importer is not a general-purpose sanitizer for arbitrary JSON. Treat only the documented controlled experiment artifact format as trusted input; inspect artifacts before redistribution.
+- The V4 SQLite export is documented as body-free. This does not imply that every unrelated legacy V1/V2/V3 export format has identical guarantees.
+
+## Findings
+
+### SEC-01 — SQLite evidence file permissions were not enforced
+- **Severity:** Medium (local confidentiality / multi-user host)
+- **Evidence:** The merged constructor created parent directories and opened the SQLite file without setting a restrictive file mode. The resulting mode depended on the host's umask.
+- **Impact:** On a shared host with a permissive umask, experiment metadata and decisions could be readable by other local users.
+- **Fix on audit branch:** Expand the database path consistently, reject a symbolic-link database path, and apply POSIX mode `0600` after opening. Added tests cover home-path expansion, POSIX mode, and symbolic-link rejection.
+- **Status:** Code and tests committed to `v4-final-audit`; CI not yet run. Parent-directory permissions remain the operator's responsibility.
+
+### SEC-02 — Dependency versions are not locked
+- **Severity:** Medium (supply-chain and reproducibility)
+- **Evidence:** Runtime dependencies are not fully pinned and no lock/constraints file is part of the inspected repository tree.
+- **Impact:** A clean installation can resolve a different dependency set later; this makes artifact reproduction less deterministic and complicates vulnerability triage.
+- **Required action:** Add a tested lock/constraints strategy and rerun the full suite before changing the release dependency set. No untested version pins are proposed by this audit.
+- **Status:** Open.
+
+## Sensitive-data handling conclusions
+
+| Surface | Finding | Boundary |
+|---|---|---|
+| Event journal | Allowlisted scalar metadata; sensitive keys rejected | Must continue to review every metadata call site |
+| Oracle decision | Raw body/canary not returned; digest and boolean match flags retained | Body digest can correlate equal content |
+| SQLite | Body-free event/decision schema; separate hash chains | Same-database hashes are not external authenticity |
+| Proxy-matrix import | Selected-field normalization and canary hashing are documented | Not a sanitizer for arbitrary untrusted JSON |
+| CLI output | Demo emits labels, statuses, classifications and evidence integrity state | Caller-supplied output/database paths remain filesystem operations |
+| Temporary files | No complete OS-level temporary-file/permission audit has been established in this pass | Requires a dedicated review of all scripts and runtime paths |
+
+## Hash-chain limitations that must remain visible
+
+1. The event and decision chains detect accidental or partial modification when the stored chain head and database are trusted.
+2. An actor with write access to the database can alter records and recompute the hashes and chain heads.
+3. The chains are not signed with a key held outside the database.
+4. There is no external timestamping or immutable storage anchor.
+5. Hash-chain verification does not prove the truth of the original observations; it proves consistency of the stored records under the implemented hash model.
+
+## Security release recommendation
+
+Do not describe REMNANT as independently security-certified, production-hardened, or a universal artifact sanitizer. Keep the importer trust boundary, hash-chain limitations, five-trial real-proxy scope, and synthetic-vs-real distinction prominent. Merge the audit-branch SQLite permission/path fix only after its tests pass. Complete a dedicated temporary-file review and dependency lock/constraints decision before claiming the security/artifact audit is fully closed.
+
+## Audit boundary
+
+This report reflects direct inspection of the event journal, authentication-state controller, recipient oracle, SQLite evidence store, importer entry point, package metadata, and security/evaluation documentation. It is not a full penetration test, dependency CVE scan, formal threat model validation, or independent security review. External security review remains outstanding.
