@@ -55,6 +55,7 @@ REMNANT V4 / **PRISM-Cache** adds phase- and authentication-state-aware evaluati
 - [V4 experimental evidence audit](docs/v4-final-evidence-audit.md)
 - [Final prior-art, novelty, and claim verification](docs/v4-final-research-review.md)
 - [Latest full V4 CI run — all seven jobs passed](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955)
+- [Independent operator reproduction guide](docs/v4-independent-operator-guide.md)
 - [V4 reproducibility script](scripts/v4/reproduce_v4_evaluation.sh)
 
 The V4 implementation is a controlled research/testing harness, not a production proxy or unrestricted scanner. Read the V4 public demonstration and research manuscript before interpreting its results.
