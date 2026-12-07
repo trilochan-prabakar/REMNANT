@@ -285,10 +285,10 @@ class OriginLab:
             etag = '"' + hashlib.sha256(etag_bytes).hexdigest() + '"'
             if policy.etag_enabled:
                 response_headers["ETag"] = etag
-            self._observations.append(
-                OriginObservation(request_id, principal, resource_id, allowed, 200)
-            )
             if policy.etag_enabled and request.headers.get("if-none-match") == etag:
+                self._observations.append(
+                    OriginObservation(request_id, principal, resource_id, allowed, 304)
+                )
                 self.journal.record(
                     EventType.ORIGIN_RESPONSE_READY,
                     request_id=request_id,
@@ -296,6 +296,9 @@ class OriginLab:
                     metadata={"resource_id": resource_id, "status_code": 304, "revalidated": True},
                 )
                 return Response(status_code=304, headers=response_headers)
+            self._observations.append(
+                OriginObservation(request_id, principal, resource_id, allowed, 200)
+            )
             self.journal.record(
                 EventType.ORIGIN_RESPONSE_READY,
                 request_id=request_id,
