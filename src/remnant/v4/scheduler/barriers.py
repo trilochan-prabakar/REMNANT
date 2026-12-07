@@ -6,6 +6,7 @@ checkpoint. It does not prove that an external proxy reached an internal phase.
 from __future__ import annotations
 
 import asyncio
+import math
 import re
 from dataclasses import dataclass
 
@@ -48,7 +49,12 @@ class AsyncBarrier:
 
     async def checkpoint(self, *, timeout: float = 10.0) -> None:
         """Mark arrival and wait until the controller releases this checkpoint."""
-        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(float(timeout))
+            or timeout <= 0
+        ):
             raise ValueError("timeout must be a positive number")
         if self._aborted.is_set():
             raise BarrierAborted(self._reason or f"barrier {self.name!r} was aborted")
