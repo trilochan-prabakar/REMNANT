@@ -5,11 +5,12 @@ import asyncio
 import re
 from dataclasses import dataclass, field
 from enum import StrEnum
+from collections.abc import Mapping
 from typing import Any
 from uuid import uuid4
 
 import httpx
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from starlette.responses import Response
 
 from remnant.v4.core.events import EventJournal, EventType
@@ -63,13 +64,22 @@ class SyntheticCoalescer:
         origin_client: httpx.AsyncClient,
         key_mode: CoalescingKeyMode = CoalescingKeyMode.RESOURCE_ONLY,
         journal: EventJournal | None = None,
+        vary_headers: tuple[str, ...] = (),
     ) -> None:
         if not isinstance(origin_client, httpx.AsyncClient):
             raise TypeError("origin_client must be an httpx.AsyncClient")
         if not isinstance(key_mode, CoalescingKeyMode):
             raise TypeError("key_mode must be a CoalescingKeyMode")
+        if not isinstance(vary_headers, tuple) or any(
+            not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9-]{1,64}", name)
+            for name in vary_headers
+        ):
+            raise ValueError("vary_headers must be a tuple of safe HTTP header names")
+        if len({name.lower() for name in vary_headers}) != len(vary_headers):
+            raise ValueError("vary_headers must not contain duplicates")
         self.origin_client = origin_client
         self.key_mode = key_mode
+        self.vary_headers = tuple(name.lower() for name in vary_headers)
         self.journal = journal if journal is not None else EventJournal()
         self._lock = asyncio.Lock()
         self._flights: dict[tuple[str, ...], _Flight] = {}
@@ -89,15 +99,25 @@ class SyntheticCoalescer:
             raise ValueError("resource_id cannot be a dot segment")
         return resource_id
 
-    def _key(self, resource_id: str, principal: str) -> tuple[str, ...]:
-        if self.key_mode is CoalescingKeyMode.RESOURCE_ONLY:
-            return (resource_id,)
-        return (resource_id, principal)
+    def _key(
+        self, resource_id: str, principal: str, request_headers: Mapping[str, str] | None = None
+    ) -> tuple[str, ...]:
+        base = (resource_id,) if self.key_mode is CoalescingKeyMode.RESOURCE_ONLY else (resource_id, principal)
+        headers = {name.lower(): value for name, value in (request_headers or {}).items()}
+        vary = tuple(f"{name}={headers.get(name, '')}" for name in self.vary_headers)
+        return base + vary
 
-    async def handle_request(self, resource_id: str, principal: str) -> Response:
+    async def handle_request(
+        self, resource_id: str, principal: str, request_headers: Mapping[str, str] | None = None
+    ) -> Response:
         resource_id = self._validate_resource(resource_id)
         principal = self._validate_principal(principal)
-        key = self._key(resource_id, principal)
+        if request_headers is not None and (
+            not isinstance(request_headers, Mapping)
+            or any(not isinstance(k, str) or not isinstance(v, str) for k, v in request_headers.items())
+        ):
+            raise TypeError("request_headers must be a string-to-string mapping")
+        key = self._key(resource_id, principal, request_headers)
 
         async with self._lock:
             flight = self._flights.get(key)
@@ -148,7 +168,13 @@ class SyntheticCoalescer:
             try:
                 upstream = await self.origin_client.get(
                     f"/resource/{resource_id}",
-                    headers={"X-REMNANT-PRINCIPAL": principal},
+                    headers={
+                        "X-REMNANT-PRINCIPAL": principal,
+                        **{
+                            name: value for name, value in (request_headers or {}).items()
+                            if name.lower() in self.vary_headers
+                        },
+                    },
                 )
                 snapshot = ResponseSnapshot(
                     status_code=upstream.status_code,
@@ -201,6 +227,7 @@ class SyntheticCoalescer:
         *,
         count: int = 1,
         timeout: float = 10.0,
+        request_headers: Mapping[str, str] | None = None,
     ) -> str:
         resource_id = self._validate_resource(resource_id)
         leader_principal = self._validate_principal(leader_principal)
@@ -208,7 +235,7 @@ class SyntheticCoalescer:
             raise ValueError("count must be a positive integer")
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
             raise ValueError("timeout must be a positive number")
-        key = self._key(resource_id, leader_principal)
+        key = self._key(resource_id, leader_principal, request_headers)
         async with self._lock:
             flight = self._flights.get(key)
         if flight is None:
@@ -240,12 +267,13 @@ class SyntheticCoalescer:
         @app.get("/resource/{resource_id}")
         async def get_resource(
             resource_id: str,
+            request: Request,
             x_remnant_principal: str | None = Header(default=None, alias="X-REMNANT-PRINCIPAL"),
         ) -> Response:
             if x_remnant_principal is None:
                 raise HTTPException(status_code=400, detail="synthetic principal label required")
             try:
-                return await self.handle_request(resource_id, x_remnant_principal)
+                return await self.handle_request(resource_id, x_remnant_principal, request.headers)
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
 
