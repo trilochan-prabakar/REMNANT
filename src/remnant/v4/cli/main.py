@@ -183,8 +183,12 @@ def _export(args: argparse.Namespace) -> int:
     rendered = json.dumps(exported, indent=2, sort_keys=True)
     if args.output:
         output_path = Path(args.output)
+        if output_path.is_symlink():
+            raise ValueError("export output path must not be a symbolic link")
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(rendered + "\n", encoding="utf-8")
+        if os.name == "posix":
+            os.chmod(output_path, 0o600)
     else:
         print(rendered)
     return 0 if exported["integrity_valid"] else 1
