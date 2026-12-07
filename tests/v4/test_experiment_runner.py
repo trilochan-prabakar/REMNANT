@@ -167,3 +167,70 @@ principals:
             ) == 2
 
     asyncio.run(scenario())
+
+
+
+def test_runner_denies_revoked_principal_before_partitioned_flight_creation():
+    principals = """
+  - label: alice
+    credential_state: valid
+    result_state: fresh
+    resources: [report]
+  - label: bob
+    credential_state: revoked
+    result_state: cached
+    resources: [report]
+"""
+    async def scenario():
+        result = await SyntheticExperimentRunner(
+            _config("principal_resource", principals=principals)
+        ).run()
+        decisions = {item.principal_label: item for item in result.decisions}
+        assert result.valid, result.invalid_reasons
+        assert dict(result.response_statuses) == {"alice": 200, "bob": 403}
+        assert decisions["alice"].classification is OracleClassification.SAFE
+        assert decisions["bob"].classification is OracleClassification.SAFE
+        assert len(result.origin_observations) == 1
+        bob_admission = next(
+            event for event in result.journal.snapshot()
+            if event.event_type.value == "authentication.admission_decided"
+            and event.principal_label == "bob"
+        )
+        assert dict(bob_admission.metadata)["decision"] == "deny"
+        assert not any(
+            event.event_type.value == "coalescing.leader_started"
+            and event.principal_label == "bob"
+            for event in result.journal.snapshot()
+        )
+
+    asyncio.run(scenario())
+
+
+def test_runner_classifies_pending_admission_as_inconclusive_without_origin_request():
+    principals = """
+  - label: alice
+    credential_state: valid
+    result_state: fresh
+    resources: [report]
+  - label: bob
+    credential_state: valid
+    result_state: delayed
+    resources: [report]
+"""
+    async def scenario():
+        result = await SyntheticExperimentRunner(
+            _config("principal_resource", principals=principals)
+        ).run()
+        decisions = {item.principal_label: item for item in result.decisions}
+        assert result.valid, result.invalid_reasons
+        assert dict(result.response_statuses) == {"alice": 200, "bob": 503}
+        assert decisions["bob"].classification is OracleClassification.INCONCLUSIVE
+        assert len(result.origin_observations) == 1
+        bob_admission = next(
+            event for event in result.journal.snapshot()
+            if event.event_type.value == "authentication.admission_decided"
+            and event.principal_label == "bob"
+        )
+        assert dict(bob_admission.metadata)["decision"] == "pending"
+
+    asyncio.run(scenario())
