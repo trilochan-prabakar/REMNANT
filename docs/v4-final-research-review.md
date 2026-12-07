@@ -130,7 +130,7 @@ This is a positive but bounded novelty assessment. The project can proceed and b
 ## 7. CI and repository state checked during review
 
 - Implementation/source review snapshot: `c948dbb6379c26f5f612659ef90ce1fa51967045`.
-- Current evidence/documentation head at this update: `ae9898cad20310ffd997400295ca7a5e37c981ed`.
+- Current implementation candidate reviewed by CI: `98a217a98878eab3e009f76a55102efeb570791a`.
 - [Latest V4 workflow run 47837166955](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47837166955) on candidate head `98a217a98878eab3e009f76a55102efeb570791a`: all seven jobs passed, including clean-checkout reproduction, full V1/V2/V3/V4 regression, wheel/CLI smoke test, upstream Skipper v0.28.36/v0.28.37 regressions, cumulative A–E evaluation, and real-proxy matrix.
 - The maintainer-operated WSL2 reproduction used source commit `835146a061d7e5635cdb9d289916070ce261191f`; evidence was committed at `ae9898c`. This is not independent second-operator reproduction.
 - PR #15 remains open, draft, and unmerged.
