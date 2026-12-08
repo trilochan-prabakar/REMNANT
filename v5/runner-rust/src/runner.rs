@@ -176,7 +176,7 @@ pub async fn execute(
                 status: scenario.origin_profile.status, headers: &scenario.origin_profile.headers, chunks,
                 body_variants_by_header: scenario.origin_profile.body_variants_by_context.iter().map(|(key, variants)| (
                     format!("X-Remnant-Context-{}", safe_header_suffix(key)),
-                    variants.iter().map(|(value, variant)| (value.clone(), format!("REMNANT-V5:{}:{}\\n", scenario.scenario_id, variant))).collect()
+                    variants.iter().map(|(value, variant)| (value.clone(), format!("REMNANT-V5:{}:{}\n", scenario.scenario_id, variant))).collect()
                 )).collect(),
                 hold_headers: matches!(phase, Phase::T0),
                 hold_body: matches!(phase, Phase::T1),
