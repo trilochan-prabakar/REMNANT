@@ -76,3 +76,32 @@ def test_directive_parser_respects_quoted_commas():
 
 def test_vary_star_never_matches():
     assert vary_compatible({"vary": "*"}, recipient("a"), recipient("a")) is False
+
+
+def test_pilot_scenarios_separate_protocol_and_tenant_eligibility():
+    from pathlib import Path
+
+    import yaml
+
+    examples = Path(__file__).parents[2] / "research" / "phase-1" / "examples"
+    homogeneous = yaml.safe_load((examples / "pilot-homogeneous-eligible.example.yaml").read_text())
+    mixed = yaml.safe_load((examples / "pilot-mixed-tenant.example.yaml").read_text())
+
+    homogeneous_leader = homogeneous["cohort"]["leader"]
+    homogeneous_follower = homogeneous["cohort"]["followers"][0]
+    assert protocol_eligibility(homogeneous, homogeneous_follower, homogeneous_leader)[0] == "eligible"
+    assert application_eligibility(
+        homogeneous["policy_profile"]["application_policy"],
+        homogeneous_leader,
+        homogeneous_follower,
+    )[0] == "eligible"
+
+    mixed_leader = mixed["cohort"]["leader"]
+    same_tenant, cross_tenant = mixed["cohort"]["followers"]
+    assert protocol_eligibility(mixed, cross_tenant, mixed_leader)[0] == "eligible"
+    assert application_eligibility(
+        mixed["policy_profile"]["application_policy"], mixed_leader, same_tenant
+    )[0] == "eligible"
+    assert application_eligibility(
+        mixed["policy_profile"]["application_policy"], mixed_leader, cross_tenant
+    )[0] == "ineligible"
