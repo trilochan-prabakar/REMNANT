@@ -70,3 +70,15 @@ NGINX, Squid and Trickster integration smoke CI passed (runs [48068238220](https
 3. Run single-recipient, homogeneous eligible and heterogeneous eligible/ineligible controls with at least five pilot trials per primary experiment cell.
 4. Test basic and progressive Trickster modes independently and empirically establish T0/T1/T2 support.
 5. Complete the E01–E10 matrix for each adapter with phase support and evidence-grade reporting.
+
+## Provenance capture utility
+
+The Python analysis package now includes the `remnant-provenance` CLI. It hashes the exact scenario and adapter configuration files, records the source Git revision and runtime fingerprint, and inspects each proxy/origin image through the local Docker daemon. It distinguishes local image IDs from registry repository digests and explicitly marks missing immutable digests rather than inventing them. Unit tests cover byte-exact hashing, digest absence, and manifest metadata.
+
+- Implementation commit: `7d552a4df1bc13cd33dd7e5a6b49b59beffc5dc2`
+- Python analysis CI including Ruff and pytest passed: [run 48075099115](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48075099115).
+- Campaign commands for NGINX, Squid, Trickster basic and Trickster progressive are documented in `v5/adapters/README.md`.
+- The utility is currently an explicit pre-run capture step, not automatically invoked by the Rust runner. The resulting `provenance.json` must be kept beside the runner outputs for the same campaign.
+- The Squid digest previously observed in CI is not automatically substituted for the locally inspected image metadata; each campaign captures the actual local image state and platform.
+
+This closes the tooling/documentation gap for provenance capture, but actual per-campaign digest capture and E01–E10 experiments remain outstanding.
