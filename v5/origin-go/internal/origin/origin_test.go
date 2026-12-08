@@ -46,3 +46,20 @@ func TestEventsNeverIncludeCredentialsOrBodies(t *testing.T){
 }
 
 func waitEvent(t *testing.T,r *Recorder,typ string){t.Helper();deadline:=time.Now().Add(time.Second);for time.Now().Before(deadline){for _,e:=range r.Snapshot(0,100){if e.EventType==typ{return}};time.Sleep(time.Millisecond)};t.Fatalf("event %s not observed",typ)}
+
+func TestOriginEventsDoNotClaimProxyAttachment(t *testing.T) {
+ s,events:=fixture(t)
+ configure(t,s,Config{ExperimentID:"e",TrialID:"t",ScenarioID:"E01",Body:"sample"})
+ ts:=httptest.NewServer(s.DataHandler());defer ts.Close()
+ resp,err:=http.Get(ts.URL+"/v1/response?experiment_id=e");if err!=nil{t.Fatal(err)}
+ io.Copy(io.Discard,resp.Body);resp.Body.Close()
+ found:=false
+ for _,ev:=range events.Snapshot(0,100){
+  if ev.EventType=="origin_request_received"{
+   found=true
+   if ev.Evidence.Grade!="U"{t.Fatalf("origin event attachment grade = %q, want U",ev.Evidence.Grade)}
+   if ev.Evidence.Source!="origin-go-origin-observation-no-proxy-attachment-visibility"{t.Fatalf("unexpected evidence source: %q",ev.Evidence.Source)}
+  }
+ }
+ if !found{t.Fatal("origin_request_received event not observed")}
+}
