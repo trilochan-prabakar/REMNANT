@@ -189,9 +189,17 @@ pub async fn execute(
             let leader_client = client.clone();
             let leader_events = events.clone();
             let completion_ms = scenario.timeouts_ms.response_completion;
+            let leader_context = RequestContext {
+                client: leader_client,
+                url: leader_url,
+                recipient: leader,
+                phase: phase_label,
+                repetition,
+                events: leader_events,
+                completion_ms,
+            };
             let leader_task = tokio::spawn(async move {
-                capture_request(leader_client, leader_url, leader, phase_label.clone(), repetition,
-                    leader_events, started_tx, Some(header_tx), Some(first_tx), completion_ms).await
+                capture_request(leader_context, started_tx, Some(header_tx), Some(first_tx)).await
             });
 
             wait_signal(started_rx, scenario.timeouts_ms.follower_observation, "leader dispatch").await?;
@@ -199,10 +207,16 @@ pub async fn execute(
 
             match phase {
                 Phase::T0 => {
-                    let (follower_tasks, follower_started) = spawn_followers(
-                        &client, proxy_url, &experiment_id, &recipients[1..], phase.as_str(),
-                        repetition, &events, completion_ms,
-                    );
+                    let (follower_tasks, follower_started) = spawn_followers(FollowerLaunch {
+                        client: &client,
+                        proxy_url,
+                        experiment_id: &experiment_id,
+                        recipients: &recipients[1..],
+                        phase: phase.as_str(),
+                        repetition,
+                        events: &events,
+                        completion_ms,
+                    });
                     wait_all_started(follower_started, scenario.timeouts_ms.follower_observation).await?;
                     release(&client, control_url, token, &experiment_id, "release-headers").await?;
                     events.emit("phase_transition", None, None, json!({"phase":"T0","action":"headers_released"}))?;
@@ -215,10 +229,16 @@ pub async fn execute(
                     release(&client, control_url, token, &experiment_id, "release-headers").await?;
                     let header_info = wait_signal(header_rx, scenario.timeouts_ms.follower_observation, "leader response headers").await?;
                     events.emit("leader_headers_observed", Some(&leader_id), None, json!({"status":header_info.status}))?;
-                    let (follower_tasks, follower_started) = spawn_followers(
-                        &client, proxy_url, &experiment_id, &recipients[1..], phase.as_str(),
-                        repetition, &events, completion_ms,
-                    );
+                    let (follower_tasks, follower_started) = spawn_followers(FollowerLaunch {
+                        client: &client,
+                        proxy_url,
+                        experiment_id: &experiment_id,
+                        recipients: &recipients[1..],
+                        phase: phase.as_str(),
+                        repetition,
+                        events: &events,
+                        completion_ms,
+                    });
                     wait_all_started(follower_started, scenario.timeouts_ms.follower_observation).await?;
                     release(&client, control_url, token, &experiment_id, "release-body").await?;
                     events.emit("phase_transition", None, None, json!({"phase":"T1","action":"body_released"}))?;
@@ -232,10 +252,16 @@ pub async fn execute(
                     events.emit("leader_headers_observed", Some(&leader_id), None, json!({"status":header_info.status}))?;
                     let first_info = wait_signal(first_rx, scenario.timeouts_ms.follower_observation, "leader first body chunk").await?;
                     events.emit("leader_first_chunk_observed", Some(&leader_id), None, json!({"bytes":first_info.bytes}))?;
-                    let (follower_tasks, follower_started) = spawn_followers(
-                        &client, proxy_url, &experiment_id, &recipients[1..], phase.as_str(),
-                        repetition, &events, completion_ms,
-                    );
+                    let (follower_tasks, follower_started) = spawn_followers(FollowerLaunch {
+                        client: &client,
+                        proxy_url,
+                        experiment_id: &experiment_id,
+                        recipients: &recipients[1..],
+                        phase: phase.as_str(),
+                        repetition,
+                        events: &events,
+                        completion_ms,
+                    });
                     wait_all_started(follower_started, scenario.timeouts_ms.follower_observation).await?;
                     let later_chunks = scenario.origin_profile.chunks.len().saturating_sub(1);
                     for _ in 0..later_chunks {
@@ -339,19 +365,43 @@ async fn wait_signal<T>(rx: oneshot::Receiver<T>, timeout_ms: u64, label: &str) 
         .map_err(|_| anyhow!("{} channel closed", label))
 }
 
-fn spawn_followers(
-    client: &Client, proxy_url: &str, experiment_id: &str, recipients: &[Recipient],
-    phase: &str, repetition: u32, events: &EventLog, completion_ms: u64,
-) -> (Vec<JoinHandle<Result<RecipientResult>>>, Vec<oneshot::Receiver<()>>) {
+struct FollowerLaunch<'a> {
+    client: &'a Client,
+    proxy_url: &'a str,
+    experiment_id: &'a str,
+    recipients: &'a [Recipient],
+    phase: &'a str,
+    repetition: u32,
+    events: &'a EventLog,
+    completion_ms: u64,
+}
+
+struct RequestContext {
+    client: Client,
+    url: String,
+    recipient: Recipient,
+    phase: String,
+    repetition: u32,
+    events: EventLog,
+    completion_ms: u64,
+}
+
+fn spawn_followers(launch: FollowerLaunch<'_>) -> (Vec<JoinHandle<Result<RecipientResult>>>, Vec<oneshot::Receiver<()>>) {
     let mut tasks = Vec::new();
     let mut signals = Vec::new();
-    for recipient in recipients {
+    for recipient in launch.recipients {
         let (started_tx, started_rx) = oneshot::channel();
         signals.push(started_rx);
-        tasks.push(tokio::spawn(capture_request(
-            client.clone(), response_url(proxy_url, experiment_id), recipient.clone(), phase.to_owned(),
-            repetition, events.clone(), started_tx, None, None, completion_ms,
-        )));
+        let context = RequestContext {
+            client: launch.client.clone(),
+            url: response_url(launch.proxy_url, launch.experiment_id),
+            recipient: recipient.clone(),
+            phase: launch.phase.to_owned(),
+            repetition: launch.repetition,
+            events: launch.events.clone(),
+            completion_ms: launch.completion_ms,
+        };
+        tasks.push(tokio::spawn(capture_request(context, started_tx, None, None)));
     }
     (tasks, signals)
 }
@@ -364,15 +414,15 @@ async fn wait_all_started(signals: Vec<oneshot::Receiver<()>>, timeout_ms: u64) 
 }
 
 async fn capture_request(
-    client: Client, url: String, recipient: Recipient, phase: String, repetition: u32,
-    events: EventLog, started: oneshot::Sender<()>,
+    context: RequestContext,
+    started: oneshot::Sender<()>,
     headers_tx: Option<oneshot::Sender<HeaderInfo>>,
     first_tx: Option<oneshot::Sender<FirstChunkInfo>>,
-    _completion_ms: u64,
 ) -> Result<RecipientResult> {
+    let RequestContext { client, url, recipient, phase, repetition, events, completion_ms } = context;
     let start = Instant::now();
     let request_id = Uuid::new_v4().to_string();
-    let mut request = client.request(Method::GET, &url).timeout(Duration::from_millis(_completion_ms))
+    let mut request = client.request(Method::GET, &url).timeout(Duration::from_millis(completion_ms))
         .header("X-Remnant-Recipient", &recipient.recipient_id)
         .header("X-Remnant-Principal", &recipient.principal_label)
         .header("X-Remnant-Credential-Profile", &recipient.credential_profile)
@@ -433,7 +483,7 @@ async fn capture_request(
     Ok(RecipientResult {
         recipient_id:recipient.recipient_id, phase, repetition, status:Some(status.as_u16()),
         response_headers:headers, body_bytes:body.len() as u64, body_sha256:digest,
-        origin_request_id, elapsed_ms, first_chunk_ms: first_chunk_ms, error,
+        origin_request_id, elapsed_ms, first_chunk_ms, error,
     })
 }
 
