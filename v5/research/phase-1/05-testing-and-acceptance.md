@@ -38,3 +38,5 @@ Every confirmed failure becomes a minimized regression with failing seed and exa
 - Report invalid, unsupported and inconclusive trials separately.
 
 A phase exits only when implementation matches specification, tests pass, docs/examples update, relevant CI is green, provenance is recorded and commit is verified. Phase 1 is specification-only and requires schema/YAML validation and consistency review, not application code.
+- Runner event envelopes must not assign attachment grade A to client-side dispatch/response observations. Without proxy-internal or stable correlated native evidence, attachment grade remains U; shared origin IDs/timing may support C only after independent correlation analysis.
+- Scenario validation must support a single-recipient baseline with an empty follower list, as well as homogeneous and heterogeneous cohorts.
