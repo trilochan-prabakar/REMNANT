@@ -20,7 +20,7 @@ The Rust runner coordinates a deterministic logical cohort against a proxy confi
       --origin-control-url http://127.0.0.1:8089 \
       --output-dir ./artifacts/e10-run
 
-Set `REMNANT_CONTROL_TOKEN` if the Go control listener requires a token. The runner never sends raw credentials: it transmits synthetic principal and credential-profile labels only. Request-context fields are sent as synthetic `X-Remnant-Context-*` headers; explicit Vary fields are sent using their configured header names.
+Set `REMNANT_CONTROL_TOKEN` if the Go control listener requires a token. The runner never sends raw credentials: it sends generated synthetic Authorization values and profile labels; no real credential is accepted or persisted. Request-context fields are sent as synthetic `X-Remnant-Context-*` headers; explicit Vary fields are sent using their configured header names.
 
 ## Phase scheduling
 

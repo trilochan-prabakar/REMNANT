@@ -117,7 +117,7 @@ pub fn validate(s: &Scenario) -> Result<()> {
     for recipient in std::iter::once(&s.cohort.leader).chain(s.cohort.followers.iter()) {
         if !valid_id(&recipient.recipient_id) { bail!("invalid recipient_id: {}", recipient.recipient_id); }
         if !ids.insert(&recipient.recipient_id) { bail!("duplicate recipient_id: {}", recipient.recipient_id); }
-        if recipient.principal_label.is_empty() || recipient.credential_profile.is_empty() { bail!("recipient principal and credential profile are required"); }
+        if !valid_id(&recipient.principal_label) || !valid_id(&recipient.credential_profile) { bail!("recipient principal and credential profile must be safe synthetic labels"); }
     }
     let mut phases = std::collections::HashSet::new();
     for phase in &s.phase_plan {

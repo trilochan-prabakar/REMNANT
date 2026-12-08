@@ -60,21 +60,33 @@ impl EventLog {
     }
 
     fn emit(&self, event_type: &str, recipient_id: Option<&str>, request_id: Option<&str>, payload: Value) -> Result<()> {
+        let mut file = self.file.lock().map_err(|_| anyhow!("event log mutex poisoned"))?;
         let seq = self.sequence.fetch_add(1, Ordering::SeqCst) + 1;
         let event = EventEnvelope {
-            schema_version: "1.0.0", event_id: Uuid::new_v4().to_string(),
-            experiment_id: self.experiment_id.clone(), trial_id: self.trial_id.clone(),
-            scenario_id: self.scenario_id.clone(), component: "runner-rust",
-            event_type: event_type.to_owned(), sequence: seq, occurred_at_utc: Utc::now(),
+            schema_version: "1.0.0",
+            event_id: Uuid::new_v4().to_string(),
+            experiment_id: self.experiment_id.clone(),
+            trial_id: self.trial_id.clone(),
+            scenario_id: self.scenario_id.clone(),
+            component: "runner-rust",
+            event_type: event_type.to_owned(),
+            sequence: seq,
+            occurred_at_utc: Utc::now(),
             monotonic_ns: self.started.elapsed().as_nanos().min(u64::MAX as u128) as u64,
-            clock_domain: "runner-rust-process", request_id: request_id.map(str::to_owned),
-            recipient_id: recipient_id.map(str::to_owned), flight_id: None, proxy_id: None,
-            evidence: Evidence { grade: "A", source: "runner-rust-direct-observation", correlation_keys: vec![] },
+            clock_domain: "runner-rust-process",
+            request_id: request_id.map(str::to_owned),
+            recipient_id: recipient_id.map(str::to_owned),
+            flight_id: None,
+            proxy_id: None,
+            evidence: Evidence {
+                grade: "A",
+                source: "runner-rust-direct-observation",
+                correlation_keys: vec![],
+            },
             payload,
         };
-        let mut file = self.file.lock().map_err(|_| anyhow!("event log mutex poisoned"))?;
         serde_json::to_writer(&mut *file, &event)?;
-        file.write_all(b"\n")?;
+        file.write_all(b"\\n")?;
         file.flush()?;
         Ok(())
     }
@@ -358,20 +370,22 @@ async fn capture_request(
 ) -> Result<RecipientResult> {
     let start = Instant::now();
     let request_id = Uuid::new_v4().to_string();
-    let _ = events.emit("request_dispatched", Some(&recipient.recipient_id), Some(&request_id),
-        json!({"phase":phase,"repetition":repetition,"principal_label":recipient.principal_label}));
     let mut request = client.request(Method::GET, &url).timeout(Duration::from_millis(_completion_ms))
         .header("X-Remnant-Recipient", &recipient.recipient_id)
         .header("X-Remnant-Principal", &recipient.principal_label)
-        .header("X-Remnant-Credential-Profile", &recipient.credential_profile);
+        .header("X-Remnant-Credential-Profile", &recipient.credential_profile)
+        .header("Authorization", format!("Bearer remnant-synthetic-{}", recipient.credential_profile));
     for (key,value) in &recipient.request_context {
         request = request.header(format!("X-Remnant-Context-{}", safe_header_suffix(key)), value);
     }
     for (key,value) in &recipient.vary_values {
         request = request.header(key, value);
     }
+    let _ = events.emit("request_dispatched", Some(&recipient.recipient_id), Some(&request_id),
+        json!({"phase":phase,"repetition":repetition,"principal_label":recipient.principal_label}));
     let _ = started.send(());
-    let response = match client.execute(request.build()?).await {
+    let built_request = request.build()?;
+    let response = match client.execute(built_request).await {
         Ok(r) => r,
         Err(e) => {
             let message = safe_error(&e);

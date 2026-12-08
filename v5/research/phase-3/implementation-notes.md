@@ -7,7 +7,7 @@ The runner executes a frozen YAML scenario against a proxy configured to forward
 - `remnant-runner validate --scenario <scenario.yaml>`
 - `remnant-runner run --scenario <scenario.yaml> --proxy-url <proxy-base-url> --origin-control-url <private-origin-control-url> --output-dir <artifact-directory>`
 
-Set `REMNANT_CONTROL_TOKEN` when the Go control plane requires it. No raw credentials are accepted or emitted. Credential profiles and principal labels are synthetic metadata.
+Set `REMNANT_CONTROL_TOKEN` when the Go control plane requires it. No raw credentials are accepted or emitted. Credential profiles and principal labels are synthetic metadata. For Authorization test cases, the runner constructs a synthetic Bearer value from the profile label; it never accepts or persists a real token.
 
 ## Scheduling
 - T0 waits for the leader's origin-arrival event, dispatches followers, then releases headers.
