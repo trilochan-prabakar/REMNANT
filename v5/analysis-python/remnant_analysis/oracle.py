@@ -185,7 +185,7 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
         validity = "valid"
         if "trial_started" not in event_types or "trial_finished" not in event_types:
             validity = "invalid_trial"
-        elif not origin_for_trial or "request_received" not in origin_types:
+        elif not origin_for_trial or "origin_request_received" not in origin_types:
             validity = "origin_error"
         for recipient_id, row in sorted(rows.items()):
             recipient = recipients.get(recipient_id)
