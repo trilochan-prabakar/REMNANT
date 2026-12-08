@@ -10,6 +10,6 @@ Every adapter must provide a pinned version/image digest, reproducible configura
 |---|---|---|---|---|
 | NGINX | proxy_cache_lock / single cache-element population | Passed | E01–E10 pending | C/U only |
 | Squid | collapsed_forwarding | Passed | E01–E10 pending | C/U pending native-log correlation |
-| Trickster | basic/progressive collapsed forwarding | Planned | Pending | Pending |
+| Trickster | basic/progressive collapsed forwarding | Initial implementation; CI pending | E01–E10 pending | C/U pending |
 
 The Phase 1 capability registry remains a design baseline until exact versions/configurations pass the integration matrix. Use synthetic data and isolated lab traffic only.

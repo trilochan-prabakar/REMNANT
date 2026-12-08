@@ -1,0 +1,40 @@
+listeners:
+  default_listener:
+    protocol: http
+    address: "0.0.0.0"
+    port: 8480
+
+caches:
+  default:
+    provider: memory
+    memory:
+      max_size_bytes: 67108864
+
+backends:
+  default:
+    provider: reverseproxycache
+    origin_url: http://origin:8088
+    cache_name: default
+    any_host_routing: true
+    max_object_size_bytes: 8388608
+    paths:
+      - path: /
+        match_type: prefix
+        methods: [GET, HEAD]
+        handler: proxycache
+        collapsed_forwarding: progressive
+        cache_key_headers:
+          - X-Remnant-Context-Tenant
+          - X-Remnant-Context-Principal
+          - X-Remnant-Context-Policy
+          - X-Remnant-Context-Credential
+          - Accept-Language
+        response_headers:
+          X-Remnant-Proxy: trickster-progressive
+
+access_log:
+  filename: stdout
+  format: json
+
+logging:
+  log_level: info

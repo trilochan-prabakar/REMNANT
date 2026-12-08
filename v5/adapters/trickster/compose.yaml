@@ -1,0 +1,42 @@
+services:
+  origin:
+    build:
+      context: ../../..
+      dockerfile: v5/adapters/nginx/Dockerfile.origin
+    command: ["-data-listen","0.0.0.0:8088","-control-listen","0.0.0.0:8089"]
+    expose: ["8088","8089"]
+    ports: ["127.0.0.1:8189:8089"]
+    networks: [remnant_backend, remnant_control]
+    healthcheck:
+      test: ["CMD","/bin/sh","-c","wget -q -O - http://127.0.0.1:8088/healthz >/dev/null"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  trickster-basic:
+    image: ghcr.io/trickstercache/trickster:2.2.0
+    command: ["-config","/etc/trickster/trickster.yaml"]
+    depends_on:
+      origin:
+        condition: service_healthy
+    ports: ["127.0.0.1:8480:8480"]
+    volumes:
+      - ./trickster-basic.yaml:/etc/trickster/trickster.yaml:ro
+    networks: [remnant_backend, remnant_frontend]
+  trickster-progressive:
+    image: ghcr.io/trickstercache/trickster:2.2.0
+    command: ["-config","/etc/trickster/trickster.yaml"]
+    depends_on:
+      origin:
+        condition: service_healthy
+    ports: ["127.0.0.1:8482:8480"]
+    volumes:
+      - ./trickster-progressive.yaml:/etc/trickster/trickster.yaml:ro
+    networks: [remnant_backend, remnant_frontend]
+networks:
+  remnant_backend:
+    driver: bridge
+    internal: true
+  remnant_control:
+    driver: bridge
+  remnant_frontend:
+    driver: bridge

@@ -33,6 +33,20 @@ The Squid lab is implemented under `v5/adapters/squid/`:
 
 The Python analysis workflow [48068398857](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48068398857) passed both Ruff and the unit test suite after correcting import ordering.
 
+## Trickster third integration slice
+
+An initial Trickster 2.2.0 lab is implemented under `v5/adapters/trickster/`:
+
+- Two independent instances exercise basic and progressive collapsed forwarding separately.
+- Both use the official `reverseproxycache` backend and `proxycache` handler.
+- The progressive path explicitly sets `collapsed_forwarding: progressive`; the basic path explicitly selects `basic`.
+- The initial cache key includes synthetic tenant, principal, policy and credential context headers plus Accept-Language.
+- Each instance has an independent in-memory cache and a separate loopback listener.
+- The origin control plane is isolated from the internal origin data plane.
+- The smoke test uses a synthetic `no-store` response to validate route/configuration only; it is not a collapsed-forwarding test.
+- Official documentation lists conservative refusal conditions including non-GET/HEAD methods, non-200 status, private/no-store, Set-Cookie, unsafe Authorization, Vary mismatch, event streams and oversized responses. These are treated as proxy-specific behavior to validate, not assumptions applied to every proxy.
+- T0/T1/T2 phase support is not claimed until measured on this exact build.
+
 ## CI findings and corrections
 
 The first NGINX workflow attempt showed that publishing ports from a Docker network marked `internal: true` did not make the service reachable from the GitHub-hosted runner. The adapter topologies were corrected to separate internal backend traffic from the loopback-published frontend and control networks; the corrected NGINX workflow passed.
@@ -47,11 +61,12 @@ For Squid specifically, the documented timing window must be respected when clas
 
 ## Validation status
 
-NGINX and Squid integration smoke CI passed. Python oracle lint and unit-test CI passed. E01–E10 research capability validation remains pending. Trickster is the next deep integration.
+NGINX and Squid integration smoke CI passed. Python oracle lint and unit-test CI passed. Trickster's initial implementation is committed but CI and research capability validation are pending. E01–E10 validation remains pending for all proxies.
 
 ## Remaining acceptance work
 
-1. Capture the exact Squid and NGINX image digests in each run manifest.
-2. Capture config/image fingerprints and provide deterministic cache-state reset.
-3. Run single-recipient, homogeneous and heterogeneous controls with at least five pilot trials.
-4. Add Trickster basic and progressive modes, then validate each mode separately.
+1. Verify Trickster config parsing, both service startups and both route smoke tests.
+2. Resolve and record immutable image digests for all proxy and origin images.
+3. Capture config/image fingerprints and provide deterministic cache-state reset.
+4. Run single-recipient, homogeneous and heterogeneous controls with at least five pilot trials.
+5. Complete the E01–E10 matrix for each adapter with phase support and evidence-grade reporting.
