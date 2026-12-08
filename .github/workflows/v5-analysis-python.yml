@@ -5,6 +5,7 @@ on:
     paths:
       - "v5/analysis-python/**"
       - "v5/research/phase-1/**"
+      - "v5/adapters/run-campaign.sh"
       - ".github/workflows/v5-analysis-python.yml"
   pull_request:
     paths:
@@ -35,3 +36,8 @@ jobs:
         run: ruff check remnant_analysis tests
       - name: Tests
         run: pytest
+      - name: Validate campaign launcher
+        working-directory: .
+        run: |
+          bash -n v5/adapters/run-campaign.sh
+          bash v5/adapters/run-campaign.sh --help
