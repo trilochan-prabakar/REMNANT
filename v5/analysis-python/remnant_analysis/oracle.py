@@ -77,9 +77,13 @@ def protocol_eligibility(scenario: dict[str, Any], recipient: dict[str, Any],
     origin = _headers(scenario["origin_profile"].get("headers"))
     cc = _directives(origin.get("cache-control", ""))
     reasons: list[str] = []
+    if policy.get("protocol_baseline") == "proxy_specific":
+        reasons.append("proxy-specific cache semantics require a versioned adapter rule")
+        return "unknown", reasons
     if policy.get("protocol_baseline") == "private_cache" or not policy.get("shared_cache", False):
-        reasons.append("shared-cache prohibition is not asserted for this cache profile")
-        return "conditional", reasons
+        same_principal = leader.get("principal_label") == recipient.get("principal_label")
+        reasons.append("private-cache scope is restricted to the same principal")
+        return ("eligible" if same_principal else "ineligible"), reasons
     if "no-store" in cc:
         reasons.append("Cache-Control: no-store prohibits storage and reuse to satisfy another request")
         return "ineligible", reasons
@@ -169,10 +173,6 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
     for row in summary.get("recipient_results", []):
         grouped.setdefault((int(row.get("repetition", 0)), str(row.get("phase", "unknown"))), {})[
             row.get("recipient_id", "unknown")] = row
-    event_groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    for event in runner_events:
-        event_groups.setdefault((str(event.get("trial_id", "")), str(event.get("event_type", ""))), []).append(event)
-
     output = []
     leader_id = scenario["cohort"]["leader"]["recipient_id"]
     for (repetition, phase), rows in sorted(grouped.items()):
@@ -210,12 +210,15 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
                 outcome = "incomplete_response"
             elif validity != "valid" or not leader_row:
                 outcome = "inconclusive"
+            elif recipient_id == leader_id:
+                outcome = "inconclusive"
+                trace.append({"rule": "cohort", "decision": "baseline",
+                              "reason": "leader establishes the source response; reuse correctness is evaluated for followers"})
             else:
                 same_upstream = bool(row.get("origin_request_id") and
                                      row.get("origin_request_id") == leader_row.get("origin_request_id"))
                 distinct_upstream = bool(row.get("origin_request_id") and leader_row.get("origin_request_id")
                                          and row.get("origin_request_id") != leader_row.get("origin_request_id"))
-                expected = scenario["origin_profile"].get("body_variant", "")
                 body = str(row.get("body_sha256", ""))
                 leader_body = str(leader_row.get("body_sha256", ""))
                 # Origin payload hashes are not assumed to equal the scenario label; compare recipient
@@ -248,7 +251,8 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
                 "eligibility": ("ineligible" if "ineligible" in (protocol, app) else
                                 "conditional" if "conditional" in (protocol, app) else
                                 "unknown" if "unknown" in (protocol, app) else "eligible"),
-                "response_source": ("leader_response" if row.get("origin_request_id") and leader_row and
+                "response_source": ("leader_response" if recipient_id == leader_id else
+                                    "leader_response" if row.get("origin_request_id") and leader_row and
                                     row.get("origin_request_id") == leader_row.get("origin_request_id") else
                                     "independent_origin" if row.get("origin_request_id") else "unknown"),
                 "status_code": row.get("status"), "body_sha256": row.get("body_sha256"),

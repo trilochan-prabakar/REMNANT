@@ -1,5 +1,3 @@
-import json
-
 from remnant_analysis.oracle import (
     application_eligibility, protocol_eligibility, vary_compatible, _directives,
 )
