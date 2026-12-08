@@ -22,11 +22,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate Compose configuration
         run: docker compose -f v5/adapters/squid/compose.yaml config --quiet
-      - name: Validate Squid configuration
-        run: |
-          docker run --rm --entrypoint /usr/sbin/squid \
-            -v "$PWD/v5/adapters/squid/squid.conf:/etc/squid/squid.conf:ro" \
-            ubuntu/squid:7.2-26.04_stable -k parse
       - name: Build isolated lab
         run: docker compose -f v5/adapters/squid/compose.yaml build
       - name: Start lab

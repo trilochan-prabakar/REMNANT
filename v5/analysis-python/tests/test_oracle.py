@@ -1,5 +1,8 @@
 from remnant_analysis.oracle import (
-    application_eligibility, protocol_eligibility, vary_compatible, _directives,
+    _directives,
+    application_eligibility,
+    protocol_eligibility,
+    vary_compatible,
 )
 
 
