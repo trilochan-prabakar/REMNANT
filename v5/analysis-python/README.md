@@ -37,3 +37,15 @@ Repeat the event flags for each phase/repetition file. Inputs are read-only; out
 - This first oracle release deliberately does not infer header equivalence from arbitrary headers or treat equal body hashes as proof of coalescing.
 
 The implementation is deterministic and rule-based. It is not an AI/ML correctness oracle and does not replace a full RFC implementation. Its classifications are bounded by the captured artifacts and explicit scenario policy.
+
+## Capture campaign provenance
+
+Install the package in editable mode and ensure the selected Docker images are present:
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+From the selected adapter directory, invoke `remnant-provenance` before the trial. Supply the exact scenario, every effective Compose/proxy configuration file, each proxy image reference, the local origin image ID (for example, `docker compose images -q origin`), and an output path inside the run artifact directory. The adapter guide at `v5/adapters/README.md` contains ready-to-run commands for NGINX, Squid and both Trickster modes.
+
+The manifest records SHA-256 hashes for the scenario and configuration files, source Git revision, runtime fingerprint, and Docker-inspected image IDs/repository digests. A local image ID is not a registry digest. When Docker exposes no repository digest, the manifest records that absence explicitly; do not mark the campaign reproducible until the missing immutable identity is resolved. Preserve the manifest with the Rust runner's outputs. It does not prove internal proxy attachment.
