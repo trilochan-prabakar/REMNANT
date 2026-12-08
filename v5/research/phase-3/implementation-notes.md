@@ -19,7 +19,7 @@ The runner uses oneshot signals and origin event observations for transitions. P
 ## Evidence outputs
 - Scenario snapshot.
 - Per-trial/phase runner JSONL events using schema version 1.0.0.
-- Recipient results with status, response headers, body byte count, SHA-256, origin request ID and elapsed/first-byte timing.
+- Recipient results with status, response headers, body byte count, SHA-256, origin request ID and elapsed/first-chunk timing.
 - Run manifest listing event files and seed metadata.
 
 Origin and runner monotonic clocks are process-local. Preserve both streams; do not compare their monotonic values directly.

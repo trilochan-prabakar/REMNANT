@@ -91,7 +91,7 @@ struct RecipientResult {
     body_sha256: String,
     origin_request_id: Option<String>,
     elapsed_ms: u128,
-    first_byte_ms: Option<u128>,
+    first_chunk_ms: Option<u128>,
     error: Option<String>,
 }
 
@@ -127,7 +127,6 @@ struct OriginConfig<'a> {
     gate_after_first_chunk: bool,
 }
 
-#[derive(Deserialize)]
 pub async fn execute(
     scenario: Scenario,
     proxy_url: &str,
@@ -172,6 +171,7 @@ pub async fn execute(
             let (first_tx, first_rx) = oneshot::channel();
             let (started_tx, started_rx) = oneshot::channel();
             let leader = recipients[0].clone();
+            let leader_id = leader.recipient_id.clone();
             let phase_label = phase.as_str().to_owned();
             let leader_url = response_url(proxy_url, &experiment_id);
             let leader_client = client.clone();
@@ -202,7 +202,7 @@ pub async fn execute(
                 Phase::T1 => {
                     release(&client, control_url, token, &experiment_id, "release-headers").await?;
                     let header_info = wait_signal(header_rx, scenario.timeouts_ms.follower_observation, "leader response headers").await?;
-                    events.emit("leader_headers_observed", Some(&leader.recipient_id), None, json!({"status":header_info.status}))?;
+                    events.emit("leader_headers_observed", Some(&leader_id), None, json!({"status":header_info.status}))?;
                     let (follower_tasks, follower_started) = spawn_followers(
                         &client, proxy_url, &experiment_id, &recipients[1..], phase.as_str(),
                         repetition, &events, completion_ms,
@@ -390,14 +390,14 @@ async fn capture_request(
     if let Some(tx) = headers_tx { let _ = tx.send(HeaderInfo{status:status.as_u16(),headers:headers.clone()}); }
     let mut stream = response.bytes_stream();
     let mut body = Vec::new();
-    let mut first_byte_ms = None;
+    let mut first_chunk_ms = None;
     let mut first_tx = first_tx;
     let mut stream_error = None;
     while let Some(item) = stream.next().await {
         match item {
             Ok(bytes) => {
-                if first_byte_ms.is_none() {
-                    first_byte_ms = Some(start.elapsed().as_millis());
+                if first_chunk_ms.is_none() {
+                    first_chunk_ms = Some(start.elapsed().as_millis());
                     if let Some(tx) = first_tx.take() { let _ = tx.send(FirstChunkInfo{bytes:bytes.len()}); }
                 }
                 if body.len().saturating_add(bytes.len()) > 8 * 1024 * 1024 { stream_error = Some("response exceeds 8 MiB runner capture limit".into()); break; }
@@ -417,7 +417,7 @@ async fn capture_request(
     Ok(RecipientResult {
         recipient_id:recipient.recipient_id, phase, repetition, status:Some(status.as_u16()),
         response_headers:headers, body_bytes:body.len() as u64, body_sha256:digest,
-        origin_request_id, elapsed_ms, first_byte_ms, error,
+        origin_request_id, elapsed_ms, first_chunk_ms: first_chunk_ms, error,
     })
 }
 
@@ -426,7 +426,7 @@ fn empty_result(recipient: Recipient, phase: String, repetition: u32, start: Ins
         recipient_id:recipient.recipient_id, phase, repetition, status:None,
         response_headers:BTreeMap::new(), body_bytes:0,
         body_sha256:hex::encode(Sha256::digest([])), origin_request_id:None,
-        elapsed_ms:start.elapsed().as_millis(), first_byte_ms:None, error,
+        elapsed_ms:start.elapsed().as_millis(), first_chunk_ms:None, error,
     }
 }
 
