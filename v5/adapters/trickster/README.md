@@ -8,6 +8,7 @@
   - Basic collapsed forwarding: host port `8480`.
   - Progressive collapsed forwarding: host port `8482`.
 - Each instance has an isolated in-memory cache and an explicit cache-key header list.
+- `experiment_id` is explicitly included in `cache_key_params`; Trickster does not include arbitrary query parameters in the cache key by default. This prevents one trial's cached object from satisfying the next trial's cold-origin gate.
 - CI run [48073554118](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48073554118) passed on December 8, 2026. Both basic and progressive instances started and passed route smoke checks.
 - The workflow did not emit an image digest or artifact. The immutable platform-specific digest remains **not captured**; resolve it and place it in each campaign manifest before research runs.
 
