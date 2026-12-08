@@ -26,7 +26,7 @@ jobs:
           workspaces: v5/runner-rust
       - name: Format
         working-directory: v5/runner-rust
-        run: cargo fmt --all
+        run: cargo fmt --all -- --check
       - name: Tests
         working-directory: v5/runner-rust
         run: cargo test --all-targets
