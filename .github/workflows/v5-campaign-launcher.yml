@@ -1,0 +1,25 @@
+name: REMNANT V5 Campaign Launcher
+
+on:
+  push:
+    paths:
+      - "v5/adapters/run-campaign.sh"
+      - ".github/workflows/v5-campaign-launcher.yml"
+  pull_request:
+    paths:
+      - "v5/adapters/run-campaign.sh"
+      - ".github/workflows/v5-campaign-launcher.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Bash syntax
+        run: bash -n v5/adapters/run-campaign.sh
+      - name: Validate help output
+        run: v5/adapters/run-campaign.sh --help
