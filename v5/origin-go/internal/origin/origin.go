@@ -10,6 +10,7 @@ import (
  "io"
  "net/http"
  "os"
+ "path/filepath"
  "strconv"
  "strings"
  "sync"
@@ -38,7 +39,7 @@ type Event struct {
  Evidence Evidence `json:"evidence"`; Payload map[string]any `json:"payload"`
 }
 type Recorder struct { mu sync.Mutex; start time.Time; seq uint64; events []Event; file *os.File }
-func NewRecorder(path string)(*Recorder,error){r:=&Recorder{start:time.Now()};if path!=""{f,e:=os.OpenFile(path,os.O_CREATE|os.O_APPEND|os.O_WRONLY,0600);if e!=nil{return nil,e};r.file=f};return r,nil}
+func NewRecorder(path string)(*Recorder,error){r:=&Recorder{start:time.Now()};if path!=""{if err:=os.MkdirAll(filepath.Dir(path),0700);err!=nil{return nil,err};f,e:=os.OpenFile(path,os.O_CREATE|os.O_APPEND|os.O_WRONLY,0600);if e!=nil{return nil,e};r.file=f};return r,nil}
 func(r *Recorder)Close()error{r.mu.Lock();defer r.mu.Unlock();if r.file!=nil{return r.file.Close()};return nil}
 func(r *Recorder)Emit(c Config,typ,req,recipient string,payload map[string]any) Event{
  now:=time.Now().UTC()
@@ -151,3 +152,6 @@ func hop(k string)bool{switch strings.ToLower(k){case "connection","keep-alive",
 func newID()string{b:=make([]byte,16);if _,e:=rand.Read(b);e!=nil{return strconv.FormatInt(time.Now().UnixNano(),16)};return hex.EncodeToString(b)}
 func jsonOut(w http.ResponseWriter,status int,v any){w.Header().Set("Content-Type","application/json");w.Header().Set("Cache-Control","no-store");w.Header().Set("X-Content-Type-Options","nosniff");w.WriteHeader(status);_=json.NewEncoder(w).Encode(v)}
 func method(w http.ResponseWriter){jsonOut(w,405,map[string]string{"error":"method not allowed"})}
+
+func validHeaderName(v string)bool{if v==""{return false};for _,r:=range v{if !(r>='a'&&r<='z'||r>='A'&&r<='Z'||r>='0'&&r<='9'||strings.ContainsRune("!#$%&'*+-.^_`|~",r)){return false}};return true}
+func validHeaderValue(v string)bool{for _,r:=range v{if r<0x20&&r!='\t'||r==0x7f{return false}};return true}
