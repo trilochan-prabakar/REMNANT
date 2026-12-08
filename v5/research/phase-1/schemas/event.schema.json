@@ -107,6 +107,7 @@
       ],
       "properties": {
         "grade": {
+          "description": "Attachment evidence grade: A direct, B corroborated, C inferred, U unobserved. This is not a general event-record quality score.",
           "enum": [
             "A",
             "B",
