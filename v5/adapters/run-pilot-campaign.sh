@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage:
+  bash v5/adapters/run-pilot-campaign.sh \
+    --adapter-dir v5/adapters/nginx \
+    --proxy-url http://127.0.0.1:8080 \
+    --origin-control-url http://127.0.0.1:8089 \
+    --proxy-image nginx:1.30.8-alpine \
+    --output-root v5/adapters/nginx/artifacts/pilot \
+    --config compose.yaml --config nginx.conf
+
+The adapter must already be built and running. Run from the repository root.
+This executes the three five-trial T0 pilot scenarios and produces an oracle
+report for each. It does not reset cache state or start/stop services.
+EOF
+}
+
+adapter_dir=""
+proxy_url=""
+origin_control_url=""
+proxy_image=""
+output_root=""
+configs=()
+
+while (($#)); do
+  case "$1" in
+    --adapter-dir|--proxy-url|--origin-control-url|--proxy-image|--output-root|--config)
+      if (($# < 2)); then
+        echo "missing value for $1" >&2
+        usage >&2
+        exit 2
+      fi
+      key="$1"
+      value="$2"
+      shift 2
+      case "$key" in
+        --adapter-dir) adapter_dir="$value" ;;
+        --proxy-url) proxy_url="$value" ;;
+        --origin-control-url) origin_control_url="$value" ;;
+        --proxy-image) proxy_image="$value" ;;
+        --output-root) output_root="$value" ;;
+        --config) configs+=("$value") ;;
+      esac
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "unknown argument: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [[ -z "$adapter_dir" || -z "$proxy_url" || -z "$origin_control_url" ||
+      -z "$proxy_image" || -z "$output_root" || ${#configs[@]} -eq 0 ]]; then
+  usage >&2
+  exit 2
+fi
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd -- "$script_dir/../.." && pwd)"
+adapter_path="$repo_root/$adapter_dir"
+output_path="$repo_root/$output_root"
+
+if [[ ! -d "$adapter_path" || ! -f "$adapter_path/compose.yaml" ]]; then
+  echo "adapter directory or compose.yaml not found: $adapter_path" >&2
+  exit 2
+fi
+command -v remnant-analyze >/dev/null || {
+  echo "remnant-analyze is not installed; run: python -m pip install -e \"$repo_root/v5/analysis-python\"" >&2
+  exit 127
+}
+
+mkdir -p "$output_path"
+cd "$adapter_path"
+
+scenarios=(
+  "$repo_root/v5/research/phase-1/examples/pilot-single-recipient.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/pilot-homogeneous-eligible.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/pilot-mixed-tenant.example.yaml"
+)
+
+for scenario in "${scenarios[@]}"; do
+  scenario_name="$(basename "$scenario" .example.yaml)"
+  run_dir="$output_path/$scenario_name"
+  run_args=(
+    --scenario "$scenario"
+    --proxy-url "$proxy_url"
+    --origin-control-url "$origin_control_url"
+    --proxy-image "$proxy_image"
+    --output-dir "$run_dir"
+  )
+  for config in "${configs[@]}"; do
+    run_args+=(--config "$config")
+  done
+
+  bash "$script_dir/run-campaign.sh" "${run_args[@]}"
+
+  runner_files=("$run_dir"/trial-*.jsonl)
+  origin_files=("$run_dir"/origin-trial-*.jsonl)
+  if [[ ! -e "${runner_files[0]}" || ! -e "${origin_files[0]}" ]]; then
+    echo "missing runner/origin event files for $scenario_name" >&2
+    exit 1
+  fi
+
+  analysis_args=(
+    --scenario "$scenario"
+    --results "$run_dir/recipient-results.json"
+    --output "$run_dir/analysis-report.json"
+  )
+  for event_file in "${runner_files[@]}"; do
+    analysis_args+=(--runner-events "$event_file")
+  done
+  for event_file in "${origin_files[@]}"; do
+    analysis_args+=(--origin-events "$event_file")
+  done
+  remnant-analyze "${analysis_args[@]}"
+done
