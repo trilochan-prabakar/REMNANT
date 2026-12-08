@@ -160,6 +160,18 @@ def _stable_headers(headers: dict[str, Any]) -> dict[str, str]:
     normalized = _headers(headers)
     return {k: v for k, v in normalized.items() if k not in VOLATILE_HEADERS}
 
+def expected_body_sha256(scenario: dict[str, Any], recipient: dict[str, Any]) -> str | None:
+    """Return the expected deterministic canary digest when the scenario defines one."""
+    variants = scenario["origin_profile"].get("body_variants_by_context", {})
+    for context_key, choices in variants.items():
+        value = recipient.get("request_context", {}).get(context_key)
+        if value in choices:
+            body = ("REMNANT-V5:{}:{}\\n".format(
+                scenario["scenario_id"], choices[value]
+            )).encode()
+            return hashlib.sha256(body).hexdigest()
+    return None
+
 
 def analyze(scenario_path: str | Path, results_path: str | Path,
             runner_event_paths: list[str | Path] | None = None,
@@ -221,10 +233,8 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
                                          and row.get("origin_request_id") != leader_row.get("origin_request_id"))
                 body = str(row.get("body_sha256", ""))
                 leader_body = str(leader_row.get("body_sha256", ""))
-                # Origin payload hashes are not assumed to equal the scenario label; compare recipient
-                # responses and the runner's own complete capture.
-                mismatch = same_upstream and protocol == "eligible" and app == "eligible" and body != leader_body
-                if mismatch:
+                expected_body = expected_body_sha256(scenario, recipient)
+                if same_upstream and protocol == "eligible" and app == "eligible" and body != leader_body:
                     outcome = "representation_mismatch"
                 elif same_upstream and (protocol == "ineligible" or app == "ineligible"):
                     outcome = "unauthorized_reuse"
@@ -256,6 +266,7 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
                                     row.get("origin_request_id") == leader_row.get("origin_request_id") else
                                     "independent_origin" if row.get("origin_request_id") else "unknown"),
                 "status_code": row.get("status"), "body_sha256": row.get("body_sha256"),
+                "expected_body_sha256": expected_body_sha256(scenario, recipient),
                 "body_bytes": row.get("body_bytes"), "header_fingerprint": hashlib.sha256(
                     json.dumps(_stable_headers(row.get("response_headers", {})), sort_keys=True).encode()
                 ).hexdigest(),
@@ -268,7 +279,9 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
                 "completion": completion,
                 "dimensions": {"protocol": "pass" if protocol == "eligible" else
                                "fail" if protocol == "ineligible" else protocol,
-                               "representation": "unknown", "application": "pass" if app == "eligible" else
+                               "representation": ("unknown" if expected_body_sha256(scenario, recipient) is None else
+                                                  "pass" if row.get("body_sha256") == expected_body_sha256(scenario, recipient) else "fail"),
+                               "application": "pass" if app == "eligible" else
                                "fail" if app == "ineligible" else app},
                 "trial_validity": validity, "rule_trace": trace,
                 "limitations": ["origin request count or shared origin ID does not prove internal follower attachment",
