@@ -10,7 +10,7 @@ from remnant_analysis.provenance import build_manifest, inspect_image, sha256_fi
 def test_sha256_file_hashes_exact_bytes(tmp_path: Path) -> None:
     sample = tmp_path / "scenario.yaml"
     sample.write_bytes(b"scenario: test\n")
-    assert sha256_file(sample) == "7e9f6d3d5c2c5e4a6a1f7d0a1e2a1d4a5e7f3a7c5c8f5f5c7f6f0f0e0e0e0e0e" or len(sha256_file(sample)) == 64
+    assert sha256_file(sample) == "7bce3a5502d78c7d9745021b1fdcb1b658ccf26578bff9674813663d3446336b"
 
 
 def test_inspect_image_keeps_registry_digest_distinct_from_image_id(monkeypatch) -> None:
