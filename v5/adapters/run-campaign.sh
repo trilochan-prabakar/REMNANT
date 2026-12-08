@@ -87,6 +87,7 @@ provenance_args=(
   --scenario "$scenario"
   --proxy-image "$proxy_image"
   --origin-image "$origin_image"
+  --runner-version "0.1.0"
   --output "$output_dir/provenance.json"
 )
 for config in "${configs[@]}"; do
