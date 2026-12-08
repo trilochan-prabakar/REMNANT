@@ -1,6 +1,6 @@
 # REMNANT V5 — Research and Implementation
 
-**Status:** Phase 1 specification committed; Phase 2 Go controlled origin CI-verified; Phase 3 Rust experiment runner implementation added, CI verification pending.
+**Status:** Phase 1 specification committed; Phase 2 Go controlled origin CI-verified; Phase 3 Rust experiment runner implemented; Cargo tests and Clippy CI passed.
 
 Candidate: Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.
 
