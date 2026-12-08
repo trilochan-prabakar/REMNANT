@@ -25,6 +25,7 @@ type Config struct {
  Headers map[string]string `json:"headers"`
  Body string `json:"body,omitempty"`
  Chunks []string `json:"chunks,omitempty"`
+ BodyVariantsByHeader map[string]map[string]string `json:"body_variants_by_header,omitempty"`
  HoldHeaders bool `json:"hold_headers"`
  HoldBody bool `json:"hold_body"`
  GateAfterFirstChunk bool `json:"gate_after_first_chunk"`
@@ -104,20 +105,22 @@ func(s *Service)response(w http.ResponseWriter,r *http.Request){
  s.events.Emit(e.C,"origin_request_received",req,recipient,map[string]any{"method":r.Method})
  if e.C.HoldHeaders{if err:=e.wait(e.headers,r.Context().Done());err!=nil{s.events.Emit(e.C,"origin_request_cancelled",req,recipient,map[string]any{"stage":"headers"});if r.Context().Err()==nil{http.Error(w,"experiment aborted",http.StatusServiceUnavailable)};return}}
  for k,v:=range e.C.Headers{w.Header().Set(k,v)}
- total:=0;for _,v:=range e.C.Chunks{total+=len(v)}
+ chunks:=e.C.Chunks
+ for header,variants:=range e.C.BodyVariantsByHeader{if body,ok:=variants[r.Header.Get(header)];ok{chunks=[]string{body};break}}
+ total:=0;for _,v:=range chunks{total+=len(v)}
  w.Header().Set("Content-Length",strconv.Itoa(total));w.Header().Set("X-Remnant-Origin-Request",req);w.Header().Set("X-Remnant-Origin-Scenario",e.C.ScenarioID)
  w.WriteHeader(e.C.Status)
  if r.Method=="HEAD"{s.events.Emit(e.C,"origin_headers_sent",req,recipient,map[string]any{"status":e.C.Status,"head":true});return}
  s.events.Emit(e.C,"origin_headers_sent",req,recipient,map[string]any{"status":e.C.Status,"content_length":total})
  if f,ok:=w.(http.Flusher);ok{f.Flush()}
  if e.C.HoldBody{if err:=e.wait(e.body,r.Context().Done());err!=nil{s.events.Emit(e.C,"origin_request_cancelled",req,recipient,map[string]any{"stage":"body"});return}}
- for i,chunk:=range e.C.Chunks{
+ for i,chunk:=range chunks{
   if i>0&&e.C.GateAfterFirstChunk{if err:=e.waitChunk(i,r.Context().Done());err!=nil{s.events.Emit(e.C,"origin_request_cancelled",req,recipient,map[string]any{"stage":"chunk","chunk_index":i});return}}
   n,err:=io.WriteString(w,chunk);if err!=nil{s.events.Emit(e.C,"origin_write_failed",req,recipient,map[string]any{"chunk_index":i,"bytes_written":n});return}
   if f,ok:=w.(http.Flusher);ok{f.Flush()}
   sum:=sha256.Sum256([]byte(chunk));s.events.Emit(e.C,"origin_chunk_sent",req,recipient,map[string]any{"chunk_index":i,"bytes":n,"chunk_sha256":hex.EncodeToString(sum[:])})
  }
- s.events.Emit(e.C,"origin_body_completed",req,recipient,map[string]any{"chunks":len(e.C.Chunks),"bytes":total})
+ s.events.Emit(e.C,"origin_body_completed",req,recipient,map[string]any{"chunks":len(chunks),"bytes":total})
 }
 func(s *Service)ControlHandler(token string)http.Handler{
  m:=http.NewServeMux()
