@@ -599,4 +599,25 @@ mod tests {
     fn response_url_keeps_experiment_scoped_path() {
         assert_eq!(response_url("http://127.0.0.1:8080","e1"),"http://127.0.0.1:8080/v1/response?experiment_id=e1");
     }
+
+    #[test]
+    fn runner_events_do_not_claim_proxy_attachment() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("events.jsonl");
+        let log = EventLog::new(
+            &path,
+            "experiment-1".into(),
+            "trial-0001-T0".into(),
+            "SCENARIO_1".into(),
+        ).unwrap();
+        log.emit("request_dispatched", Some("recipient-1"), Some("request-1"), json!({})).unwrap();
+        let raw = fs::read_to_string(path).unwrap();
+        let event: Value = serde_json::from_str(raw.trim()).unwrap();
+        assert_eq!(event["evidence"]["grade"], "U");
+        assert_eq!(
+            event["evidence"]["source"],
+            "runner-rust-client-observation-no-attachment-visibility"
+        );
+        assert!(event["evidence"]["correlation_keys"].as_array().unwrap().contains(&json!("request_id")));
+    }
 }
