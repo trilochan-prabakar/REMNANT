@@ -181,6 +181,7 @@ mod tests {
             include_str!("../../research/phase-1/examples/pilot-homogeneous-eligible.example.yaml"),
             include_str!("../../research/phase-1/examples/pilot-mixed-tenant.example.yaml"),
             include_str!("../../research/phase-1/examples/confirmatory-mixed-tenant.example.yaml"),
+            include_str!("../../research/phase-1/examples/confirmatory-mixed-tenant-vary.example.yaml"),
         ];
         for raw in scenarios {
             let scenario: Scenario = serde_yaml::from_str(raw).expect("pilot YAML parses");
