@@ -4,7 +4,7 @@
 
 The initial NGINX lab is implemented under `v5/adapters/nginx/`:
 
-- NGINX OSS version tag `1.28.0-alpine`; immutable digest capture is still required before research campaigns.
+- NGINX OSS version tag `1.30.8-alpine`; immutable digest capture is still required before research campaigns.
 - Go controlled origin built from this repository.
 - Internal Compose bridge network; only NGINX and the loopback-bound host control port are published.
 - Explicit `proxy_cache_lock`, timeout and age settings.

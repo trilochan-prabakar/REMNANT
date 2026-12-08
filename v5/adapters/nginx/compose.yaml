@@ -13,7 +13,7 @@ services:
       timeout: 2s
       retries: 20
   nginx:
-    image: nginx:1.28.0-alpine
+    image: nginx:1.30.8-alpine
     depends_on:
       origin:
         condition: service_healthy
