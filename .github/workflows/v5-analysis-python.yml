@@ -6,6 +6,7 @@ on:
       - "v5/analysis-python/**"
       - "v5/research/phase-1/**"
       - "v5/adapters/run-campaign.sh"
+      - "v5/adapters/run-pilot-campaign.sh"
       - ".github/workflows/v5-analysis-python.yml"
   pull_request:
     paths:
@@ -41,3 +42,5 @@ jobs:
         run: |
           bash -n v5/adapters/run-campaign.sh
           bash v5/adapters/run-campaign.sh --help
+          bash -n v5/adapters/run-pilot-campaign.sh
+          bash v5/adapters/run-pilot-campaign.sh --help
