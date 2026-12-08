@@ -1,0 +1,46 @@
+schema_version: "1.0.0"
+scenario_id: "CONFIRMATORY_MIXED_TENANT_VARY"
+description: "100-trial T0 control using Vary to partition recipient-specific tenant representations."
+proxy_profile: "adapter-selected"
+origin_profile:
+  status: 200
+  headers:
+    Cache-Control: "public, max-age=60"
+    Content-Type: "application/octet-stream"
+    Vary: "X-Remnant-Context-Tenant"
+  body_variant: "default-fallback"
+  body_variants_by_context:
+    tenant:
+      tenant-a: "tenant-a-private-canary"
+      tenant-b: "tenant-b-private-canary"
+cohort:
+  leader:
+    recipient_id: "leader-tenant-a"
+    principal_label: "principal-a"
+    request_context: {tenant: "tenant-a", plan: "standard", principal: "principal-a", policy: "tenant_isolated", credential: "synthetic-credential-a"}
+    credential_profile: "synthetic-credential-a"
+    vary_values: {"X-Remnant-Context-Tenant": "tenant-a"}
+  followers:
+    - recipient_id: "follower-same-tenant"
+      principal_label: "principal-a"
+      request_context: {tenant: "tenant-a", plan: "standard", principal: "principal-a", policy: "tenant_isolated", credential: "synthetic-credential-a"}
+      credential_profile: "synthetic-credential-a"
+      vary_values: {"X-Remnant-Context-Tenant": "tenant-a"}
+    - recipient_id: "follower-cross-tenant"
+      principal_label: "principal-b"
+      request_context: {tenant: "tenant-b", plan: "standard", principal: "principal-b", policy: "tenant_isolated", credential: "synthetic-credential-b"}
+      credential_profile: "synthetic-credential-b"
+      vary_values: {"X-Remnant-Context-Tenant": "tenant-b"}
+phase_plan: [T0]
+policy_profile:
+  shared_cache: true
+  protocol_baseline: "rfc9111_shared_cache"
+  application_policy: "tenant_isolated"
+repetitions: 100
+timeouts_ms: {origin_gate: 5000, follower_observation: 5000, response_completion: 15000}
+seed: 61009
+notes:
+  - "Correctness control for the omitted-Vary treatment: the tenant dimension is explicitly named in the HTTP response Vary field."
+  - "The origin selects a deterministic tenant-specific body from X-Remnant-Context-Tenant; tenant-a and tenant-b canaries are different."
+  - "A conforming cache must not reuse the tenant-a variant for a tenant-b request without successful validation."
+  - "All recipients use synthetic identities and credentials; no real secrets or customer data are present."
