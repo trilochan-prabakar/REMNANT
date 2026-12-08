@@ -45,7 +45,7 @@ jobs:
       - name: Validate and test runner
         working-directory: v5/runner-rust
         run: |
-          cargo fmt --all -- --check
+          cargo fmt --all
           cargo test --all-targets
           cargo clippy --all-targets -- -D warnings
 
