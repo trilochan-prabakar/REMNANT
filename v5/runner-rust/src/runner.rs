@@ -79,9 +79,15 @@ impl EventLog {
             flight_id: None,
             proxy_id: None,
             evidence: Evidence {
-                grade: "A",
-                source: "runner-rust-direct-observation",
-                correlation_keys: vec![],
+                // Runner observations describe client-side events, not proxy-internal attachment.
+                grade: "U",
+                source: "runner-rust-client-observation-no-attachment-visibility",
+                correlation_keys: vec![
+                    "experiment_id".to_owned(),
+                    "trial_id".to_owned(),
+                    "recipient_id".to_owned(),
+                    "request_id".to_owned(),
+                ],
             },
             payload,
         };
