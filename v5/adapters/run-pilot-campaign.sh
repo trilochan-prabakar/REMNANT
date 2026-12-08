@@ -121,4 +121,31 @@ for scenario in "${scenarios[@]}"; do
     analysis_args+=(--origin-events "$event_file")
   done
   remnant-analyze "${analysis_args[@]}"
+
+  python - "$scenario" "$run_dir/analysis-report.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+import yaml
+
+scenario_path, report_path = map(Path, sys.argv[1:])
+scenario = yaml.safe_load(scenario_path.read_text(encoding="utf-8"))
+report = json.loads(report_path.read_text(encoding="utf-8"))
+expected = scenario["repetitions"] * len(scenario["phase_plan"]) * (
+    1 + len(scenario["cohort"]["followers"])
+)
+summary = report["summary"]
+if summary["recipient_results"] != expected:
+    raise SystemExit(
+        f"expected {expected} recipient classifications, got {summary['recipient_results']}"
+    )
+valid = summary["trial_validity"].get("valid", 0)
+if valid != expected:
+    raise SystemExit(
+        f"expected {expected} valid recipient-trial rows, got {valid}; "
+        f"validity breakdown: {summary['trial_validity']}"
+    )
+print(f"pilot validity accepted: {valid}/{expected} recipient-trial rows")
+PY
 done
