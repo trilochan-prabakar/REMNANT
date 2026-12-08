@@ -43,7 +43,7 @@ func NewRecorder(path string)(*Recorder,error){r:=&Recorder{start:time.Now()};if
 func(r *Recorder)Close()error{r.mu.Lock();defer r.mu.Unlock();if r.file!=nil{return r.file.Close()};return nil}
 func(r *Recorder)Emit(c Config,typ,req,recipient string,payload map[string]any) Event{
  now:=time.Now().UTC()
- e:=Event{SchemaVersion:"1.0.0",EventID:uuid(),ExperimentID:c.ExperimentID,TrialID:c.TrialID,ScenarioID:c.ScenarioID,Component:"origin-go",EventType:typ,OccurredAtUTC:now,ClockDomain:"origin-go-process",RequestID:ptr(req),RecipientID:ptr(recipient),Evidence:Evidence{Grade:"A",Source:"origin-go-direct-observation"},Payload:payload}
+ e:=Event{SchemaVersion:"1.0.0",EventID:uuid(),ExperimentID:c.ExperimentID,TrialID:c.TrialID,ScenarioID:c.ScenarioID,Component:"origin-go",EventType:typ,OccurredAtUTC:now,ClockDomain:"origin-go-process",RequestID:ptr(req),RecipientID:ptr(recipient),Evidence:Evidence{Grade:"U",Source:"origin-go-origin-observation-no-proxy-attachment-visibility"},Payload:payload}
  if e.Payload==nil{e.Payload=map[string]any{}}
  r.mu.Lock();defer r.mu.Unlock();r.seq++;e.Sequence=r.seq;e.MonotonicNS=time.Since(r.start).Nanoseconds()
  if len(r.events)>=10000{r.events=append(r.events[:0],r.events[1:]...)};r.events=append(r.events,e)
