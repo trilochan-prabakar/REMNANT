@@ -140,6 +140,7 @@ struct OriginConfig<'a> {
     status: u16,
     headers: &'a BTreeMap<String, String>,
     chunks: Vec<String>,
+    body_variants_by_header: BTreeMap<String, BTreeMap<String, String>>,
     hold_headers: bool,
     hold_body: bool,
     gate_after_first_chunk: bool,
@@ -173,6 +174,10 @@ pub async fn execute(
             let origin_config = OriginConfig {
                 experiment_id: &experiment_id, trial_id: &trial_id, scenario_id: &scenario.scenario_id,
                 status: scenario.origin_profile.status, headers: &scenario.origin_profile.headers, chunks,
+                body_variants_by_header: scenario.origin_profile.body_variants_by_context.iter().map(|(key, variants)| (
+                    format!("X-Remnant-Context-{}", safe_header_suffix(key)),
+                    variants.iter().map(|(value, variant)| (value.clone(), format!("REMNANT-V5:{}:{}\\n", scenario.scenario_id, variant))).collect()
+                )).collect(),
                 hold_headers: matches!(phase, Phase::T0),
                 hold_body: matches!(phase, Phase::T1),
                 gate_after_first_chunk: matches!(phase, Phase::T2),
