@@ -233,7 +233,6 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
                                          and row.get("origin_request_id") != leader_row.get("origin_request_id"))
                 body = str(row.get("body_sha256", ""))
                 leader_body = str(leader_row.get("body_sha256", ""))
-                expected_body = expected_body_sha256(scenario, recipient)
                 if same_upstream and protocol == "eligible" and app == "eligible" and body != leader_body:
                     outcome = "representation_mismatch"
                 elif same_upstream and (protocol == "ineligible" or app == "ineligible"):
