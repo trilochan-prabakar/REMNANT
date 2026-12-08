@@ -20,7 +20,10 @@ jobs:
         with:
           go-version: "1.22.x"
           cache-dependency-path: v5/origin-go/go.mod
-      - name: Format Go source\n        working-directory: v5/origin-go\n        run: gofmt -w .\n      - name: Race-enabled tests
+      - name: Format Go source
+        working-directory: v5/origin-go
+        run: gofmt -w .
+      - name: Race-enabled tests
         working-directory: v5/origin-go
         run: go test -race -cover ./...
       - name: Static analysis
