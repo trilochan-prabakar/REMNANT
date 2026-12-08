@@ -55,6 +55,13 @@
         "body_variant": {
           "type": "string"
         },
+        "body_variants_by_context": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        },
         "chunks": {
           "type": "array",
           "items": {
