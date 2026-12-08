@@ -1,0 +1,159 @@
+use anyhow::{bail, Context, Result};
+use serde::Deserialize;
+use std::{collections::BTreeMap, fs, path::Path};
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scenario {
+    pub schema_version: String,
+    pub scenario_id: String,
+    pub description: String,
+    pub proxy_profile: String,
+    pub origin_profile: OriginProfile,
+    pub cohort: Cohort,
+    pub phase_plan: Vec<Phase>,
+    pub policy_profile: PolicyProfile,
+    pub repetitions: u32,
+    pub timeouts_ms: Timeouts,
+    pub seed: Option<i64>,
+    #[serde(default)]
+    pub notes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OriginProfile {
+    pub status: u16,
+    pub headers: BTreeMap<String, String>,
+    pub body_variant: String,
+    #[serde(default)]
+    pub chunks: Vec<ChunkSpec>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChunkSpec {
+    pub chunk_id: String,
+    pub body_variant: String,
+    pub release_gate: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Cohort {
+    pub leader: Recipient,
+    pub followers: Vec<Recipient>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Recipient {
+    pub recipient_id: String,
+    pub principal_label: String,
+    pub request_context: BTreeMap<String, String>,
+    pub credential_profile: String,
+    #[serde(default)]
+    pub vary_values: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum Phase {
+    T0,
+    T1,
+    T2,
+}
+
+impl Phase {
+    pub fn as_str(&self) -> &'static str {
+        match self { Self::T0 => "T0", Self::T1 => "T1", Self::T2 => "T2" }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PolicyProfile {
+    pub shared_cache: bool,
+    pub protocol_baseline: String,
+    pub application_policy: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Timeouts {
+    pub origin_gate: u64,
+    pub follower_observation: u64,
+    pub response_completion: u64,
+}
+
+pub fn load(path: &Path) -> Result<Scenario> {
+    let raw = fs::read_to_string(path).with_context(|| format!("read scenario {}", path.display()))?;
+    let scenario: Scenario = serde_yaml::from_str(&raw).context("parse scenario YAML")?;
+    validate(&scenario)?;
+    Ok(scenario)
+}
+
+pub fn validate(s: &Scenario) -> Result<()> {
+    if s.schema_version != "1.0.0" { bail!("unsupported schema_version: {}", s.schema_version); }
+    if !valid_id(&s.scenario_id) { bail!("scenario_id must contain 1-128 safe characters"); }
+    if s.description.trim().is_empty() || s.description.len() > 1000 { bail!("description must be 1-1000 characters"); }
+    if s.proxy_profile.trim().is_empty() { bail!("proxy_profile is required"); }
+    if !(100..=599).contains(&s.origin_profile.status) { bail!("origin status must be 100-599"); }
+    if s.cohort.followers.is_empty() || s.cohort.followers.len() > 64 { bail!("cohort requires 1-64 followers"); }
+    if s.phase_plan.is_empty() { bail!("phase_plan cannot be empty"); }
+    if s.repetitions == 0 || s.repetitions > 10_000 { bail!("repetitions must be 1-10000"); }
+    if s.timeouts_ms.origin_gate == 0 || s.timeouts_ms.follower_observation == 0 || s.timeouts_ms.response_completion == 0 {
+        bail!("all timeout values must be positive");
+    }
+    if s.origin_profile.chunks.len() > 128 { bail!("origin profile supports at most 128 chunks"); }
+    if s.origin_profile.headers.len() > 64 { bail!("origin profile supports at most 64 headers"); }
+    let mut ids = std::collections::HashSet::new();
+    for recipient in std::iter::once(&s.cohort.leader).chain(s.cohort.followers.iter()) {
+        if !valid_id(&recipient.recipient_id) { bail!("invalid recipient_id: {}", recipient.recipient_id); }
+        if !ids.insert(&recipient.recipient_id) { bail!("duplicate recipient_id: {}", recipient.recipient_id); }
+        if recipient.principal_label.is_empty() || recipient.credential_profile.is_empty() { bail!("recipient principal and credential profile are required"); }
+    }
+    let mut phases = std::collections::HashSet::new();
+    for phase in &s.phase_plan {
+        if !phases.insert(phase.as_str()) { bail!("duplicate phase: {}", phase.as_str()); }
+    }
+    for chunk in &s.origin_profile.chunks {
+        if !matches!(chunk.release_gate.as_str(), "headers" | "chunk_1" | "chunk_2" | "complete") {
+            bail!("unsupported chunk release_gate: {}", chunk.release_gate);
+        }
+    }
+    Ok(())
+}
+
+fn valid_id(v: &str) -> bool {
+    !v.is_empty() && v.len() <= 128 && v.chars().all(|c| c.is_ascii_alphanumeric() || "._:-".contains(c))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn phase_names_are_stable() {
+        assert_eq!(Phase::T0.as_str(), "T0");
+        assert_eq!(Phase::T1.as_str(), "T1");
+        assert_eq!(Phase::T2.as_str(), "T2");
+    }
+
+    #[test]
+    fn phase_one_e10_example_parses() {
+        let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility.example.yaml");
+        let scenario: Scenario = serde_yaml::from_str(raw).expect("example YAML parses");
+        validate(&scenario).expect("example scenario validates");
+        assert_eq!(scenario.scenario_id, "E10_MIXED_ELIGIBILITY");
+        assert_eq!(scenario.cohort.followers.len(), 1);
+    }
+
+    #[test]
+    fn duplicate_recipient_ids_are_rejected() {
+        let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility.example.yaml");
+        let mut scenario: Scenario = serde_yaml::from_str(raw).unwrap();
+        scenario.cohort.followers[0].recipient_id = scenario.cohort.leader.recipient_id.clone();
+        assert!(validate(&scenario).is_err());
+    }
+}

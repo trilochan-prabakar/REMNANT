@@ -1,0 +1,35 @@
+name: REMNANT V5 Rust Runner
+on:
+  push:
+    paths:
+      - "v5/runner-rust/**"
+      - "v5/research/phase-1/**"
+      - ".github/workflows/v5-runner-rust.yml"
+  pull_request:
+    paths:
+      - "v5/runner-rust/**"
+      - "v5/research/phase-1/**"
+      - ".github/workflows/v5-runner-rust.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: v5/runner-rust
+      - name: Format
+        working-directory: v5/runner-rust
+        run: cargo fmt --all -- --check
+      - name: Tests
+        working-directory: v5/runner-rust
+        run: cargo test --all-targets
+      - name: Clippy
+        working-directory: v5/runner-rust
+        run: cargo clippy --all-targets -- -D warnings
