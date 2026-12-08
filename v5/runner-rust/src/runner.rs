@@ -108,7 +108,7 @@ struct RecipientResult {
 }
 
 #[derive(Serialize)]
-struct RunSummary {
+pub struct RunSummary {
     schema_version: &'static str,
     scenario_id: String,
     proxy_profile: String,
@@ -267,6 +267,8 @@ pub async fn execute(
         "scenario_id":scenario.scenario_id,
         "proxy_profile":scenario.proxy_profile,
         "seed":scenario.seed,
+        "policy_profile": {"shared_cache":scenario.policy_profile.shared_cache,"protocol_baseline":scenario.policy_profile.protocol_baseline,"application_policy":scenario.policy_profile.application_policy},
+        "scenario_notes":scenario.notes,
         "results_file":"recipient-results.json",
         "event_files": list_event_files(output_dir)?,
         "note":"Event files and scenario snapshot are primary evidence; this manifest is a convenience index."
