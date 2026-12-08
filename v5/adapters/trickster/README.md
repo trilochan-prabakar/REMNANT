@@ -8,7 +8,8 @@
   - Basic collapsed forwarding: host port `8480`.
   - Progressive collapsed forwarding: host port `8482`.
 - Each instance has an isolated in-memory cache and an explicit cache-key header list.
-- Resolve and record the immutable platform-specific image digest before a research campaign.
+- CI run [48073554118](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48073554118) passed on December 8, 2026. Both basic and progressive instances started and passed route smoke checks.
+- The workflow did not emit an image digest or artifact. The immutable platform-specific digest remains **not captured**; resolve it and place it in each campaign manifest before research runs.
 
 Configuration syntax is based on the official Trickster v2.2.0 example and collapsed-forwarding documentation:
 - https://github.com/trickstercache/trickster/blob/v2.2.0/examples/conf/simple.reverseproxycache.yaml
@@ -81,4 +82,4 @@ This removes both Trickster containers and their ephemeral in-memory caches.
 
 ## Validation status
 
-Initial configuration and smoke test are committed. CI config loading, image startup, route smoke tests, exact image digest capture, and E01–E10 research capability validation remain pending.
+Initial configuration and smoke test are committed. Trickster 2.2.0 basic and progressive CI integration smoke checks passed (run [48073554118](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48073554118)). Exact immutable image digest capture and E01–E10 research capability validation remain pending. The smoke result is not evidence that followers attached to an in-flight response.

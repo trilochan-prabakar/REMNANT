@@ -61,12 +61,12 @@ For Squid specifically, the documented timing window must be respected when clas
 
 ## Validation status
 
-NGINX and Squid integration smoke CI passed. Python oracle lint and unit-test CI passed. Trickster's initial implementation is committed but CI and research capability validation are pending. E01–E10 validation remains pending for all proxies.
+NGINX, Squid and Trickster integration smoke CI passed (runs [48068238220](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48068238220), [48068499186](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48068499186), and [48073554118](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48073554118)). Python oracle lint and unit-test CI passed. Trickster's version tag is pinned at 2.2.0; its immutable platform-specific image digest was not emitted by the workflow and remains outstanding. These smoke workflows establish startup and route behaviour only. E01–E10 capability validation remains pending for all proxies.
 
 ## Remaining acceptance work
 
-1. Verify Trickster config parsing, both service startups and both route smoke tests.
-2. Resolve and record immutable image digests for all proxy and origin images.
-3. Capture config/image fingerprints and provide deterministic cache-state reset.
-4. Run single-recipient, homogeneous and heterogeneous controls with at least five pilot trials.
+1. Resolve and record the immutable platform-specific image digests for Trickster, NGINX, and the origin; retain the known Squid digest with its platform context.
+2. Capture config/image fingerprints and provide deterministic cache-state reset.
+3. Run single-recipient, homogeneous eligible and heterogeneous eligible/ineligible controls with at least five pilot trials per primary experiment cell.
+4. Test basic and progressive Trickster modes independently and empirically establish T0/T1/T2 support.
 5. Complete the E01–E10 matrix for each adapter with phase support and evidence-grade reporting.

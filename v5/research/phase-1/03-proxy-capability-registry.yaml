@@ -34,8 +34,8 @@ proxies:
     progressive_delivery: "documented-but-v5-unverified"
     attachment_evidence: "C-or-U-until-correlated-instrumentation"
     observations: ["Trickster access logs and cache status", "origin IDs/counts", "client first-byte/chunk observations"]
-    caveats: ["conservative refusal conditions are release-specific", "Vary headers must be included in cache_key_headers", "never infer attachment from simultaneous dispatch"]
-    v5_validation: implementation-in-progress
+    caveats: ["conservative refusal conditions are release-specific", "Vary headers must be included in cache_key_headers", "never infer attachment from simultaneous dispatch", "2.2.0 image tag pinned; immutable platform digest not yet captured", "smoke CI validates routing/startup only, not coalescing"]
+    v5_validation: integration-smoke-ci-passed
   varnish:
     release_priority: extended
     mechanism: "busy objects and waiting lists"
