@@ -8,6 +8,7 @@ on:
       - "v5/origin-go/**"
       - "v5/adapters/**"
       - "v5/research/phase-1/examples/pilot-*.yaml"
+      - "v5/research/phase-1/examples/confirmatory-*.yaml"
       - ".github/workflows/v5-pilot-campaign.yml"
   pull_request:
     paths:
@@ -25,7 +26,7 @@ permissions:
 jobs:
   pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -126,6 +127,18 @@ jobs:
               pilot_args+=(--config "$config")
             done
             bash v5/adapters/run-pilot-campaign.sh "${pilot_args[@]}"
+
+            local -a confirmatory_args=(
+              --adapter-dir "v5/adapters/$adapter"
+              --proxy-url "$proxy_url"
+              --origin-control-url "$control_url"
+              --proxy-image "$proxy_image"
+              --output-root "$output_root/confirmatory"
+            )
+            for config in "${config_files[@]}"; do
+              confirmatory_args+=(--config "$config")
+            done
+            bash v5/adapters/run-confirmatory-campaign.sh "${confirmatory_args[@]}"
 
             docker compose -f "$compose_file" logs --no-color > "$active_output/docker-compose.log"
             docker compose -f "$compose_file" down -v
