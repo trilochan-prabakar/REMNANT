@@ -166,7 +166,7 @@ def expected_body_sha256(scenario: dict[str, Any], recipient: dict[str, Any]) ->
     for context_key, choices in variants.items():
         value = recipient.get("request_context", {}).get(context_key)
         if value in choices:
-            body = ("REMNANT-V5:{}:{}\\n".format(
+            body = ("REMNANT-V5:{}:{}\n".format(
                 scenario["scenario_id"], choices[value]
             )).encode()
             return hashlib.sha256(body).hexdigest()
