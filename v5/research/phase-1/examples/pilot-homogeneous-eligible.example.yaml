@@ -12,18 +12,18 @@ cohort:
   leader:
     recipient_id: "leader-01"
     principal_label: "principal-a"
-    request_context: {tenant: "tenant-a", plan: "standard"}
+    request_context: {tenant: "tenant-a", plan: "standard", principal: "principal-a", policy: "tenant_isolated", credential: "synthetic-credential-a"}
     credential_profile: "synthetic-credential-a"
     vary_values: {}
   followers:
     - recipient_id: "follower-01"
       principal_label: "principal-a"
-      request_context: {tenant: "tenant-a", plan: "standard"}
+      request_context: {tenant: "tenant-a", plan: "standard", principal: "principal-a", policy: "tenant_isolated", credential: "synthetic-credential-a"}
       credential_profile: "synthetic-credential-a"
       vary_values: {}
     - recipient_id: "follower-02"
       principal_label: "principal-a"
-      request_context: {tenant: "tenant-a", plan: "standard"}
+      request_context: {tenant: "tenant-a", plan: "standard", principal: "principal-a", policy: "tenant_isolated", credential: "synthetic-credential-a"}
       credential_profile: "synthetic-credential-a"
       vary_values: {}
 phase_plan: [T0]
