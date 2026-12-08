@@ -101,7 +101,7 @@ pub fn validate(s: &Scenario) -> Result<()> {
     if !matches!(s.policy_profile.protocol_baseline.as_str(), "rfc9111_shared_cache" | "private_cache" | "proxy_specific") { bail!("unsupported protocol_baseline"); }
     if !matches!(s.policy_profile.application_policy.as_str(), "same_principal_only" | "tenant_isolated" | "declared_shareable" | "representation_only" | "custom_frozen_rule") { bail!("unsupported application_policy"); }
     if !(200..=599).contains(&s.origin_profile.status) { bail!("controlled origin supports final response status 200-599"); }
-    if s.cohort.followers.is_empty() || s.cohort.followers.len() > 64 { bail!("cohort requires 1-64 followers"); }
+    if s.cohort.followers.len() > 64 { bail!("cohort supports at most 64 followers"); }
     if s.phase_plan.is_empty() { bail!("phase_plan cannot be empty"); }
     if s.phase_plan.iter().any(|p| matches!(p, Phase::T2)) && s.origin_profile.chunks.len() < 2 { bail!("T2 requires at least two configured origin chunks"); }
     if s.repetitions == 0 || s.repetitions > 10_000 { bail!("repetitions must be 1-10000"); }
@@ -162,5 +162,13 @@ mod tests {
         let mut scenario: Scenario = serde_yaml::from_str(raw).unwrap();
         scenario.cohort.followers[0].recipient_id = scenario.cohort.leader.recipient_id.clone();
         assert!(validate(&scenario).is_err());
+    }
+
+    #[test]
+    fn single_recipient_baseline_is_valid() {
+        let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility.example.yaml");
+        let mut scenario: Scenario = serde_yaml::from_str(raw).unwrap();
+        scenario.cohort.followers.clear();
+        validate(&scenario).expect("single-recipient baseline is valid");
     }
 }
