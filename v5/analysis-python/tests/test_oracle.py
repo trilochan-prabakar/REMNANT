@@ -105,3 +105,61 @@ def test_pilot_scenarios_separate_protocol_and_tenant_eligibility():
     assert application_eligibility(
         mixed["policy_profile"]["application_policy"], mixed_leader, cross_tenant
     )[0] == "ineligible"
+
+
+def test_analyzer_recognizes_actual_go_origin_request_event(tmp_path):
+    import json
+
+    import yaml
+
+    from remnant_analysis.oracle import analyze
+
+    leader = recipient("leader")
+    follower = recipient("follower")
+    scenario_data = {
+        "scenario_id": "PILOT_TEST",
+        "proxy_profile": "nginx-test",
+        "origin_profile": {"headers": {"Cache-Control": "public, max-age=60"}},
+        "cohort": {"leader": leader, "followers": [follower]},
+        "policy_profile": {
+            "shared_cache": True,
+            "protocol_baseline": "rfc9111_shared_cache",
+            "application_policy": "tenant_isolated",
+        },
+    }
+    scenario_path = tmp_path / "scenario.yaml"
+    scenario_path.write_text(yaml.safe_dump(scenario_data), encoding="utf-8")
+
+    def result(recipient_id, origin_id):
+        return {
+            "recipient_id": recipient_id,
+            "phase": "T0",
+            "repetition": 1,
+            "status": 200,
+            "response_headers": {},
+            "body_bytes": 6,
+            "body_sha256": "a" * 64,
+            "origin_request_id": origin_id,
+            "error": None,
+        }
+
+    results_path = tmp_path / "results.json"
+    results_path.write_text(json.dumps({
+        "recipient_results": [result("leader", "origin-1"), result("follower", "origin-2")]
+    }), encoding="utf-8")
+    runner_path = tmp_path / "runner.jsonl"
+    runner_path.write_text("\\n".join(json.dumps({
+        "trial_id": "trial-0001-T0",
+        "event_type": event_type,
+        "experiment_id": "experiment-1",
+    }) for event_type in ("trial_started", "trial_finished")) + "\\n", encoding="utf-8")
+    origin_path = tmp_path / "origin.jsonl"
+    origin_path.write_text(json.dumps({
+        "trial_id": "trial-0001-T0",
+        "event_type": "origin_request_received",
+        "request_id": "origin-1",
+    }) + "\\n", encoding="utf-8")
+
+    report = analyze(scenario_path, results_path, [runner_path], [origin_path])
+    assert report["results"]
+    assert {row["trial_validity"] for row in report["results"]} == {"valid"}
