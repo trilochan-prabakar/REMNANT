@@ -98,6 +98,8 @@ pub fn validate(s: &Scenario) -> Result<()> {
     if !valid_id(&s.scenario_id) { bail!("scenario_id must contain 1-128 safe characters"); }
     if s.description.trim().is_empty() || s.description.len() > 1000 { bail!("description must be 1-1000 characters"); }
     if s.proxy_profile.trim().is_empty() { bail!("proxy_profile is required"); }
+    if !matches!(s.policy_profile.protocol_baseline.as_str(), "rfc9111_shared_cache" | "private_cache" | "proxy_specific") { bail!("unsupported protocol_baseline"); }
+    if !matches!(s.policy_profile.application_policy.as_str(), "same_principal_only" | "tenant_isolated" | "declared_shareable" | "representation_only" | "custom_frozen_rule") { bail!("unsupported application_policy"); }
     if !(100..=599).contains(&s.origin_profile.status) { bail!("origin status must be 100-599"); }
     if s.cohort.followers.is_empty() || s.cohort.followers.len() > 64 { bail!("cohort requires 1-64 followers"); }
     if s.phase_plan.is_empty() { bail!("phase_plan cannot be empty"); }
@@ -106,6 +108,10 @@ pub fn validate(s: &Scenario) -> Result<()> {
         bail!("all timeout values must be positive");
     }
     if s.origin_profile.chunks.len() > 128 { bail!("origin profile supports at most 128 chunks"); }
+    let body_size: usize = if s.origin_profile.chunks.is_empty() { s.origin_profile.body_variant.len() } else {
+        s.origin_profile.chunks.iter().map(|c| c.body_variant.len() + c.chunk_id.len() + s.scenario_id.len() + 16).sum()
+    };
+    if body_size > 4 * 1024 * 1024 { bail!("synthetic origin body exceeds Go origin's 4 MiB limit"); }
     if s.origin_profile.headers.len() > 64 { bail!("origin profile supports at most 64 headers"); }
     let mut ids = std::collections::HashSet::new();
     for recipient in std::iter::once(&s.cohort.leader).chain(s.cohort.followers.iter()) {

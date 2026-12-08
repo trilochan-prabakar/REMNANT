@@ -2,13 +2,13 @@ use crate::scenario::{Phase, Recipient, Scenario};
 use anyhow::{anyhow, bail, Context, Result};
 use chrono::{DateTime, Utc};
 use futures_util::StreamExt;
-use reqwest::{Client, Method, StatusCode};
+use reqwest::{Client, Method};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
-    fs::{self, File, OpenOptions},
+    fs::{self, OpenOptions},
     io::Write,
     path::Path,
     sync::{atomic::{AtomicU64, Ordering}, Arc, Mutex},
@@ -111,8 +111,7 @@ struct OriginEvents { events: Vec<OriginEvent> }
 #[derive(Deserialize)]
 struct OriginEvent {
     event_type: String,
-    #[serde(default)]
-    sequence: u64,
+    experiment_id: String,
 }
 
 #[derive(Serialize)]
@@ -188,17 +187,18 @@ pub async fn execute(
             let (first_tx, first_rx) = oneshot::channel();
             let (started_tx, started_rx) = oneshot::channel();
             let leader = recipients[0].clone();
+            let phase_label = phase.as_str().to_owned();
             let leader_url = response_url(proxy_url, &experiment_id);
             let leader_client = client.clone();
             let leader_events = events.clone();
             let completion_ms = scenario.timeouts_ms.response_completion;
             let leader_task = tokio::spawn(async move {
-                capture_request(leader_client, leader_url, leader, phase_name(phase), repetition,
+                capture_request(leader_client, leader_url, leader, phase_label.clone(), repetition,
                     leader_events, started_tx, Some(header_tx), Some(first_tx), completion_ms).await
             });
 
             wait_signal(started_rx, scenario.timeouts_ms.follower_observation, "leader dispatch").await?;
-            wait_origin_event(&client, control_url, token, "origin_request_received", scenario.timeouts_ms.origin_gate).await?;
+            wait_origin_event(&client, control_url, token, &experiment_id, "origin_request_received", scenario.timeouts_ms.origin_gate).await?;
 
             match phase {
                 Phase::T0 => {
@@ -240,7 +240,7 @@ pub async fn execute(
                         repetition, &events, completion_ms,
                     );
                     wait_all_started(follower_started, scenario.timeouts_ms.follower_observation).await?;
-                    let later_chunks = scenario.origin_profile.chunks.len().saturating_sub(1).max(1);
+                    let later_chunks = scenario.origin_profile.chunks.len().saturating_sub(1);
                     for _ in 0..later_chunks {
                         release(&client, control_url, token, &experiment_id, "release-chunk").await?;
                     }
@@ -283,8 +283,6 @@ struct HeaderInfo { status: u16, #[allow(dead_code)] headers: BTreeMap<String,St
 #[derive(Deserialize)]
 struct FirstChunkInfo { bytes: usize }
 
-fn phase_name(p: &Phase) -> String { p.as_str().to_owned() }
-
 fn build_chunks(s: &Scenario) -> Vec<String> {
     if s.origin_profile.chunks.is_empty() {
         vec![format!("REMNANT-V5:{}:{}\n", s.scenario_id, s.origin_profile.body_variant)]
@@ -315,14 +313,14 @@ async fn release(client: &Client, base: &str, token: Option<&str>, experiment_id
     Ok(())
 }
 
-async fn wait_origin_event(client: &Client, base: &str, token: Option<&str>, event_type: &str, timeout_ms: u64) -> Result<()> {
+async fn wait_origin_event(client: &Client, base: &str, token: Option<&str>, experiment_id: &str, event_type: &str, timeout_ms: u64) -> Result<()> {
     let deadline = Duration::from_millis(timeout_ms);
     timeout(deadline, async {
         loop {
             let mut req = client.get(format!("{}/v1/control/events?after=0&limit=5000", base));
             if let Some(t) = token { req = req.header("X-Remnant-Control-Token", t); }
             let events: OriginEvents = req.send().await?.error_for_status()?.json().await?;
-            if events.events.iter().any(|e| e.event_type == event_type) { return Ok::<(), anyhow::Error>(()); }
+            if events.events.iter().any(|e| e.experiment_id == experiment_id && e.event_type == event_type) { return Ok::<(), anyhow::Error>(()); }
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     }).await.context("timed out waiting for origin arrival event")??;
@@ -370,7 +368,7 @@ async fn capture_request(
     let request_id = Uuid::new_v4().to_string();
     let _ = events.emit("request_dispatched", Some(&recipient.recipient_id), Some(&request_id),
         json!({"phase":phase,"repetition":repetition,"principal_label":recipient.principal_label}));
-    let mut request = client.request(Method::GET, &url)
+    let mut request = client.request(Method::GET, &url).timeout(Duration::from_millis(_completion_ms))
         .header("X-Remnant-Recipient", &recipient.recipient_id)
         .header("X-Remnant-Principal", &recipient.principal_label)
         .header("X-Remnant-Credential-Profile", &recipient.credential_profile);
@@ -410,6 +408,7 @@ async fn capture_request(
                     first_byte_ms = Some(start.elapsed().as_millis());
                     if let Some(tx) = first_tx.take() { let _ = tx.send(FirstChunkInfo{bytes:bytes.len()}); }
                 }
+                if body.len().saturating_add(bytes.len()) > 8 * 1024 * 1024 { stream_error = Some("response exceeds 8 MiB runner capture limit".into()); break; }
                 body.extend_from_slice(&bytes);
                 let _ = events.emit("response_chunk_observed", Some(&recipient.recipient_id), Some(&request_id),
                     json!({"bytes":bytes.len(),"cumulative_bytes":body.len()}));
@@ -485,7 +484,6 @@ fn list_event_files(path: &Path) -> Result<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::scenario;
 
     #[test]
     fn synthetic_body_is_deterministic() {
