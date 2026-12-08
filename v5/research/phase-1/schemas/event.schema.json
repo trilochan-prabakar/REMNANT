@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://remnant.invalid/v5/schemas/event.schema.json",
+  "title": "REMNANT V5 Event Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "experiment_id",
+    "trial_id",
+    "scenario_id",
+    "component",
+    "event_type",
+    "sequence",
+    "occurred_at_utc",
+    "monotonic_ns",
+    "clock_domain",
+    "evidence",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "event_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "experiment_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "trial_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "scenario_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "component": {
+      "enum": [
+        "origin-go",
+        "runner-rust",
+        "proxy-adapter",
+        "analysis-python",
+        "fault-injector",
+        "observer"
+      ]
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurred_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "monotonic_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "clock_domain": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "request_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "recipient_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "flight_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "proxy_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grade",
+        "source"
+      ],
+      "properties": {
+        "grade": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "U"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "correlation_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "maxProperties": 32,
+      "description": "Synthetic, non-secret event fields only. Never include raw credentials, tokens, cookies or real response bodies."
+    }
+  }
+}

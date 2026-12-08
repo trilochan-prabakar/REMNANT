@@ -1,0 +1,58 @@
+schema_version: "1.0.0"
+status: "design-baseline-not-v5-validated"
+evidence_grades:
+  A: "Direct proxy-internal or stable correlated native attachment event"
+  B: "Multiple correlated observations support attachment but do not expose it directly"
+  C: "Timing, origin counts or response behaviour only suggest attachment"
+  U: "No meaningful attachment observation"
+proxies:
+  nginx:
+    release_priority: mandatory
+    mechanism: "proxy_cache_lock / single cache-element populator"
+    phases: {T0: "candidate-supported-while-lock-held", T1: "candidate-supported-while-lock-held", T2: "candidate-supported-while-lock-held"}
+    delivery_mode: "after-cache-population-or-lock-release"
+    progressive_delivery: false
+    attachment_evidence: "C-or-U-until-correlated-instrumentation"
+    observations: ["origin IDs/counts", "NGINX access log/cache status", "client stream timestamps"]
+    caveats: ["proxy_cache_lock_timeout can send waiter upstream", "proxy_cache_lock_age can permit another population", "one origin request does not prove waiter attachment"]
+    v5_validation: pending
+  squid:
+    release_priority: mandatory
+    mechanism: "collapsed_forwarding"
+    phases: {T0: "documented", T1: "outside-documented-collapse-window", T2: "outside-documented-collapse-window"}
+    delivery_mode: "wait-for-leader-response-and-reuse-only-if-eligible"
+    progressive_delivery: false
+    attachment_evidence: "B-or-C-pending-correlated-native-log-validation"
+    observations: ["Squid access logs", "origin IDs/counts", "client response capture"]
+    caveats: ["collapsed_forwarding must be explicitly configured", "access ACL restricts but does not force collapse", "documented directive unavailable in Squid v8; pin compatible v7"]
+    v5_validation: pending
+  trickster:
+    release_priority: mandatory
+    mechanism: "basic and progressive collapsed forwarding"
+    phases: {T0: "documented-basic-and-progressive", T1: "candidate-progressive-mode", T2: "candidate-progressive-mode"}
+    delivery_mode: "buffered-basic-or-progressive-configured"
+    progressive_delivery: "documented-but-v5-unverified"
+    attachment_evidence: "C-or-U-until-correlated-instrumentation"
+    observations: ["correlated logs/metrics/tracing", "origin IDs/counts", "client first-byte/chunk observations"]
+    caveats: ["Do not infer late-follower attachment from simultaneous sends", "validate exact pinned release"]
+    v5_validation: pending
+  varnish:
+    release_priority: extended
+    mechanism: "busy objects and waiting lists"
+    phases: {T0: "documented-concept", T1: "candidate-while-object-busy", T2: "candidate-while-object-busy"}
+    delivery_mode: "wait-for-object-availability"
+    progressive_delivery: false
+    attachment_evidence: "C-or-U-until-correlated-VSL-or-instrumentation"
+    observations: ["VSL transactions", "backend request counts", "client response capture"]
+    caveats: ["VCL changes behaviour", "waiting list is not progressive streaming"]
+    v5_validation: pending
+  apache_traffic_server:
+    release_priority: extended
+    mechanism: "read-while-writer and open-read-retry"
+    phases: {T0: "conditional", T1: "documented-conditional", T2: "documented-conditional"}
+    delivery_mode: "progressive-from-partially-filled-cache-when-enabled"
+    progressive_delivery: "documented-but-v5-unverified"
+    attachment_evidence: "B-or-C-pending-plugin-or-correlated-native-observation"
+    observations: ["ATS transaction logs/statistics", "origin IDs/counts", "client chunk observations", "optional plugin"]
+    caveats: ["Set cache/read-while-writer/background-fill settings explicitly", "not identical to Squid collapsed forwarding"]
+    v5_validation: pending

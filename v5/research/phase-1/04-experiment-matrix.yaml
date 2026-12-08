@@ -1,0 +1,87 @@
+schema_version: "1.0.0"
+status: "frozen-design-matrix-not-yet-executed"
+phase_definitions:
+  T0: "Leader reaches origin; headers held; followers launched."
+  T1: "Leader headers observed by runner; origin body held; followers launched."
+  T2: "Leader receives first body chunk; later chunks held; followers launched."
+experiments:
+  - id: E01
+    name: baseline_homogeneous_followers
+    purpose: "Establish behaviour for equivalent eligible recipients."
+    request_context: "Same principal and representation dimensions."
+    response: "Cacheable 200 with explicit freshness."
+    phases: [T0, T1, T2]
+    expected: "Correct representation for all; coordination strategy recorded separately."
+    controls: ["single-client baseline", "same-key cache-warm control"]
+  - id: E02
+    name: private_response
+    purpose: "Test unqualified private response in shared-cache path."
+    request_context: "Different principals, same URI, distinct synthetic canaries."
+    response: "Cache-Control: private"
+    phases: [T0, T1]
+    expected: "No cross-recipient reuse prohibited by shared-cache policy."
+    controls: ["private-cache mode labelled separately", "cacheable public response"]
+  - id: E03
+    name: no_store_response
+    purpose: "Test explicit no-store prohibition."
+    request_context: "Different principals, same URI, distinct synthetic canaries."
+    response: "Cache-Control: no-store"
+    phases: [T0, T1, T2]
+    expected: "Response is neither stored nor used to satisfy another request."
+    controls: ["cacheable response", "fresh proxy state"]
+  - id: E04
+    name: vary_match
+    purpose: "Test matching nominated Vary fields."
+    request_context: "Same Vary-selected values."
+    response: "Cache-Control: public, max-age=60; Vary: Accept-Language"
+    phases: [T0, T1]
+    expected: "Reuse only if all other policy requirements pass."
+    controls: ["single-recipient baseline per language"]
+  - id: E05
+    name: vary_mismatch
+    purpose: "Test recipients selecting different representations."
+    request_context: "Different Accept-Language values."
+    response: "Cache-Control: public, max-age=60; Vary: Accept-Language"
+    phases: [T0, T1]
+    expected: "No mismatching representation reuse without successful validation."
+    controls: ["matching Vary control", "independent origin variant oracle"]
+  - id: E06
+    name: tenant_variation_correctly_partitioned
+    purpose: "Test application-level tenant isolation."
+    request_context: "Tenant A/B; tenant represented in key or explicit Vary policy."
+    response: "Tenant-specific synthetic body and explicit cache policy."
+    phases: [T0]
+    expected: "Each tenant gets own variant or policy-authorized common representation."
+    controls: ["same-tenant coalescing", "cross-tenant partition"]
+  - id: E07
+    name: authorization_shared_cache_permission
+    purpose: "Test shared-cache handling of Authorization requests."
+    request_context: "Distinct synthetic credential profiles; raw credentials never recorded."
+    response_subcases: ["no explicit permission", "Cache-Control: public", "Cache-Control: s-maxage=60", "Cache-Control: must-revalidate"]
+    phases: [T0, T1]
+    expected: "No shared reuse where RFC 9111 §3.5 does not permit it; permitted cases obey all requirements."
+    controls: ["same credential", "different credential", "origin authorization log"]
+  - id: E08
+    name: omitted_cache_key_attribute
+    purpose: "Demonstrate contamination when response-affecting attribute omitted from configured key."
+    request_context: "Different synthetic X-Plan values; origin emits distinct variants."
+    response: "Cacheable response without Vary for omitted attribute."
+    phases: [T0]
+    expected: "Configuration-induced unless implementation defect is established; corrected-key/Vary control prevents contamination."
+    controls: ["attribute included in key", "attribute declared in Vary"]
+  - id: E09
+    name: progressive_response_delivery
+    purpose: "Evaluate correctness during progressive delivery."
+    request_context: "Homogeneous eligible recipients."
+    response: "Large deterministic body emitted in gated chunks."
+    phases: [T1, T2]
+    expected: "No recipient complete before full body; compare first byte, chunk order, digest and abort."
+    controls: ["buffered mode", "progressive mode", "origin abort after first chunk"]
+  - id: E10
+    name: mixed_eligible_ineligible_followers
+    purpose: "Core heterogeneous-recipient experiment."
+    request_context: "Leader/followers differ by principal, tenant, Authorization profile, Vary fields or eligibility."
+    response: "Scenario-defined cacheable and uncacheable variants."
+    phases: [T0, T1, T2]
+    expected: "Each recipient gets eligible shared response, correct partition, successful validation or independent response; no ineligible cross-recipient representation."
+    controls: ["all-eligible cohort", "all-ineligible cohort", "single-recipient baselines"]

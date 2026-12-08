@@ -1,0 +1,36 @@
+schema_version: "1.0.0"
+scenario_id: "E10_MIXED_ELIGIBILITY"
+description: "Illustrative mixed-eligibility cohort; not executed."
+proxy_profile: "trickster-progressive-candidate"
+origin_profile:
+  status: 200
+  headers: {Cache-Control: "private", Content-Type: "application/octet-stream"}
+  body_variant: "tenant-a"
+  chunks:
+    - {chunk_id: "c1", body_variant: "tenant-a-part-1", release_gate: "chunk_1"}
+    - {chunk_id: "c2", body_variant: "tenant-a-part-2", release_gate: "complete"}
+cohort:
+  leader:
+    recipient_id: "leader-01"
+    principal_label: "principal-a"
+    request_context: {tenant: "tenant-a", plan: "standard"}
+    credential_profile: "synthetic-credential-a"
+    vary_values: {}
+  followers:
+    - recipient_id: "follower-01"
+      principal_label: "principal-b"
+      request_context: {tenant: "tenant-b", plan: "standard"}
+      credential_profile: "synthetic-credential-b"
+      vary_values: {}
+phase_plan: [T0, T1, T2]
+policy_profile:
+  shared_cache: true
+  protocol_baseline: "rfc9111_shared_cache"
+  application_policy: "tenant_isolated"
+repetitions: 30
+timeouts_ms: {origin_gate: 5000, follower_observation: 5000, response_completion: 15000}
+seed: 1001
+notes:
+  - "Private response is not eligible for shared-cache storage."
+  - "Illustrative only; adapt to selected proxy capability."
+  - "No follower attachment is claimed without evidence."
