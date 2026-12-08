@@ -77,6 +77,9 @@ def protocol_eligibility(scenario: dict[str, Any], recipient: dict[str, Any],
     origin = _headers(scenario["origin_profile"].get("headers"))
     cc = _directives(origin.get("cache-control", ""))
     reasons: list[str] = []
+    if "no-store" in cc:
+        reasons.append("Cache-Control: no-store prohibits storage and reuse to satisfy another request")
+        return "ineligible", reasons
     if policy.get("protocol_baseline") == "proxy_specific":
         reasons.append("proxy-specific cache semantics require a versioned adapter rule")
         return "unknown", reasons
@@ -84,9 +87,6 @@ def protocol_eligibility(scenario: dict[str, Any], recipient: dict[str, Any],
         same_principal = leader.get("principal_label") == recipient.get("principal_label")
         reasons.append("private-cache scope is restricted to the same principal")
         return ("eligible" if same_principal else "ineligible"), reasons
-    if "no-store" in cc:
-        reasons.append("Cache-Control: no-store prohibits storage and reuse to satisfy another request")
-        return "ineligible", reasons
     if "private" in cc:
         reasons.append("unqualified Cache-Control: private prohibits shared-cache storage")
         return "ineligible", reasons
