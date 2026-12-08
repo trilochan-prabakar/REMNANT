@@ -41,7 +41,7 @@ type Recorder struct { mu sync.Mutex; start time.Time; seq uint64; events []Even
 func NewRecorder(path string)(*Recorder,error){r:=&Recorder{start:time.Now()};if path!=""{f,e:=os.OpenFile(path,os.O_CREATE|os.O_APPEND|os.O_WRONLY,0600);if e!=nil{return nil,e};r.file=f};return r,nil}
 func(r *Recorder)Close()error{r.mu.Lock();defer r.mu.Unlock();if r.file!=nil{return r.file.Close()};return nil}
 func(r *Recorder)Emit(c Config,typ,req,recipient string,payload map[string]any) Event{
- b:=make([]byte,16);_,_=rand.Read(b);now:=time.Now().UTC()
+ now:=time.Now().UTC()
  e:=Event{SchemaVersion:"1.0.0",EventID:uuid(),ExperimentID:c.ExperimentID,TrialID:c.TrialID,ScenarioID:c.ScenarioID,Component:"origin-go",EventType:typ,OccurredAtUTC:now,ClockDomain:"origin-go-process",RequestID:ptr(req),RecipientID:ptr(recipient),Evidence:Evidence{Grade:"A",Source:"origin-go-direct-observation"},Payload:payload}
  if e.Payload==nil{e.Payload=map[string]any{}}
  r.mu.Lock();defer r.mu.Unlock();r.seq++;e.Sequence=r.seq;e.MonotonicNS=time.Since(r.start).Nanoseconds()
@@ -101,7 +101,7 @@ func(s *Service)response(w http.ResponseWriter,r *http.Request){
  e,ok:=s.get(r.URL.Query().Get("experiment_id"));if !ok{http.Error(w,"unknown experiment",404);return}
  req:=newID();recipient:=safeLabel(r.Header.Get("X-Remnant-Recipient"),64)
  s.events.Emit(e.C,"origin_request_received",req,recipient,map[string]any{"method":r.Method})
- if e.C.HoldHeaders{if err:=e.wait(e.headers,r.Context().Done());err!=nil{s.events.Emit(e.C,"origin_request_cancelled",req,recipient,map[string]any{"stage":"headers"});return}}
+ if e.C.HoldHeaders{if err:=e.wait(e.headers,r.Context().Done());err!=nil{s.events.Emit(e.C,"origin_request_cancelled",req,recipient,map[string]any{"stage":"headers"});if r.Context().Err()==nil{http.Error(w,"experiment aborted",http.StatusServiceUnavailable)};return}}
  for k,v:=range e.C.Headers{w.Header().Set(k,v)}
  total:=0;for _,v:=range e.C.Chunks{total+=len(v)}
  w.Header().Set("Content-Length",strconv.Itoa(total));w.Header().Set("X-Remnant-Origin-Request",req);w.Header().Set("X-Remnant-Origin-Scenario",e.C.ScenarioID)
