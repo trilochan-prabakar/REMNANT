@@ -37,7 +37,7 @@ def test_expected_body_sha256_uses_recipient_context_canary():
     }
     target = {"request_context": {"tenant": "tenant-b"}}
     expected = hashlib.sha256(
-        b"REMNANT-V5:CONFIRMATORY_MIXED_TENANT:tenant-b-private-canary\\n"
+        b"REMNANT-V5:CONFIRMATORY_MIXED_TENANT:tenant-b-private-canary\n"
     ).hexdigest()
     assert expected_body_sha256(scenario_data, target) == expected
 
