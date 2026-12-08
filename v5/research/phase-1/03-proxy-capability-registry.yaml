@@ -19,13 +19,13 @@ proxies:
   squid:
     release_priority: mandatory
     mechanism: "collapsed_forwarding"
-    phases: {T0: "documented", T1: "outside-documented-collapse-window", T2: "outside-documented-collapse-window"}
+    phases: {T0: "documented-window-candidate", T1: "outside-documented-collapse-window", T2: "outside-documented-collapse-window"}
     delivery_mode: "wait-for-leader-response-and-reuse-only-if-eligible"
     progressive_delivery: false
-    attachment_evidence: "B-or-C-pending-correlated-native-log-validation"
+    attachment_evidence: "C-or-U-until-correlated-native-instrumentation"
     observations: ["Squid access logs", "origin IDs/counts", "client response capture"]
-    caveats: ["collapsed_forwarding must be explicitly configured", "access ACL restricts but does not force collapse", "documented directive unavailable in Squid v8; pin compatible v7"]
-    v5_validation: pending
+    caveats: ["collapsed_forwarding must be explicitly configured", "collapsed_forwarding_access restricts but does not force collapse", "documented directive unavailable in Squid v8; pin compatible v7"]
+    v5_validation: implementation-in-progress
   trickster:
     release_priority: mandatory
     mechanism: "basic and progressive collapsed forwarding"

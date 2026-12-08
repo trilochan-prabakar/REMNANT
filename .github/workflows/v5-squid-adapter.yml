@@ -1,0 +1,47 @@
+name: REMNANT V5 Squid Adapter
+on:
+  push:
+    paths:
+      - "v5/adapters/squid/**"
+      - "v5/adapters/nginx/Dockerfile.origin"
+      - "v5/origin-go/**"
+      - ".github/workflows/v5-squid-adapter.yml"
+  pull_request:
+    paths:
+      - "v5/adapters/squid/**"
+      - "v5/adapters/nginx/Dockerfile.origin"
+      - "v5/origin-go/**"
+      - ".github/workflows/v5-squid-adapter.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose -f v5/adapters/squid/compose.yaml config --quiet
+      - name: Validate Squid configuration
+        run: |
+          docker run --rm -v "$PWD/v5/adapters/squid/squid.conf:/etc/squid/squid.conf:ro" ubuntu/squid:7.2-26.04_stable squid -k parse
+      - name: Build isolated lab
+        run: docker compose -f v5/adapters/squid/compose.yaml build
+      - name: Start lab
+        run: docker compose -f v5/adapters/squid/compose.yaml up -d
+      - name: Wait for services
+        run: |
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3128/healthz >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker compose -f v5/adapters/squid/compose.yaml logs
+          exit 1
+      - name: Run black-box smoke test
+        run: python v5/adapters/squid/smoke_test.py
+      - name: Show service logs
+        if: always()
+        run: docker compose -f v5/adapters/squid/compose.yaml logs
+      - name: Stop lab
+        if: always()
+        run: docker compose -f v5/adapters/squid/compose.yaml down -v

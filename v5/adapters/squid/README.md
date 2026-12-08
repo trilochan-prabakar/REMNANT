@@ -1,0 +1,71 @@
+# REMNANT V5 — Squid Adapter
+
+## Pinned target
+
+- Squid image: `ubuntu/squid:7.2-26.04_stable` (version/channel-pinned tag; capture the immutable image digest before research campaigns).
+- Origin: REMNANT V5 Go controlled origin, built from the repository's existing origin Dockerfile.
+- Mechanism: Squid `collapsed_forwarding on`.
+- Mode: reverse-proxy/accelerator listener with an explicit origin peer.
+- The adapter is not yet CI-verified or capability-validated against E01–E10.
+
+Squid 8 is intentionally not selected: the documented `collapsed_forwarding` directive is unavailable in v8.
+
+## Start
+
+From this directory:
+
+```bash
+docker compose -f compose.yaml config --quiet
+docker compose -f compose.yaml up --build -d
+docker compose -f compose.yaml ps
+```
+
+The proxy is published only on `127.0.0.1:3128`; the origin control listener is published only on `127.0.0.1:8099`. The origin data plane remains private to the internal Compose network.
+
+## Smoke test
+
+```bash
+python smoke_test.py
+```
+
+The smoke test checks the reverse-proxy route, response bytes and proxy marker using a synthetic `no-store` response. It does not test collapsed forwarding.
+
+## Runner
+
+```bash
+cargo run --manifest-path ../../runner-rust/Cargo.toml -- run \
+  --scenario ../../research/phase-1/examples/E10-mixed-eligibility.example.yaml \
+  --proxy-url http://127.0.0.1:3128 \
+  --origin-control-url http://127.0.0.1:8099 \
+  --output-dir ./artifacts/squid-e10
+```
+
+The E10 example is a negative/control scenario. Do not interpret a successful run as evidence of safe coalescing.
+
+## Phase support and interpretation
+
+Squid documents collapse eligibility for concurrent requests received after the first request headers are parsed and before the corresponding response headers are parsed. Therefore:
+
+- T0 is the primary candidate schedule, provided the runner's dispatch and origin observations actually place followers inside that window.
+- T1 and T2 are outside the documented collapse window and must be recorded as unsupported for this mechanism unless empirical evidence establishes a different behavior for this exact build/configuration.
+- `collapsed_forwarding` is disabled by default and is explicitly enabled here.
+- `collapsed_forwarding_access` can restrict eligible requests but cannot force a request to collapse.
+- A shared origin request ID, reduced origin count, or waiting client is not by itself proof of internal follower attachment.
+
+The cache key and cacheability rules remain Squid's own behavior. The initial smoke test does not validate Authorization, Vary, tenant partitioning, response directives, or the full E01–E10 matrix.
+
+## Logging and safety
+
+The access log records timestamp, client address, method, URI, status, byte count, Squid result and elapsed time. It does not log request headers, Authorization or Cookie values. The permissive `http_access allow all` is acceptable only because this lab is isolated and the published port is loopback-bound. Never expose this configuration to an untrusted network.
+
+## Reset and stop
+
+```bash
+docker compose -f compose.yaml down -v
+```
+
+This removes the cache volume and resets the lab to a cold state.
+
+## Validation status
+
+Implementation is committed separately from validation. CI configuration parsing, container startup and route smoke verification must pass before this adapter is marked CI-verified. Exact image digest capture and E01–E10 capability validation remain pending.

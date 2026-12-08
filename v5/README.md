@@ -17,7 +17,7 @@ Implementation: [v5/runner-rust](runner-rust/README.md). Coordinates leader/foll
 Implementation: [v5/analysis-python](analysis-python/README.md). Consumes the scenario snapshot, recipient results and component event logs; emits per-recipient eligibility, outcome, evidence grade and an auditable rule trace. It separates protocol and application policy and does not infer internal attachment from origin request counts.
 
 ## Phase 5 — Proxy adapters (in progress)
-Initial NGINX lab integration is under [v5/adapters/nginx](adapters/nginx/README.md), with a private Compose network, version-pinned NGINX image tag, Go-origin container, cache-lock configuration, black-box smoke test and dedicated CI workflow. Smoke/CI validation is pending; no coalescing capability is claimed yet. Squid and Trickster follow after NGINX is validated.
+Initial NGINX lab integration: [v5/adapters/nginx](adapters/nginx/README.md). Squid lab integration: [v5/adapters/squid](adapters/squid/README.md). Both use the Go controlled origin, isolated internal Compose networks, loopback-only host publishing and black-box smoke tests. CI verification and E01–E10 capability validation remain pending; neither adapter is yet claimed to prove internal follower attachment. Squid's documented collapsed-forwarding window is before the first response headers are parsed; its T0 schedule is the primary candidate, with T1/T2 outside that documented window.
 
 ## Language boundaries
 | Language | Component | Responsibility |

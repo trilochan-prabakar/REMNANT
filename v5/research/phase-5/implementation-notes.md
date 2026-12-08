@@ -14,20 +14,33 @@ The initial NGINX lab is implemented under `v5/adapters/nginx/`:
 - Black-box smoke test verifies route, response bytes and proxy marker.
 - Dedicated CI workflow validates Compose, builds and starts the lab, and runs the smoke test.
 
+## Squid second integration slice
+
+The Squid lab is implemented under `v5/adapters/squid/`:
+
+- Canonical Ubuntu Squid image tag `ubuntu/squid:7.2-26.04_stable`; immutable digest capture is still required.
+- Reverse-proxy/accelerator listener with an explicit origin peer and `collapsed_forwarding on`.
+- Separate loopback-published proxy and origin-control ports; origin data plane remains private to the internal Compose network.
+- Explicit disk cache directory; no overrides that ignore origin cache directives.
+- Access log excludes request headers, Authorization and Cookie values.
+- Smoke test verifies route and response bytes only; it deliberately does not claim coalescing.
+- Squid's documented collapse window is after the leader request headers are parsed and before its response headers are parsed. T0 is the primary candidate; T1/T2 are outside that documented window.
+- `collapsed_forwarding_access` can restrict collapse eligibility but cannot force collapse.
+
 ## Capability and evidence boundary
 
-This first slice proves only the proxy-to-origin path when its smoke test passes. It does not prove that a follower joined NGINX's cache lock, that an internal request was coalesced, or that T0/T1/T2 are all supported. Cache status and a shared origin request identifier remain C/U-level evidence unless correlated native instrumentation is added.
+A proxy-to-origin smoke test does not prove that a follower joined an internal coalescing operation. Cache status, timing and shared origin request IDs remain indirect evidence unless correlated native instrumentation is validated. The runner's dispatch signal is not proof of proxy receipt or attachment.
 
-The configured `proxy_cache_lock_timeout` and `proxy_cache_lock_age` are experimental variables: either may permit a waiting request to go upstream. The initial configuration is buffered and makes no progressive-delivery claim.
+For Squid specifically, the documented timing window must be respected when classifying a schedule. An experiment dispatched too late is not a negative correctness result; it is an unsupported-phase or attachment-unverified trial according to the observed evidence.
 
 ## Validation status
 
-Implementation committed; GitHub Actions run is required before marking the smoke integration CI-verified. E01–E10 capability validation remains pending. Squid and Trickster are not yet implemented.
+NGINX and Squid initial lab implementations are committed. Their dedicated CI results must be checked before marking either smoke integration CI-verified. E01–E10 capability validation remains pending. Trickster is the next deep integration.
 
-## Next acceptance work
+## Remaining acceptance work
 
-1. Verify CI build, NGINX config and smoke test.
-2. Resolve immutable image digests and store them in the run manifest.
-3. Add cache-state reset and per-run config/image fingerprint capture.
+1. Verify CI build, proxy configuration and smoke tests for NGINX and Squid.
+2. Resolve immutable image digests and store them in each run manifest.
+3. Capture config/image fingerprints and provide deterministic cache-state reset.
 4. Run single-recipient, homogeneous and heterogeneous controls with at least five pilot trials.
-5. Add Squid's version-pinned collapsed-forwarding adapter, then Trickster basic/progressive adapter.
+5. Add Trickster basic and progressive modes, then validate each mode separately.
