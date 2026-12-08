@@ -15,7 +15,7 @@ proxies:
     attachment_evidence: "C-or-U-until-correlated-instrumentation"
     observations: ["origin IDs/counts", "NGINX access log/cache status", "client stream timestamps"]
     caveats: ["proxy_cache_lock_timeout can send waiter upstream", "proxy_cache_lock_age can permit another population", "one origin request does not prove waiter attachment"]
-    v5_validation: pending
+    v5_validation: implementation-in-progress
   squid:
     release_priority: mandatory
     mechanism: "collapsed_forwarding"

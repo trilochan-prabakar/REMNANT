@@ -16,6 +16,9 @@ Implementation: [v5/runner-rust](runner-rust/README.md). Coordinates leader/foll
 ## Phase 4 — Python analysis and deterministic oracle
 Implementation: [v5/analysis-python](analysis-python/README.md). Consumes the scenario snapshot, recipient results and component event logs; emits per-recipient eligibility, outcome, evidence grade and an auditable rule trace. It separates protocol and application policy and does not infer internal attachment from origin request counts.
 
+## Phase 5 — Proxy adapters (in progress)
+Initial NGINX lab integration is under [v5/adapters/nginx](adapters/nginx/README.md), with a private Compose network, version-pinned NGINX image tag, Go-origin container, cache-lock configuration, black-box smoke test and dedicated CI workflow. Smoke/CI validation is pending; no coalescing capability is claimed yet. Squid and Trickster follow after NGINX is validated.
+
 ## Language boundaries
 | Language | Component | Responsibility |
 |---|---|---|

@@ -1,0 +1,42 @@
+name: REMNANT V5 NGINX Adapter
+on:
+  push:
+    paths:
+      - "v5/adapters/nginx/**"
+      - "v5/origin-go/**"
+      - ".github/workflows/v5-nginx-adapter.yml"
+  pull_request:
+    paths:
+      - "v5/adapters/nginx/**"
+      - "v5/origin-go/**"
+      - ".github/workflows/v5-nginx-adapter.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose -f v5/adapters/nginx/compose.yaml config --quiet
+      - name: Build isolated lab
+        run: docker compose -f v5/adapters/nginx/compose.yaml build
+      - name: Start lab
+        run: docker compose -f v5/adapters/nginx/compose.yaml up -d
+      - name: Wait for services
+        run: |
+          for i in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker compose -f v5/adapters/nginx/compose.yaml logs
+          exit 1
+      - name: Run black-box smoke test
+        run: python v5/adapters/nginx/smoke_test.py
+      - name: Show service logs
+        if: always()
+        run: docker compose -f v5/adapters/nginx/compose.yaml logs
+      - name: Stop lab
+        if: always()
+        run: docker compose -f v5/adapters/nginx/compose.yaml down -v

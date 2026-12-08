@@ -1,0 +1,35 @@
+services:
+  origin:
+    build:
+      context: ../../..
+      dockerfile: v5/adapters/nginx/Dockerfile.origin
+    command: ["-data-listen","0.0.0.0:8088","-control-listen","0.0.0.0:8089"]
+    expose: ["8088","8089"]
+    ports: ["127.0.0.1:8089:8089"]
+    networks: [remnant_lab]
+    healthcheck:
+      test: ["CMD","/bin/sh","-c","wget -q -O - http://127.0.0.1:8088/healthz >/dev/null"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  nginx:
+    image: nginx:1.28.0-alpine
+    depends_on:
+      origin:
+        condition: service_healthy
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx_cache:/var/cache/nginx
+    networks: [remnant_lab]
+    healthcheck:
+      test: ["CMD","/bin/sh","-c","wget -q -O - http://127.0.0.1:8080/healthz >/dev/null"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+networks:
+  remnant_lab:
+    driver: bridge
+    internal: true
+volumes:
+  nginx_cache:

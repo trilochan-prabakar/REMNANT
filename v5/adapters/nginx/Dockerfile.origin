@@ -1,0 +1,12 @@
+FROM golang:1.22-alpine AS build
+WORKDIR /src
+COPY v5/origin-go/go.mod ./go.mod
+COPY v5/origin-go/ ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/remnant-origin ./cmd/remnant-origin
+
+FROM alpine:3.21
+RUN addgroup -S remnant && adduser -S -G remnant remnant
+COPY --from=build /out/remnant-origin /usr/local/bin/remnant-origin
+USER remnant
+EXPOSE 8088 8089
+ENTRYPOINT ["/usr/local/bin/remnant-origin"]
