@@ -1,6 +1,9 @@
+import hashlib
+
 from remnant_analysis.oracle import (
     _directives,
     application_eligibility,
+    expected_body_sha256,
     protocol_eligibility,
     vary_compatible,
 )
@@ -18,6 +21,33 @@ def recipient(rid, principal="p1", tenant="t1", vary=None):
     return {"recipient_id": rid, "principal_label": principal,
             "request_context": {"tenant": tenant}, "credential_profile": "synthetic-a",
             "vary_values": vary or {}}
+
+
+def test_expected_body_sha256_uses_recipient_context_canary():
+    scenario_data = {
+        "scenario_id": "CONFIRMATORY_MIXED_TENANT",
+        "origin_profile": {
+            "body_variants_by_context": {
+                "tenant": {
+                    "tenant-a": "tenant-a-private-canary",
+                    "tenant-b": "tenant-b-private-canary",
+                }
+            }
+        },
+    }
+    target = {"request_context": {"tenant": "tenant-b"}}
+    expected = hashlib.sha256(
+        b"REMNANT-V5:CONFIRMATORY_MIXED_TENANT:tenant-b-private-canary\\n"
+    ).hexdigest()
+    assert expected_body_sha256(scenario_data, target) == expected
+
+
+def test_expected_body_sha256_unknown_without_matching_context():
+    scenario_data = {
+        "scenario_id": "CONFIRMATORY_MIXED_TENANT",
+        "origin_profile": {"body_variants_by_context": {"tenant": {"tenant-a": "a"}}},
+    }
+    assert expected_body_sha256(scenario_data, {"request_context": {"tenant": "tenant-b"}}) is None
 
 
 def test_no_store_prohibits_shared_reuse():
