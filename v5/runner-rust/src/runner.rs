@@ -444,7 +444,7 @@ async fn collect_tasks(tasks: Vec<JoinHandle<Result<RecipientResult>>>, timeout_
             Err(error) => results.push(RecipientResult {
                 recipient_id:"unknown-task".into(), phase:"unknown".into(), repetition:0, status:None,
                 response_headers:BTreeMap::new(), body_bytes:0, body_sha256:String::new(),
-                origin_request_id:None, elapsed_ms:0, first_byte_ms:None, error:Some(error.to_string()),
+                origin_request_id:None, elapsed_ms:0, first_chunk_ms:None, error:Some(error.to_string()),
             }),
         }
     }
