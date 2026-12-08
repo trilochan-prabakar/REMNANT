@@ -29,7 +29,7 @@ func TestHeaderGateAndSharedChunkBarrier(t *testing.T){
 func configureAndReturn(t *testing.T,s *Service,c Config)*Experiment{t.Helper();if c.Status==0{c.Status=200};if c.Chunks==nil{c.Chunks=[]string{c.Body}};e,err:=s.create(c);if err!=nil{t.Fatal(err)};return e}
 func TestValidationRejectsTransportHeadersAndCRLF(t *testing.T){
  s,_:=fixture(t)
- for _,c:=range []Config{{ExperimentID:"e",TrialID:"t",ScenarioID:"s",Headers:map[string]string{"Content-Length":"2"}},{ExperimentID:"e",TrialID:"t",ScenarioID:"s",Headers:map[string]string{"X-Test":"ok\r\nInjected: yes"}}}{
+ for _,c:=range []Config{{ExperimentID:"e",TrialID:"t",ScenarioID:"s",Headers:map[string]string{"Content-Length":"2"}},{ExperimentID:"e",TrialID:"t",ScenarioID:"s",Headers:map[string]string{"X-Test":"ok\r\nInjected: yes"}},{ExperimentID:"e",TrialID:"t",ScenarioID:"s",Headers:map[string]string{"Bad(Name":"value"}}}{
   if _,err:=s.create(c);err==nil{t.Fatal("expected validation failure")}
  }
 }

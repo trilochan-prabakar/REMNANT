@@ -81,7 +81,7 @@ func(s *Service)create(c Config)(*Experiment,error){
  if !safeID(c.ExperimentID)||!safeID(c.TrialID)||!safeID(c.ScenarioID){return nil,errors.New("IDs must be 1-128 safe characters")}
  if c.Status==0{c.Status=200};if c.Status<200||c.Status>599{return nil,errors.New("status must be 200-599")}
  if len(c.Headers)>64{return nil,errors.New("maximum 64 response headers")}
- for k,v:=range c.Headers{if k==""||strings.ContainsAny(k," \t\r\n:")||hop(k)||strings.EqualFold(k,"Content-Length")||strings.EqualFold(k,"Transfer-Encoding"){return nil,fmt.Errorf("invalid or transport-owned header %q",k)};if strings.ContainsAny(v,"\r\n"){return nil,fmt.Errorf("invalid header value %q",k)}}
+ for k,v:=range c.Headers{if !validHeaderName(k)||hop(k)||strings.EqualFold(k,"Content-Length")||strings.EqualFold(k,"Transfer-Encoding"){return nil,fmt.Errorf("invalid or transport-owned header %q",k)};if !validHeaderValue(v){return nil,fmt.Errorf("invalid header value %q",k)}}
  if len(c.Chunks)==0{c.Chunks=[]string{c.Body}}else if c.Body!=""{return nil,errors.New("provide body or chunks, not both")}
  if len(c.Chunks)>128{return nil,errors.New("maximum 128 chunks")}
  size:=0;for _,v:=range c.Chunks{size+=len(v)};if size>4<<20{return nil,errors.New("body exceeds 4 MiB")}
