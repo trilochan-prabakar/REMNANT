@@ -86,7 +86,7 @@ impl EventLog {
             payload,
         };
         serde_json::to_writer(&mut *file, &event)?;
-        file.write_all(b"\\n")?;
+        file.write_all(b"\n")?;
         file.flush()?;
         Ok(())
     }
@@ -381,10 +381,10 @@ async fn capture_request(
     for (key,value) in &recipient.vary_values {
         request = request.header(key, value);
     }
+    let built_request = request.build()?;
     let _ = events.emit("request_dispatched", Some(&recipient.recipient_id), Some(&request_id),
         json!({"phase":phase,"repetition":repetition,"principal_label":recipient.principal_label}));
     let _ = started.send(());
-    let built_request = request.build()?;
     let response = match client.execute(built_request).await {
         Ok(r) => r,
         Err(e) => {

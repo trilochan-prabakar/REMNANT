@@ -100,9 +100,10 @@ pub fn validate(s: &Scenario) -> Result<()> {
     if s.proxy_profile.trim().is_empty() { bail!("proxy_profile is required"); }
     if !matches!(s.policy_profile.protocol_baseline.as_str(), "rfc9111_shared_cache" | "private_cache" | "proxy_specific") { bail!("unsupported protocol_baseline"); }
     if !matches!(s.policy_profile.application_policy.as_str(), "same_principal_only" | "tenant_isolated" | "declared_shareable" | "representation_only" | "custom_frozen_rule") { bail!("unsupported application_policy"); }
-    if !(100..=599).contains(&s.origin_profile.status) { bail!("origin status must be 100-599"); }
+    if !(200..=599).contains(&s.origin_profile.status) { bail!("controlled origin supports final response status 200-599"); }
     if s.cohort.followers.is_empty() || s.cohort.followers.len() > 64 { bail!("cohort requires 1-64 followers"); }
     if s.phase_plan.is_empty() { bail!("phase_plan cannot be empty"); }
+    if s.phase_plan.iter().any(|p| matches!(p, Phase::T2)) && s.origin_profile.chunks.len() < 2 { bail!("T2 requires at least two configured origin chunks"); }
     if s.repetitions == 0 || s.repetitions > 10_000 { bail!("repetitions must be 1-10000"); }
     if s.timeouts_ms.origin_gate == 0 || s.timeouts_ms.follower_observation == 0 || s.timeouts_ms.response_completion == 0 {
         bail!("all timeout values must be positive");
