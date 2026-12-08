@@ -166,9 +166,24 @@ mod tests {
 
     #[test]
     fn single_recipient_baseline_is_valid() {
-        let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility.example.yaml");
-        let mut scenario: Scenario = serde_yaml::from_str(raw).unwrap();
-        scenario.cohort.followers.clear();
+        let raw = include_str!("../../research/phase-1/examples/pilot-single-recipient.example.yaml");
+        let scenario: Scenario = serde_yaml::from_str(raw).expect("single-recipient YAML parses");
         validate(&scenario).expect("single-recipient baseline is valid");
+        assert!(scenario.cohort.followers.is_empty());
+    }
+
+    #[test]
+    fn all_pilot_scenarios_parse_and_validate() {
+        let scenarios = [
+            include_str!("../../research/phase-1/examples/pilot-single-recipient.example.yaml"),
+            include_str!("../../research/phase-1/examples/pilot-homogeneous-eligible.example.yaml"),
+            include_str!("../../research/phase-1/examples/pilot-mixed-tenant.example.yaml"),
+        ];
+        for raw in scenarios {
+            let scenario: Scenario = serde_yaml::from_str(raw).expect("pilot YAML parses");
+            validate(&scenario).expect("pilot scenario validates");
+            assert_eq!(scenario.repetitions, 5);
+            assert_eq!(scenario.phase_plan.len(), 1);
+        }
     }
 }
