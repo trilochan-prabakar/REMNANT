@@ -12,8 +12,7 @@ The initial NGINX lab is implemented under `v5/adapters/nginx/`:
 - No `proxy_ignore_headers` overrides for Cache-Control, Set-Cookie or Vary.
 - JSON access log records cache status and origin request identifier without logging Authorization or Cookie values.
 - Black-box smoke test verifies route, response bytes and proxy marker.
-- Dedicated GitHub Actions run `48068238220` passed Compose validation, image build, startup, host reachability, smoke test and teardown.
-- This is route-smoke validation only, not E01–E10 capability validation or proof of internal follower attachment.
+- GitHub Actions run [48068238220](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48068238220) passed Compose validation, image build, startup, host reachability, smoke test and teardown.
 
 ## Squid second integration slice
 
@@ -26,14 +25,19 @@ The Squid lab is implemented under `v5/adapters/squid/`:
 - Access log excludes request headers, Authorization and Cookie values.
 - Smoke test verifies route and response bytes only; it deliberately does not claim coalescing.
 - Squid's documented collapse window is after the first request headers are parsed and before its response headers are parsed. T0 is the primary candidate; T1/T2 are outside that documented window.
-- `collapsed_forwarding_access` can restrict eligible requests but cannot force collapse.
+- `collapsed_forwarding_access` can restrict collapse eligibility but cannot force collapse.
 - The Canonical image is a Pebble-managed rock. CI validates the effective running service and route rather than assuming a host-style Squid binary path inside the image.
+- GitHub Actions run [48068499186](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48068499186) passed Compose validation, image build, service startup, readiness, black-box smoke test and teardown.
+
+## Python analysis CI
+
+The Python analysis workflow [48068398857](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48068398857) passed both Ruff and the unit test suite after correcting import ordering.
 
 ## CI findings and corrections
 
 The first NGINX workflow attempt showed that publishing ports from a Docker network marked `internal: true` did not make the service reachable from the GitHub-hosted runner. The adapter topologies were corrected to separate internal backend traffic from the loopback-published frontend and control networks; the corrected NGINX workflow passed.
 
-The first Squid workflow attempts exposed the Canonical image's Pebble-managed entrypoint and binary layout. The workflow now validates the running Pebble-managed service through its proxy route instead of invoking an assumed binary path. A fresh Squid workflow result is still required.
+The first Squid workflow attempts exposed the Canonical image's Pebble-managed entrypoint and binary layout. The workflow now validates the running Pebble-managed service through its proxy route. The corrected Squid workflow passed.
 
 ## Capability and evidence boundary
 
@@ -43,12 +47,11 @@ For Squid specifically, the documented timing window must be respected when clas
 
 ## Validation status
 
-NGINX route smoke CI passed. Squid initial lab implementation is committed, but CI route smoke is pending. E01–E10 capability validation remains pending. Trickster is the next deep integration.
+NGINX and Squid integration smoke CI passed. Python oracle lint and unit-test CI passed. E01–E10 research capability validation remains pending. Trickster is the next deep integration.
 
 ## Remaining acceptance work
 
-1. Verify Squid's CI build, service startup and smoke test.
-2. Capture the exact Squid and NGINX image digests in each run manifest.
-3. Capture config/image fingerprints and provide deterministic cache-state reset.
-4. Run single-recipient, homogeneous and heterogeneous controls with at least five pilot trials.
-5. Add Trickster basic and progressive modes, then validate each mode separately.
+1. Capture the exact Squid and NGINX image digests in each run manifest.
+2. Capture config/image fingerprints and provide deterministic cache-state reset.
+3. Run single-recipient, homogeneous and heterogeneous controls with at least five pilot trials.
+4. Add Trickster basic and progressive modes, then validate each mode separately.

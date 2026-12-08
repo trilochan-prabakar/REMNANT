@@ -1,6 +1,6 @@
 # REMNANT V5 — Research and Implementation
 
-**Status:** Phases 1–3 implemented and CI-verified; Phase 4 Python deterministic analysis oracle implemented; Phase 4 CI verification pending.
+**Status:** Phases 1–3 implemented and CI-verified; Phase 4 Python deterministic analysis oracle implemented and CI-verified; NGINX and Squid adapter integration smoke tests CI-verified. Full E01–E10 proxy capability validation remains pending.
 
 Candidate: Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.
 
@@ -11,13 +11,13 @@ See [architecture](research/phase-1/01-architecture.md), [research specification
 Implementation: [v5/origin-go](origin-go/README.md). CI passed race-enabled tests, coverage and go vet. Provides separate data/control listeners, header/body/chunk gates, shared release barriers, bounded configuration, synthetic correlation identifiers and structured events.
 
 ## Phase 3 — Rust experiment runner
-Implementation: [v5/runner-rust](runner-rust/README.md). Coordinates leader/follower request cohorts, T0/T1/T2 schedules, Go-origin control operations, streaming response capture, recipient-level hashes/timing and runner event JSONL. CI tests and Clippy passed (see the Phase 3 workflow run). It does not yet make eligibility/correctness classifications; those belong to the independent Python oracle.
+Implementation: [v5/runner-rust](runner-rust/README.md). Coordinates leader/follower request cohorts, T0/T1/T2 schedules, Go-origin control operations, streaming response capture, recipient-level hashes/timing and runner event JSONL. CI tests and Clippy passed. It does not yet make eligibility/correctness classifications; those belong to the independent Python oracle.
 
 ## Phase 4 — Python analysis and deterministic oracle
-Implementation: [v5/analysis-python](analysis-python/README.md). Consumes the scenario snapshot, recipient results and component event logs; emits per-recipient eligibility, outcome, evidence grade and an auditable rule trace. It separates protocol and application policy and does not infer internal attachment from origin request counts.
+Implementation: [v5/analysis-python](analysis-python/README.md). Consumes the scenario snapshot, recipient results and component event logs; emits per-recipient eligibility, outcome, evidence grade and an auditable rule trace. It separates protocol and application policy and does not infer internal attachment from origin request counts. Ruff and unit-test CI passed.
 
 ## Phase 5 — Proxy adapters (in progress)
-Initial NGINX lab integration: [v5/adapters/nginx](adapters/nginx/README.md). Squid lab integration: [v5/adapters/squid](adapters/squid/README.md). Both use the Go controlled origin, isolated internal Compose networks, loopback-only host publishing and black-box smoke tests. CI verification and E01–E10 capability validation remain pending; neither adapter is yet claimed to prove internal follower attachment. Squid's documented collapsed-forwarding window is before the first response headers are parsed; its T0 schedule is the primary candidate, with T1/T2 outside that documented window.
+Initial NGINX lab integration: [v5/adapters/nginx](adapters/nginx/README.md). Squid lab integration: [v5/adapters/squid](adapters/squid/README.md). Both integration workflows passed Compose validation, image build, service startup, route smoke test and teardown. Their current smoke tests establish route functionality, not safe coalescing or internal follower attachment. E01–E10 capability validation remains pending. Squid's documented collapsed-forwarding window is before the first response headers are parsed; its T0 schedule is the primary candidate, with T1/T2 outside that documented window.
 
 ## Language boundaries
 | Language | Component | Responsibility |
