@@ -27,6 +27,8 @@ pub struct OriginProfile {
     pub headers: BTreeMap<String, String>,
     pub body_variant: String,
     #[serde(default)]
+    pub body_variants_by_context: BTreeMap<String, BTreeMap<String, String>>,
+    #[serde(default)]
     pub chunks: Vec<ChunkSpec>,
 }
 
