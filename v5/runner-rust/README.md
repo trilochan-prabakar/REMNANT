@@ -48,3 +48,6 @@ Origin-side events remain in the Go origin's own event stream. Preserve both str
 - The proxy URL is the base address; the runner appends `/v1/response?experiment_id=...`.
 - This phase does not configure or launch NGINX, Squid, Trickster, Varnish or ATS. Those adapters are separate work.
 - Use only synthetic identities, response data and isolated, explicitly authorized proxy labs.
+- A runner dispatch signal means the request task is about to call the proxy; it is not proof of proxy receipt or internal coalescing attachment.
+- Runner event envelopes therefore use attachment evidence grade `U` and explicitly identify their source as client-side observation. The grade describes attachment evidence, not the reliability of the recorded client event.
+- A scenario may contain zero followers for a true single-recipient baseline. Homogeneous and mixed-cohort scenarios should be compared against this baseline.
