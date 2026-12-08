@@ -11,7 +11,7 @@ import json
 import platform
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -87,7 +87,7 @@ def build_manifest(
     }
     return {
         "manifest_schema_version": "1.0.0",
-        "captured_at_utc": datetime.now(timezone.utc).isoformat(),
+        "captured_at_utc": datetime.now(UTC).isoformat(),
         "source": {"git_revision": git_revision(root), "root": str(root)},
         "scenario": {
             "path": str(scenario.relative_to(root)) if scenario.is_relative_to(root) else str(scenario),
