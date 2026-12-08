@@ -4,7 +4,7 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage (run from an adapter directory containing compose.yaml):
-  ../../adapters/run-campaign.sh \
+  ../run-campaign.sh \
     --scenario PATH --proxy-url URL --origin-control-url URL \
     --proxy-image IMAGE --output-dir DIR --config FILE [--config FILE ...]
 
