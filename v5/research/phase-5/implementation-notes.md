@@ -6,7 +6,7 @@ The initial NGINX lab is implemented under `v5/adapters/nginx/`:
 
 - NGINX OSS version tag `1.30.8-alpine`; immutable digest capture is still required before research campaigns.
 - Go controlled origin built from this repository.
-- Internal Compose bridge network; only NGINX and the loopback-bound host control port are published.
+- Three-network topology: private internal proxy/origin backend, separate loopback-published origin-control network, and separate loopback-published proxy frontend.
 - Explicit `proxy_cache_lock`, timeout and age settings.
 - Cache key includes scheme, upstream host and request URI; it intentionally excludes synthetic tenant/principal headers for the omitted-key experiment.
 - No `proxy_ignore_headers` overrides for Cache-Control, Set-Cookie or Vary.
@@ -20,12 +20,18 @@ The Squid lab is implemented under `v5/adapters/squid/`:
 
 - Canonical Ubuntu Squid image tag `ubuntu/squid:7.2-26.04_stable`; immutable digest capture is still required.
 - Reverse-proxy/accelerator listener with an explicit origin peer and `collapsed_forwarding on`.
-- Separate loopback-published proxy and origin-control ports; origin data plane remains private to the internal Compose network.
+- Three-network topology separates the internal origin data-plane backend from loopback-published control and proxy frontend networks.
 - Explicit disk cache directory; no overrides that ignore origin cache directives.
 - Access log excludes request headers, Authorization and Cookie values.
 - Smoke test verifies route and response bytes only; it deliberately does not claim coalescing.
-- Squid's documented collapse window is after the leader request headers are parsed and before its response headers are parsed. T0 is the primary candidate; T1/T2 are outside that documented window.
-- `collapsed_forwarding_access` can restrict collapse eligibility but cannot force collapse.
+- Squid's documented collapse window is after the first request headers are parsed and before its response headers are parsed. T0 is the primary candidate; T1/T2 are outside that documented window.
+- `collapsed_forwarding_access` can restrict eligible requests but cannot force collapse.
+
+## CI findings and corrections
+
+The first NGINX workflow attempt showed that publishing ports from a Docker network marked `internal: true` did not make the service reachable from the GitHub-hosted runner. The adapter topologies were corrected to separate internal backend traffic from the loopback-published frontend and control networks.
+
+The first Squid workflow attempt also showed that the Canonical image uses Pebble as its entrypoint; config validation now invokes the Squid binary explicitly rather than passing `squid` as a Pebble subcommand. These corrections require fresh CI runs before validation can be claimed.
 
 ## Capability and evidence boundary
 
@@ -35,7 +41,7 @@ For Squid specifically, the documented timing window must be respected when clas
 
 ## Validation status
 
-NGINX and Squid initial lab implementations are committed. Their dedicated CI results must be checked before marking either smoke integration CI-verified. E01–E10 capability validation remains pending. Trickster is the next deep integration.
+NGINX and Squid initial lab implementations are committed. Fresh GitHub Actions runs are required after the network and image-entrypoint corrections. E01–E10 capability validation remains pending. Trickster is the next deep integration.
 
 ## Remaining acceptance work
 

@@ -16,7 +16,7 @@ docker compose -f compose.yaml up --build -d
 docker compose -f compose.yaml ps
 ```
 
-The proxy is exposed only on `127.0.0.1:8080`. The origin control plane is exposed only on `127.0.0.1:8089`; the origin data plane is reachable only on the private Compose network. The Compose network is marked internal.
+The proxy is exposed only on `127.0.0.1:8080`. The origin control plane is exposed only on `127.0.0.1:8089`; the origin data plane is reachable only over the private backend network. The origin control and proxy frontend use separate bridge networks, while the proxy and origin share only the internal backend network.
 
 ## Smoke test
 
@@ -57,4 +57,4 @@ This removes the lab's cache volume. Start again to obtain cold cache state.
 
 ## Validation status
 
-Implementation is committed; CI smoke verification is pending. Research capability validation against E01–E10 remains pending. Attachment evidence remains C/U without native correlated instrumentation.
+Implementation is committed. CI smoke verification must pass before this adapter is marked validated. Research capability validation against E01–E10 remains pending. Attachment evidence remains C/U without native correlated instrumentation.

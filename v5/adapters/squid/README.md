@@ -20,7 +20,7 @@ docker compose -f compose.yaml up --build -d
 docker compose -f compose.yaml ps
 ```
 
-The proxy is published only on `127.0.0.1:3128`; the origin control listener is published only on `127.0.0.1:8099`. The origin data plane remains private to the internal Compose network.
+The proxy is published only on `127.0.0.1:3128`; the origin control listener is published only on `127.0.0.1:8099`. The origin data plane is reachable only on the internal backend network. Proxy frontend and origin control are separate networks, so the origin data plane is not published.
 
 ## Smoke test
 
@@ -56,7 +56,7 @@ The cache key and cacheability rules remain Squid's own behavior. The initial sm
 
 ## Logging and safety
 
-The access log records timestamp, client address, method, URI, status, byte count, Squid result and elapsed time. It does not log request headers, Authorization or Cookie values. The permissive `http_access allow all` is acceptable only because this lab is isolated and the published port is loopback-bound. Never expose this configuration to an untrusted network.
+The access log records timestamp, client address, method, URI, status, byte count, Squid result and elapsed time. It does not log request headers, Authorization or Cookie values. The permissive `http_access allow all` is acceptable only because the proxy port is loopback-bound and the backend/control networks are separated. Never expose this configuration to an untrusted network.
 
 ## Reset and stop
 

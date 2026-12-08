@@ -24,15 +24,18 @@ jobs:
         run: docker compose -f v5/adapters/squid/compose.yaml config --quiet
       - name: Validate Squid configuration
         run: |
-          docker run --rm -v "$PWD/v5/adapters/squid/squid.conf:/etc/squid/squid.conf:ro" ubuntu/squid:7.2-26.04_stable squid -k parse
+          docker run --rm --entrypoint /usr/sbin/squid \
+            -v "$PWD/v5/adapters/squid/squid.conf:/etc/squid/squid.conf:ro" \
+            ubuntu/squid:7.2-26.04_stable -k parse
       - name: Build isolated lab
         run: docker compose -f v5/adapters/squid/compose.yaml build
       - name: Start lab
         run: docker compose -f v5/adapters/squid/compose.yaml up -d
-      - name: Wait for services
+      - name: Wait for proxy and origin control
         run: |
           for i in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:3128/healthz >/dev/null; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:3128/healthz >/dev/null \
+              && curl --fail --silent http://127.0.0.1:8099/healthz >/dev/null; then exit 0; fi
             sleep 1
           done
           docker compose -f v5/adapters/squid/compose.yaml logs

@@ -24,10 +24,11 @@ jobs:
         run: docker compose -f v5/adapters/nginx/compose.yaml build
       - name: Start lab
         run: docker compose -f v5/adapters/nginx/compose.yaml up -d
-      - name: Wait for services
+      - name: Wait for proxy and origin control
         run: |
-          for i in $(seq 1 40); do
-            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then exit 0; fi
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null \
+              && curl --fail --silent http://127.0.0.1:8089/healthz >/dev/null; then exit 0; fi
             sleep 1
           done
           docker compose -f v5/adapters/nginx/compose.yaml logs
