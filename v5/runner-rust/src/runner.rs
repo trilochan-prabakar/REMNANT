@@ -275,6 +275,14 @@ pub async fn execute(
                 }
             }
 
+            let origin_event_path = output_dir.join(format!("origin-{}-{}.jsonl", trial_id, phase.as_str()));
+            let origin_event_count = persist_origin_events(
+                &client, control_url, token, &experiment_id, &origin_event_path,
+            ).await?;
+            events.emit("origin_events_persisted", None, None, json!({
+                "count":origin_event_count,
+                "file":origin_event_path.file_name().and_then(|v|v.to_str()).unwrap_or("origin-events.jsonl")
+            }))?;
             let _ = control_delete(&client, control_url, token, &format!("/v1/control/experiments/{}/delete", experiment_id)).await;
             events.emit("trial_finished", None, None, json!({"phase":phase.as_str(),"repetition":repetition}))?;
         }
@@ -331,6 +339,33 @@ async fn control_post<T: Serialize + ?Sized>(
     let payload: Value = response.json().await.unwrap_or(Value::Null);
     if !status.is_success() { bail!("origin control {} returned {}: {}", path, status, payload); }
     Ok(payload)
+}
+
+async fn persist_origin_events(
+    client: &Client,
+    base: &str,
+    token: Option<&str>,
+    experiment_id: &str,
+    path: &Path,
+) -> Result<usize> {
+    let mut request = client.get(format!("{}/v1/control/events?after=0&limit=5000", base));
+    if let Some(value) = token {
+        request = request.header("X-Remnant-Control-Token", value);
+    }
+    let payload: Value = request.send().await?.error_for_status()?.json().await?;
+    let origin_events = payload.get("events").and_then(Value::as_array)
+        .context("origin event endpoint returned no events array")?;
+    let mut file = OpenOptions::new().create(true).append(true).open(path)?;
+    let mut count = 0;
+    for event in origin_events {
+        if event.get("experiment_id").and_then(Value::as_str) == Some(experiment_id) {
+            serde_json::to_writer(&mut file, event)?;
+            file.write_all(b"\n")?;
+            count += 1;
+        }
+    }
+    file.flush()?;
+    Ok(count)
 }
 
 async fn control_delete(client: &Client, base: &str, token: Option<&str>, path: &str) -> Result<()> {

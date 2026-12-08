@@ -34,6 +34,7 @@ The runner uses origin events and oneshot dispatch/observation signals, not slee
 
 - `scenario.yaml`: exact input scenario snapshot
 - `<trial>-<phase>.jsonl`: runner event envelopes, schema version 1.0.0
+- `origin-<trial>-<phase>.jsonl`: matching Go-origin events filtered by experiment ID
 - `recipient-results.json`: per-recipient status, selected headers, byte count, SHA-256, origin request ID and timing
 - `run-manifest.json`: evidence file index and scenario metadata
 
