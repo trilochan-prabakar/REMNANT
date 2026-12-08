@@ -229,9 +229,9 @@ pub async fn execute(
                 }
                 Phase::T2 => {
                     let header_info = wait_signal(header_rx, scenario.timeouts_ms.follower_observation, "leader response headers").await?;
-                    events.emit("leader_headers_observed", Some(&leader.recipient_id), None, json!({"status":header_info.status}))?;
+                    events.emit("leader_headers_observed", Some(&leader_id), None, json!({"status":header_info.status}))?;
                     let first_info = wait_signal(first_rx, scenario.timeouts_ms.follower_observation, "leader first body chunk").await?;
-                    events.emit("leader_first_chunk_observed", Some(&leader.recipient_id), None, json!({"bytes":first_info.bytes}))?;
+                    events.emit("leader_first_chunk_observed", Some(&leader_id), None, json!({"bytes":first_info.bytes}))?;
                     let (follower_tasks, follower_started) = spawn_followers(
                         &client, proxy_url, &experiment_id, &recipients[1..], phase.as_str(),
                         repetition, &events, completion_ms,
