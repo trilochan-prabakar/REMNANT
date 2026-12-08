@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
-    fs::{self, OpenOptions},
+    fs::{self, File, OpenOptions},
     io::Write,
     path::Path,
     sync::{atomic::{AtomicU64, Ordering}, Arc, Mutex},
@@ -128,21 +128,6 @@ struct OriginConfig<'a> {
 }
 
 #[derive(Deserialize)]
-struct OriginState {
-    #[allow(dead_code)]
-    experiment_id: String,
-}
-
-struct RequestCapture {
-    status: Option<u16>,
-    headers: BTreeMap<String, String>,
-    body: Vec<u8>,
-    origin_request_id: Option<String>,
-    elapsed_ms: u128,
-    first_byte_ms: Option<u128>,
-    error: Option<String>,
-}
-
 pub async fn execute(
     scenario: Scenario,
     proxy_url: &str,
@@ -252,7 +237,7 @@ pub async fn execute(
                 }
             }
 
-            let _ = control_post::<Value>(&client, control_url, token, &format!("/v1/control/experiments/{}/delete", experiment_id), None).await;
+            let _ = control_delete(&client, control_url, token, &format!("/v1/control/experiments/{}/delete", experiment_id)).await;
             events.emit("trial_finished", None, None, json!({"phase":phase.as_str(),"repetition":repetition}))?;
         }
     }
@@ -306,6 +291,13 @@ async fn control_post<T: Serialize + ?Sized>(
     let payload: Value = response.json().await.unwrap_or(Value::Null);
     if !status.is_success() { bail!("origin control {} returned {}: {}", path, status, payload); }
     Ok(payload)
+}
+
+async fn control_delete(client: &Client, base: &str, token: Option<&str>, path: &str) -> Result<()> {
+    let mut request = client.delete(format!("{}{}", base, path));
+    if let Some(value) = token { request = request.header("X-Remnant-Control-Token", value); }
+    request.send().await?.error_for_status()?;
+    Ok(())
 }
 
 async fn release(client: &Client, base: &str, token: Option<&str>, experiment_id: &str, action: &str) -> Result<()> {

@@ -26,7 +26,7 @@ enum Command {
         control_token: Option<String>,
         #[arg(long, default_value = "./artifacts/run")]
         output_dir: PathBuf,
-        #[arg(long, default_value_t = 64)]
+        #[arg(long, default_value_t = 65)]
         max_concurrency: usize,
     },
     /// Validate a scenario file without contacting an origin or proxy.
