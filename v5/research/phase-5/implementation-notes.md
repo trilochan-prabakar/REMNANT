@@ -82,3 +82,13 @@ The Python analysis package now includes the `remnant-provenance` CLI. It hashes
 - The Squid digest previously observed in CI is not automatically substituted for the locally inspected image metadata; each campaign captures the actual local image state and platform.
 
 This closes the tooling/documentation gap for provenance capture, but actual per-campaign digest capture and E01–E10 experiments remain outstanding.
+
+## Provenance-first campaign launcher
+
+The shared `v5/adapters/run-campaign.sh` launcher now performs provenance capture and then invokes the Rust runner into the same artifact directory. It requires the adapter's Compose stack to be built and running, accepts explicit proxy image/config/scenario/URL inputs, and records the locally built origin image ID separately from registry digests. It does not reset cache state or start services; those remain explicit preconditions so the launcher cannot silently alter an experimental treatment.
+
+- The adapter guide contains tested command shapes for NGINX, Squid, Trickster basic and Trickster progressive.
+- Bash syntax and help-path validation are included in Python Analysis CI: [run 48076278041](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48076278041) passed Ruff, pytest, `bash -n`, and launcher help execution.
+- The launcher is invoked through `bash` because the GitHub Contents API-created script is not guaranteed to carry an executable file mode.
+
+The launcher is not a substitute for a real campaign run. No proxy digest or coalescing outcome is claimed until it is captured on the campaign host and the pilot matrix is executed.
