@@ -95,6 +95,32 @@ for config in "${configs[@]}"; do
 done
 
 remnant-provenance "${provenance_args[@]}"
+
+python - "$output_dir/provenance.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+proxies = manifest["images"]["proxies"]
+if not proxies:
+    raise SystemExit("provenance has no inspected proxy image")
+missing = [
+    item["requested_reference"]
+    for item in proxies
+    if not item.get("immutable_registry_digest_captured")
+]
+if missing:
+    raise SystemExit(
+        "refusing to start a research trial without immutable proxy registry "
+        f"digest(s): {', '.join(missing)}"
+    )
+origin = manifest["images"].get("origin")
+if not origin or not origin.get("image_id"):
+    raise SystemExit("provenance is missing the controlled origin image ID")
+print("provenance gate passed: immutable proxy digest(s) and origin image ID captured")
+PY
+
 cargo run --manifest-path "$repo_root/v5/runner-rust/Cargo.toml" -- run \
   --scenario "$scenario" \
   --proxy-url "$proxy_url" \
