@@ -148,17 +148,17 @@ def test_analyzer_recognizes_actual_go_origin_request_event(tmp_path):
         "recipient_results": [result("leader", "origin-1"), result("follower", "origin-2")]
     }), encoding="utf-8")
     runner_path = tmp_path / "runner.jsonl"
-    runner_path.write_text("\\n".join(json.dumps({
+    runner_path.write_text("\n".join(json.dumps({
         "trial_id": "trial-0001-T0",
         "event_type": event_type,
         "experiment_id": "experiment-1",
-    }) for event_type in ("trial_started", "trial_finished")) + "\\n", encoding="utf-8")
+    }) for event_type in ("trial_started", "trial_finished")) + "\n", encoding="utf-8")
     origin_path = tmp_path / "origin.jsonl"
     origin_path.write_text(json.dumps({
         "trial_id": "trial-0001-T0",
         "event_type": "origin_request_received",
         "request_id": "origin-1",
-    }) + "\\n", encoding="utf-8")
+    }) + "\n", encoding="utf-8")
 
     report = analyze(scenario_path, results_path, [runner_path], [origin_path])
     assert report["results"]
