@@ -1,0 +1,47 @@
+name: REMNANT V5 Trickster Adapter
+on:
+  push:
+    paths:
+      - "v5/adapters/trickster/**"
+      - "v5/adapters/nginx/Dockerfile.origin"
+      - "v5/origin-go/**"
+      - ".github/workflows/v5-trickster-adapter.yml"
+  pull_request:
+    paths:
+      - "v5/adapters/trickster/**"
+      - "v5/adapters/nginx/Dockerfile.origin"
+      - "v5/origin-go/**"
+      - ".github/workflows/v5-trickster-adapter.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose -f v5/adapters/trickster/compose.yaml config --quiet
+      - name: Build controlled origin
+        run: docker compose -f v5/adapters/trickster/compose.yaml build origin
+      - name: Start both Trickster modes
+        run: docker compose -f v5/adapters/trickster/compose.yaml up -d
+      - name: Wait for both proxy routes and origin control
+        run: |
+          for i in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8480/healthz >/dev/null \
+              && curl --fail --silent http://127.0.0.1:8482/healthz >/dev/null \
+              && curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null; then exit 0; fi
+            docker compose -f v5/adapters/trickster/compose.yaml ps
+            sleep 1
+          done
+          docker compose -f v5/adapters/trickster/compose.yaml logs
+          exit 1
+      - name: Run both-mode black-box smoke test
+        run: python v5/adapters/trickster/smoke_test.py
+      - name: Show service logs
+        if: always()
+        run: docker compose -f v5/adapters/trickster/compose.yaml logs
+      - name: Stop lab
+        if: always()
+        run: docker compose -f v5/adapters/trickster/compose.yaml down -v

@@ -1,6 +1,6 @@
 # REMNANT V5 — Research and Implementation
 
-**Status:** Phases 1–3 implemented and CI-verified; Phase 4 Python deterministic analysis oracle implemented and CI-verified; NGINX and Squid adapter integration smoke tests CI-verified. Full E01–E10 proxy capability validation remains pending.
+**Status:** Phases 1–3 implemented and CI-verified; Phase 4 Python deterministic analysis oracle implemented and CI-verified; NGINX and Squid adapter integration smoke tests CI-verified; Trickster basic/progressive integration implementation added, CI verification pending. Full E01–E10 proxy capability validation remains pending.
 
 Candidate: Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.
 
@@ -17,7 +17,7 @@ Implementation: [v5/runner-rust](runner-rust/README.md). Coordinates leader/foll
 Implementation: [v5/analysis-python](analysis-python/README.md). Consumes the scenario snapshot, recipient results and component event logs; emits per-recipient eligibility, outcome, evidence grade and an auditable rule trace. It separates protocol and application policy and does not infer internal attachment from origin request counts. Ruff and unit-test CI passed.
 
 ## Phase 5 — Proxy adapters (in progress)
-Initial NGINX lab integration: [v5/adapters/nginx](adapters/nginx/README.md). Squid lab integration: [v5/adapters/squid](adapters/squid/README.md). Both integration workflows passed Compose validation, image build, service startup, route smoke test and teardown. Their current smoke tests establish route functionality, not safe coalescing or internal follower attachment. E01–E10 capability validation remains pending. Squid's documented collapsed-forwarding window is before the first response headers are parsed; its T0 schedule is the primary candidate, with T1/T2 outside that documented window.
+Initial NGINX lab integration: [v5/adapters/nginx](adapters/nginx/README.md). Squid lab integration: [v5/adapters/squid](adapters/squid/README.md). Both integration workflows passed Compose validation, image build, service startup, route smoke test and teardown. Trickster basic/progressive configurations and smoke test: [v5/adapters/trickster](adapters/trickster/README.md); its integration workflow is pending. Smoke tests establish route/configuration functionality, not safe coalescing or internal follower attachment. E01–E10 capability validation remains pending. Squid's documented collapsed-forwarding window is before the first response headers are parsed; its T0 schedule is the primary candidate, with T1/T2 outside that documented window.
 
 ## Language boundaries
 | Language | Component | Responsibility |
