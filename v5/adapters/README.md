@@ -76,3 +76,59 @@ remnant-provenance \
 Keep each provenance file beside that run's Rust run-manifest.json, recipient results and event streams. The utility hashes the exact scenario/config files and records the source revision, runtime and Docker-observed image metadata. If Docker reports no RepoDigests, the manifest explicitly records that the immutable registry digest was not captured; resolve this before treating the campaign as reproducible. A manifest does not establish proxy-internal follower attachment.
 
 The sample E10 scenario is a negative/control scenario. It is not a substitute for the homogeneous eligible and mixed-cohort pilot controls required by the Phase 1 protocol.
+
+## One-command provenance + experiment launch
+
+For an actual campaign, prefer the shared launcher. It captures `provenance.json` into the output directory **before** invoking the Rust runner, so the provenance and runner evidence are colocated. It does not start or reset Docker services: first build/start the chosen adapter using its documented Compose procedure, then run the launcher from that adapter directory.
+
+Install the CLI from the repository root:
+
+~~~bash
+python -m pip install -e "v5/analysis-python"
+~~~
+
+NGINX:
+
+~~~bash
+../run-campaign.sh \
+  --scenario ../../research/phase-1/examples/E10-mixed-eligibility.example.yaml \
+  --proxy-url http://127.0.0.1:8080 \
+  --origin-control-url http://127.0.0.1:8089 \
+  --proxy-image nginx:1.30.8-alpine \
+  --config compose.yaml --config nginx.conf \
+  --output-dir artifacts/nginx-e10
+~~~
+
+Squid:
+
+~~~bash
+../run-campaign.sh \
+  --scenario ../../research/phase-1/examples/E10-mixed-eligibility.example.yaml \
+  --proxy-url http://127.0.0.1:3128 \
+  --origin-control-url http://127.0.0.1:8099 \
+  --proxy-image ubuntu/squid:7.2-26.04_stable \
+  --config compose.yaml --config squid.conf \
+  --output-dir artifacts/squid-e10
+~~~
+
+Trickster basic and progressive are separate campaigns and must use separate output directories:
+
+~~~bash
+../run-campaign.sh \
+  --scenario ../../research/phase-1/examples/E10-mixed-eligibility.example.yaml \
+  --proxy-url http://127.0.0.1:8480 \
+  --origin-control-url http://127.0.0.1:8189 \
+  --proxy-image ghcr.io/trickstercache/trickster:2.2.0 \
+  --config compose.yaml --config trickster-basic.yaml \
+  --output-dir artifacts/trickster-basic
+
+../run-campaign.sh \
+  --scenario ../../research/phase-1/examples/E10-mixed-eligibility.example.yaml \
+  --proxy-url http://127.0.0.1:8482 \
+  --origin-control-url http://127.0.0.1:8189 \
+  --proxy-image ghcr.io/trickstercache/trickster:2.2.0 \
+  --config compose.yaml --config trickster-progressive.yaml \
+  --output-dir artifacts/trickster-progressive
+~~~
+
+The launcher obtains the local origin image ID from Compose and passes it to the provenance utility. Missing registry digests remain explicitly missing; the launcher does not silently treat an image ID or mutable tag as an immutable digest. The included E10 example remains a negative/control scenario, not a substitute for the required eligible-cohort pilots.
