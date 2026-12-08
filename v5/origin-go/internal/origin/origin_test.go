@@ -2,6 +2,7 @@ package origin
 
 import (
  "io"
+ "encoding/json"
  "net/http"
  "net/http/httptest"
  "strings"
@@ -20,7 +21,7 @@ func TestHeaderGateAndSharedChunkBarrier(t *testing.T){
  s,events:=fixture(t);e:=configureAndReturn(t,s,Config{ExperimentID:"e",TrialID:"t",ScenarioID:"T2",Chunks:[]string{"one","two"},HoldHeaders:true,GateAfterFirstChunk:true})
  ts:=httptest.NewServer(s.DataHandler());defer ts.Close()
  done:=make(chan string,1);go func(){resp,err:=http.Get(ts.URL+"/v1/response?experiment_id=e");if err!=nil{done<-err.Error();return};defer resp.Body.Close();b,_:=io.ReadAll(resp.Body);done<-string(b)}()
- time.Sleep(30*time.Millisecond);e.releaseHeaders()
+ waitEvent(t,events,"origin_request_received");e.releaseHeaders()
  deadline:=time.Now().Add(time.Second);for time.Now().Before(deadline){found:=false;for _,v:=range events.Snapshot(0,100){if v.EventType=="origin_chunk_sent"{found=true}};if found{break};time.Sleep(time.Millisecond)}
  e.releaseChunk()
  select{case got:=<-done:if got!="onetwo"{t.Fatalf("got %q",got)};case<-time.After(time.Second):t.Fatal("request did not complete")}
@@ -43,3 +44,5 @@ func TestEventsNeverIncludeCredentialsOrBodies(t *testing.T){
  resp,err:=http.DefaultClient.Do(req);if err!=nil{t.Fatal(err)};io.Copy(io.Discard,resp.Body);resp.Body.Close()
  for _,ev:=range events.Snapshot(0,100){raw,_:=json.Marshal(ev);if strings.Contains(string(raw),"secret-token")||strings.Contains(string(raw),"sid=secret")||strings.Contains(string(raw),"secret-response"){t.Fatal("sensitive data leaked into event")}}
 }
+
+func waitEvent(t *testing.T,r *Recorder,typ string){t.Helper();deadline:=time.Now().Add(time.Second);for time.Now().Before(deadline){for _,e:=range r.Snapshot(0,100){if e.EventType==typ{return}};time.Sleep(time.Millisecond)};t.Fatalf("event %s not observed",typ)}

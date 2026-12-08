@@ -42,7 +42,7 @@ func NewRecorder(path string)(*Recorder,error){r:=&Recorder{start:time.Now()};if
 func(r *Recorder)Close()error{r.mu.Lock();defer r.mu.Unlock();if r.file!=nil{return r.file.Close()};return nil}
 func(r *Recorder)Emit(c Config,typ,req,recipient string,payload map[string]any) Event{
  b:=make([]byte,16);_,_=rand.Read(b);now:=time.Now().UTC()
- e:=Event{SchemaVersion:"1.0.0",EventID:hex.EncodeToString(b),ExperimentID:c.ExperimentID,TrialID:c.TrialID,ScenarioID:c.ScenarioID,Component:"origin-go",EventType:typ,OccurredAtUTC:now,ClockDomain:"origin-go-process",RequestID:ptr(req),RecipientID:ptr(recipient),Evidence:Evidence{Grade:"A",Source:"origin-go-direct-observation"},Payload:payload}
+ e:=Event{SchemaVersion:"1.0.0",EventID:uuid(),ExperimentID:c.ExperimentID,TrialID:c.TrialID,ScenarioID:c.ScenarioID,Component:"origin-go",EventType:typ,OccurredAtUTC:now,ClockDomain:"origin-go-process",RequestID:ptr(req),RecipientID:ptr(recipient),Evidence:Evidence{Grade:"A",Source:"origin-go-direct-observation"},Payload:payload}
  if e.Payload==nil{e.Payload=map[string]any{}}
  r.mu.Lock();defer r.mu.Unlock();r.seq++;e.Sequence=r.seq;e.MonotonicNS=time.Since(r.start).Nanoseconds()
  if len(r.events)>=10000{r.events=append(r.events[:0],r.events[1:]...)};r.events=append(r.events,e)
@@ -51,6 +51,7 @@ func(r *Recorder)Emit(c Config,typ,req,recipient string,payload map[string]any) 
 }
 func(r *Recorder)Snapshot(after uint64,limit int)[]Event{r.mu.Lock();defer r.mu.Unlock();if limit<1||limit>5000{limit=1000};out:=[]Event{};for _,e:=range r.events{if e.Sequence>after{out=append(out,e);if len(out)>=limit{break}}};return out}
 func ptr(s string)*string{if s==""{return nil};return &s}
+func uuid()string{b:=make([]byte,16);_,_=rand.Read(b);b[6]=(b[6]&0x0f)|0x40;b[8]=(b[8]&0x3f)|0x80;h:=hex.EncodeToString(b);return h[:8]+"-"+h[8:12]+"-"+h[12:16]+"-"+h[16:20]+"-"+h[20:]}
 
 type Experiment struct {
  C Config

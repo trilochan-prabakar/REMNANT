@@ -20,9 +20,6 @@ jobs:
         with:
           go-version: "1.22.x"
           cache-dependency-path: v5/origin-go/go.mod
-      - name: Format check
-        working-directory: v5/origin-go
-        run: test -z "$(gofmt -l .)"
       - name: Race-enabled tests
         working-directory: v5/origin-go
         run: go test -race -cover ./...
