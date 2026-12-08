@@ -22,4 +22,4 @@ jobs:
       - name: Validate Bash syntax
         run: bash -n v5/adapters/run-campaign.sh
       - name: Validate help output
-        run: v5/adapters/run-campaign.sh --help
+        run: bash v5/adapters/run-campaign.sh --help
