@@ -1,0 +1,31 @@
+name: REMNANT V5 Go Origin
+on:
+  push:
+    paths:
+      - "v5/origin-go/**"
+      - ".github/workflows/v5-origin-go.yml"
+  pull_request:
+    paths:
+      - "v5/origin-go/**"
+      - ".github/workflows/v5-origin-go.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+          cache-dependency-path: v5/origin-go/go.mod
+      - name: Format check
+        working-directory: v5/origin-go
+        run: test -z "$(gofmt -l .)"
+      - name: Race-enabled tests
+        working-directory: v5/origin-go
+        run: go test -race -cover ./...
+      - name: Static analysis
+        working-directory: v5/origin-go
+        run: go vet ./...
