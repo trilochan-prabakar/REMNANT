@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Shared provenance-first launcher; invoke with bash from an adapter directory.
 set -euo pipefail
 
 usage() {
