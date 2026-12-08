@@ -17,6 +17,20 @@ func TestResponseAndCorrelation(t *testing.T){
  resp,err:=http.Get(ts.URL+"/v1/response?experiment_id=e");if err!=nil{t.Fatal(err)};defer resp.Body.Close();b,_:=io.ReadAll(resp.Body)
  if string(b)!="sample"||resp.Header.Get("X-Remnant-Origin-Scenario")!="E01"||resp.Header.Get("Cache-Control")!="public"{t.Fatalf("unexpected response: %q %#v",b,resp.Header)}
 }
+func TestRecipientSpecificBodyVariant(t *testing.T) {
+ s,_:=fixture(t)
+ configure(t,s,Config{ExperimentID:"variant",TrialID:"t",ScenarioID:"E10",Chunks:[]string{"default"},
+  BodyVariantsByHeader:map[string]map[string]string{"X-Remnant-Context-Tenant":{"tenant-a":"canary-a","tenant-b":"canary-b"}}})
+ ts:=httptest.NewServer(s.DataHandler());defer ts.Close()
+ for tenant,want:=range map[string]string{"tenant-a":"canary-a","tenant-b":"canary-b"} {
+  req,_:=http.NewRequest("GET",ts.URL+"/v1/response?experiment_id=variant",nil)
+  req.Header.Set("X-Remnant-Context-Tenant",tenant)
+  resp,err:=http.DefaultClient.Do(req);if err!=nil{t.Fatal(err)}
+  body,_:=io.ReadAll(resp.Body);resp.Body.Close()
+  if string(body)!=want{t.Fatalf("tenant %s got %q, want %q",tenant,body,want)}
+ }
+}
+
 func TestHeaderGateAndSharedChunkBarrier(t *testing.T){
  s,events:=fixture(t);e:=configureAndReturn(t,s,Config{ExperimentID:"e",TrialID:"t",ScenarioID:"T2",Chunks:[]string{"one","two"},HoldHeaders:true,GateAfterFirstChunk:true})
  ts:=httptest.NewServer(s.DataHandler());defer ts.Close()
