@@ -1,6 +1,6 @@
 # REMNANT V5 — Research and Implementation
 
-**Status:** Phase 1 specification committed; Phase 2 Go controlled origin implemented, pending CI verification.
+**Status:** Phase 1 specification committed; Phase 2 Go controlled origin implemented; race-enabled CI, coverage and static analysis passed.
 
 Candidate: Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.
 
