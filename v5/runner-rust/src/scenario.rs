@@ -185,8 +185,12 @@ mod tests {
         for raw in scenarios {
             let scenario: Scenario = serde_yaml::from_str(raw).expect("pilot YAML parses");
             validate(&scenario).expect("pilot scenario validates");
-            assert_eq!(scenario.repetitions, 5);
+            let expected_repetitions = if scenario.scenario_id == "CONFIRMATORY_MIXED_TENANT" { 100 } else { 5 };
+            assert_eq!(scenario.repetitions, expected_repetitions);
             assert_eq!(scenario.phase_plan.len(), 1);
+            if scenario.scenario_id == "CONFIRMATORY_MIXED_TENANT" {
+                assert!(scenario.origin_profile.body_variants_by_context.contains_key("tenant"));
+            }
         }
     }
 }
