@@ -23,6 +23,8 @@ backends:
         methods: [GET, HEAD]
         handler: proxycache
         collapsed_forwarding: basic
+        cache_key_params:
+          - experiment_id
         cache_key_headers:
           - X-Remnant-Context-Tenant
           - X-Remnant-Context-Principal
