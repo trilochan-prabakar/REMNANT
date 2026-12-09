@@ -1,0 +1,156 @@
+name: REMNANT V5 Trickster PCF Instrumentation
+
+on:
+  push:
+    paths:
+      - "v5/adapters/trickster/Dockerfile.instrumented"
+      - "v5/adapters/trickster/instrumentation/**"
+      - "v5/adapters/trickster-instrumented/**"
+      - "v5/adapters/run-campaign.sh"
+      - "v5/runner-rust/**"
+      - "v5/origin-go/**"
+      - "v5/analysis-python/**"
+      - "v5/research/phase-1/examples/progressive-*.yaml"
+      - ".github/workflows/v5-trickster-instrumentation.yml"
+  pull_request:
+    paths:
+      - "v5/adapters/trickster/Dockerfile.instrumented"
+      - "v5/adapters/trickster/instrumentation/**"
+      - "v5/adapters/trickster-instrumented/**"
+      - "v5/adapters/run-campaign.sh"
+      - "v5/runner-rust/**"
+      - "v5/origin-go/**"
+      - "v5/analysis-python/**"
+      - "v5/research/phase-1/examples/progressive-*.yaml"
+      - ".github/workflows/v5-trickster-instrumentation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remnant-v5-trickster-instrumentation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  instrumented-pcf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: v5/analysis-python/pyproject.toml
+
+      - name: Install analysis CLI
+        run: python -m pip install -e "v5/analysis-python[dev]"
+
+      - name: Validate runner and oracle
+        run: |
+          set -euo pipefail
+          cargo fmt --manifest-path v5/runner-rust/Cargo.toml --all -- --check
+          cargo test --manifest-path v5/runner-rust/Cargo.toml --all-targets
+          cargo clippy --manifest-path v5/runner-rust/Cargo.toml --all-targets -- -D warnings
+          ruff check v5/analysis-python/remnant_analysis v5/analysis-python/tests
+          pytest v5/analysis-python
+
+      - name: Build instrumented Trickster v2.2.0 and controlled origin
+        run: |
+          set -euo pipefail
+          docker compose -f v5/adapters/trickster-instrumented/compose.yaml config --quiet
+          docker compose -f v5/adapters/trickster-instrumented/compose.yaml build --no-cache
+          docker compose -f v5/adapters/trickster-instrumented/compose.yaml up -d
+
+      - name: Execute T1 and T2 with native PCF call-site observations
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifact_root="v5/adapters/trickster-instrumented/artifacts/pcf-instrumented"
+          mkdir -p "$artifact_root"
+          cleanup() {
+            docker compose -f v5/adapters/trickster-instrumented/compose.yaml logs --no-color \
+              > "$artifact_root/docker-compose.log" 2>&1 || true
+            docker compose -f v5/adapters/trickster-instrumented/compose.yaml down -v || true
+          }
+          trap cleanup EXIT
+
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8484/healthz >/dev/null && \
+               curl --fail --silent http://127.0.0.1:8289/healthz >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f v5/adapters/trickster-instrumented/compose.yaml ps
+            docker compose -f v5/adapters/trickster-instrumented/compose.yaml logs
+            exit 1
+          fi
+
+          origin_image="$(docker compose -f v5/adapters/trickster-instrumented/compose.yaml images -q origin | head -n 1)"
+          proxy_image="remnant/trickster:2.2.0-pcf-instrumented"
+          for phase in t1 t2; do
+            if [[ "$phase" == "t1" ]]; then
+              scenario="$GITHUB_WORKSPACE/v5/research/phase-1/examples/progressive-t1-homogeneous.example.yaml"
+            else
+              scenario="$GITHUB_WORKSPACE/v5/research/phase-1/examples/progressive-t2-homogeneous.example.yaml"
+            fi
+            output_dir="$GITHUB_WORKSPACE/$artifact_root/$phase"
+            mkdir -p "$output_dir"
+
+            python v5/adapters/trickster-instrumented/capture_provenance.py \
+              --source-root "$GITHUB_WORKSPACE" \
+              --scenario "$scenario" \
+              --config "$GITHUB_WORKSPACE/v5/adapters/trickster-instrumented/compose.yaml" \
+              --config "$GITHUB_WORKSPACE/v5/adapters/trickster/trickster-progressive.yaml" \
+              --image "$proxy_image" \
+              --origin-image "$origin_image" \
+              --output "$output_dir/instrumented-provenance.json"
+
+            cargo run --manifest-path v5/runner-rust/Cargo.toml -- run \
+              --scenario "$scenario" \
+              --proxy-url http://127.0.0.1:8484 \
+              --origin-control-url http://127.0.0.1:8289 \
+              --output-dir "$output_dir"
+
+            runner_files=("$output_dir"/trial-*.jsonl)
+            origin_files=("$output_dir"/origin-trial-*.jsonl)
+            analysis_args=(
+              --scenario "$scenario"
+              --results "$output_dir/recipient-results.json"
+              --output "$output_dir/analysis-report.json"
+            )
+            for file in "${runner_files[@]}"; do analysis_args+=(--runner-events "$file"); done
+            for file in "${origin_files[@]}"; do analysis_args+=(--origin-events "$file"); done
+            remnant-analyze "${analysis_args[@]}"
+          done
+
+          python v5/adapters/trickster-instrumented/verify_pcf_events.py \
+            --artifact-root "$GITHUB_WORKSPACE/$artifact_root" \
+            --proxy-log "$GITHUB_WORKSPACE/$artifact_root/docker-compose.log" \
+            --output "$GITHUB_WORKSPACE/$artifact_root/pcf-attachment-verification.json"
+
+      - name: Capture logs and stop lab
+        if: always()
+        run: |
+          mkdir -p v5/adapters/trickster-instrumented/artifacts/pcf-instrumented
+          docker compose -f v5/adapters/trickster-instrumented/compose.yaml logs --no-color \
+            > v5/adapters/trickster-instrumented/artifacts/pcf-instrumented/docker-compose-final.log 2>&1 || true
+          docker compose -f v5/adapters/trickster-instrumented/compose.yaml down -v || true
+
+      - name: Upload instrumented PCF evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v5-trickster-pcf-instrumented
+          path: v5/adapters/trickster-instrumented/artifacts/pcf-instrumented/
+          if-no-files-found: warn
+          retention-days: 30
