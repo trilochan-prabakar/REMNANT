@@ -113,7 +113,7 @@ func(s *Service)response(w http.ResponseWriter,r *http.Request){
  w.WriteHeader(e.C.Status)
  if r.Method=="HEAD"{s.events.Emit(e.C,"origin_headers_sent",req,recipient,map[string]any{"status":e.C.Status,"head":true});return}
  s.events.Emit(e.C,"origin_headers_sent",req,recipient,map[string]any{"status":e.C.Status,"content_length":total})
- if f,ok:=w.(http.Flusher);ok{f.Flush()}
+ if f,ok:=w.(http.Flusher);ok{f.Flush();s.events.Emit(e.C,"origin_headers_flushed",req,recipient,map[string]any{"status":e.C.Status})}
  if e.C.HoldBody{if err:=e.wait(e.body,r.Context().Done());err!=nil{s.events.Emit(e.C,"origin_request_cancelled",req,recipient,map[string]any{"stage":"body"});return}}
  for i,chunk:=range chunks{
   if i>0&&e.C.GateAfterFirstChunk{if err:=e.waitChunk(i,r.Context().Done());err!=nil{s.events.Emit(e.C,"origin_request_cancelled",req,recipient,map[string]any{"stage":"chunk","chunk_index":i});return}}
