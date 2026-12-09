@@ -50,7 +50,7 @@ func TestT1HeadersAreVisibleWhileBodyRemainsGated(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("unexpected status: %s", resp.Status)
 	}
-	waitEvent(t, events, "origin_headers_sent")
+	waitEvent(t, events, "origin_headers_flushed")
 
 	bodyResult := make(chan []byte, 1)
 	errorResult := make(chan error, 1)
@@ -85,22 +85,24 @@ func TestT1HeadersAreVisibleWhileBodyRemainsGated(t *testing.T) {
 		t.Fatal("body did not complete after T1 release")
 	}
 
-	var headersSeq, releaseSeq, completeSeq uint64
+	var headersSeq, flushedSeq, releaseSeq, completeSeq uint64
 	for _, event := range events.Snapshot(0, 100) {
 		switch event.EventType {
 		case "origin_request_received":
 			if event.Payload["runner_request_id"] != "runner-test-t1" { t.Fatalf("T1 runner request ID not correlated: %#v", event.Payload) }
 		case "origin_headers_sent":
 			headersSeq = event.Sequence
+		case "origin_headers_flushed":
+			flushedSeq = event.Sequence
 		case "body_gate_released":
 			releaseSeq = event.Sequence
 		case "origin_body_completed":
 			completeSeq = event.Sequence
 		}
 	}
-	if !(headersSeq > 0 && headersSeq < releaseSeq && releaseSeq < completeSeq) {
-		t.Fatalf("invalid T1 event order: headers=%d release=%d complete=%d",
-			headersSeq, releaseSeq, completeSeq)
+	if !(headersSeq > 0 && headersSeq < flushedSeq && flushedSeq < releaseSeq && releaseSeq < completeSeq) {
+		t.Fatalf("invalid T1 event order: headers=%d flushed=%d release=%d complete=%d",
+			headersSeq, flushedSeq, releaseSeq, completeSeq)
 	}
 }
 
