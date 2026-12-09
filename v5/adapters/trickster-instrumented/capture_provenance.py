@@ -94,6 +94,7 @@ def main() -> None:
         "source": {
             "repository": "https://github.com/trickstercache/trickster",
             "tag": "v2.2.0",
+            "commit": "7788e6dbacb461b8da009ed3d403286024c9a4cc",
             "remnant_repository_revision": git_revision(root),
         },
         "instrumentation": {
