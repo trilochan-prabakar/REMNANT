@@ -102,7 +102,8 @@ func(s *Service)response(w http.ResponseWriter,r *http.Request){
  if r.Method!="GET"&&r.Method!="HEAD"{http.Error(w,"method not allowed",405);return}
  e,ok:=s.get(r.URL.Query().Get("experiment_id"));if !ok{http.Error(w,"unknown experiment",404);return}
  req:=newID();recipient:=safeLabel(r.Header.Get("X-Remnant-Recipient"),64)
- s.events.Emit(e.C,"origin_request_received",req,recipient,map[string]any{"method":r.Method})
+ runnerRequestID:=safeLabel(r.Header.Get("X-Remnant-Request-ID"),64)
+ s.events.Emit(e.C,"origin_request_received",req,recipient,map[string]any{"method":r.Method,"runner_request_id":runnerRequestID})
  if e.C.HoldHeaders{if err:=e.wait(e.headers,r.Context().Done());err!=nil{s.events.Emit(e.C,"origin_request_cancelled",req,recipient,map[string]any{"stage":"headers"});if r.Context().Err()==nil{http.Error(w,"experiment aborted",http.StatusServiceUnavailable)};return}}
  for k,v:=range e.C.Headers{w.Header().Set(k,v)}
  chunks:=e.C.Chunks
