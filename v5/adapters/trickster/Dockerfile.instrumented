@@ -11,6 +11,7 @@ COPY v5/adapters/trickster/instrumentation/remnant_pcf.go /tmp/remnant_pcf.go
 RUN python3 /tmp/apply_instrumentation.py \
     && cp /tmp/remnant_pcf.go pkg/proxy/engines/remnant_pcf.go \
     && gofmt -w pkg/proxy/engines/objectproxycache.go pkg/proxy/engines/remnant_pcf.go \
+    && go test ./pkg/proxy/engines \
     && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/trickster ./cmd/trickster
 
 FROM gcr.io/distroless/static-debian12:nonroot
