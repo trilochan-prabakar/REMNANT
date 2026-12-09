@@ -155,7 +155,7 @@ func TestT2FirstChunkIsObservableBeforeLaterChunksAreReleased(t *testing.T) {
 			t.Fatalf("unexpected second chunk: %q", second)
 		}
 	case err := <-secondError:
-		t.Fatalf("second chunk read failed after release: %v", err)
+		t.Fatalf("second chunk read failed after T2 release: %v", err)
 	case <-time.After(2 * time.Second):
 		t.Fatal("second chunk did not arrive after T2 release")
 	}
@@ -178,11 +178,19 @@ func TestT2FirstChunkIsObservableBeforeLaterChunksAreReleased(t *testing.T) {
 	for _, event := range events.Snapshot(0, 100) {
 		switch event.EventType {
 		case "origin_chunk_sent":
-			index, ok := event.Payload["chunk_index"].(float64)
-			if ok && index == 0 {
+			var index int
+			switch value := event.Payload["chunk_index"].(type) {
+			case int:
+				index = value
+			case float64:
+				index = int(value)
+			default:
+				continue
+			}
+			if index == 0 {
 				firstChunkSeq = event.Sequence
 			}
-			if ok && index == 1 {
+			if index == 1 {
 				secondChunkSeq = event.Sequence
 			}
 		case "chunk_gate_released":
