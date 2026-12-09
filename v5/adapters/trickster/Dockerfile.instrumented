@@ -5,7 +5,8 @@ FROM golang:1.27.2 AS build
 WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends git python3 ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-RUN git clone --depth 1 --branch v2.2.0 https://github.com/trickstercache/trickster.git .
+RUN git clone --depth 1 --branch v2.2.0 https://github.com/trickstercache/trickster.git . \\
+    && test "$(git rev-parse HEAD)" = "7788e6dbacb461b8da009ed3d403286024c9a4cc"
 COPY v5/adapters/trickster/instrumentation/apply_instrumentation.py /tmp/apply_instrumentation.py
 COPY v5/adapters/trickster/instrumentation/remnant_pcf.go /tmp/remnant_pcf.go
 RUN python3 /tmp/apply_instrumentation.py \
