@@ -24,6 +24,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: remnant-v5-progressive-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   progressive:
     runs-on: ubuntu-latest
@@ -116,10 +120,11 @@ jobs:
           import sys
           from pathlib import Path
           Path(sys.argv[1]).write_text(json.dumps({
-              "status": "unexecutable_under_pinned_configuration",
+              "status": "observational_schedule_timeout",
               "scenario": Path(sys.argv[2]).name,
               "reason": sys.argv[3],
-              "trial_results_counted": 0
+              "trial_results_counted": 0,
+              "claim_limit": "Timeout alone does not establish adapter-level unsupported behavior; interpret alongside captured origin and proxy logs."
           }, indent=2) + "\\n", encoding="utf-8")
           PY
                 # The runner has exited, but the controlled origin may still
