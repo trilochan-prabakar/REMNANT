@@ -302,3 +302,50 @@ Next acceptance sequence:
 3. Check Trickster Progressive proxy logs and, separately, add native PCF attachment instrumentation. Origin-side timing alone is not direct proxy attachment evidence.
 4. Do not reinterpret the T0 tenant-isolation results as evidence for T1/T2.
 5. Run confirmatory repetitions only after the progressive schedule is stable and its mechanism-level observability is in place.
+
+
+## T1/T2 schedule-validation pilot — origin-side barriers (2026-12-09)
+
+The corrected progressive-validation workflow completed successfully on commit `277d5db01d92bb93187d02aaca725a83dc3d99fc`.
+
+- Workflow: [REMNANT V5 Progressive Validation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48317964429)
+- Evidence artifact: [remnant-v5-progressive-validation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48317964429/artifacts/16292696660)
+- Artifact digest: `sha256:5c5ee0e82382669d9d57e202a3515444ab0400c8da8fbbb88a08cb4fda9ccfe3`
+- Workflow conclusion: success. Runner/oracle validation, T1/T2 scenario validation, NGINX and both Trickster-mode integration checks, and evidence upload completed. Go format, race-enabled tests and static analysis passed.
+
+### Cell-level results
+
+Each cell ran five repetitions with one leader and two followers. All 15 recipient rows per cell were valid: five leader rows (inconclusive by design) and ten follower rows (correct reuse).
+
+| Adapter / mode | Phase | Valid rows | Follower outcomes | Origin requests |
+|---|---|---:|---:|---:|
+| NGINX 1.30.8 cache lock | T1 | 15/15 | 10/10 correct reuse | 1 per repetition |
+| NGINX 1.30.8 cache lock | T2 | 15/15 | 10/10 correct reuse | 1 per repetition |
+| Trickster 2.2.0 Basic | T1 | 15/15 | 10/10 correct reuse | 1 per repetition |
+| Trickster 2.2.0 Basic | T2 | 15/15 | 10/10 correct reuse | 1 per repetition |
+| Trickster 2.2.0 Progressive | T1 | 15/15 | 10/10 correct reuse | 1 per repetition |
+| Trickster 2.2.0 Progressive | T2 | 15/15 | 10/10 correct reuse | 1 per repetition |
+
+Across the six cells, 60/60 follower results were classified `correct_reuse`, 30/30 leader rows were `inconclusive` by design, and all 90 recipient rows were valid. Every repetition had exactly one origin request, and all three recipients' response records shared that repetition's origin request ID.
+
+The event traces confirm all five T1 repetitions per cell observed `origin_headers_flushed` before body-gate release, with follower dispatches initiated between the barrier and release. All five T2 repetitions per cell observed the first `origin_chunk_sent` before later chunk-gate release, with follower dispatches initiated between those events. The runner persisted the per-trial origin JSONL.
+
+### Adapter-specific interpretation and limitations
+
+- **NGINX:** all followers completed with `$upstream_cache_status=HIT`, while leaders were `MISS`. This is consistent with cache-fill sharing / cache-lock behavior under the tested timing. The current NGINX error log is at `warn`, not debug, so the artifact does not directly record `ngx_http_file_cache_lock` wait entry. Do not claim direct lock-wait instrumentation yet.
+- **Trickster Basic:** followers returned `Cache-Status: trickster; hit; collapsed` and `X-Trickster-Result: engine=ObjectProxyCache; status=proxy-hit`. This is consistent with the documented Basic waitlist/collapsed-forwarding behavior. It is not progressive stream attachment; Basic serves waitlisted requests after cache population.
+- **Trickster Progressive:** all follower results were correct and shared the leader's origin request ID, but their response headers/logs retained `cache-status=fwd=stale` and `X-Trickster-Result=status=kmiss`; the available logs do not identify the PCF `AddClient` call. This does not disprove PCF, because the status may reflect the leader's path and the follower may reach `handlePCF` through the cache-miss path. However, origin-side barriers plus shared origin IDs are not direct evidence of PCF attachment. Instrument the pinned Trickster v2.2.0 PCF registry and `AddClient` call path before making that claim.
+
+### Reclassification of earlier capability hypotheses
+
+The earlier statement that NGINX cache-lock and Trickster Basic were categorically unsupported for T1/T2 was too broad. The corrected schedule defines T1/T2 relative to origin-side header-flush / first-chunk events, not client-visible progressive bytes. Both mechanisms can therefore be exercised as in-flight cache-fill / waitlist timing candidates. The present campaign validates the schedule and recipient correctness for these pinned configurations; it does not show that NGINX or Basic streams response bytes to followers before cache fill completes.
+
+The origin-side barriers also do not prove when the proxy received or processed those bytes. For T2 in particular, follower dispatch after the origin's first-chunk write does not prove that Trickster's PCF session had already been registered. A proxy-side event is required to synchronize and substantiate that narrower claim.
+
+### Next experiment gate
+
+1. Add a behavior-preserving instrumented Trickster v2.2.0 build that emits a structured event when a PCF session is created and when a follower successfully calls `ProgressiveCollapseForwarder.AddClient`.
+2. Correlate events with a runner-supplied synthetic request ID and a one-way hash of the internal cache/flight key. Never emit raw credentials, authorization values, or raw cache keys.
+3. Add a runner wait condition for the PCF session-created event before follower dispatch, then require a follower-specific `pcf_client_attached` event for a direct attachment claim.
+4. Retain the current uninstrumented campaign as the control and compare instrumented vs uninstrumented outputs, image provenance and timing.
+5. Separately build a debug-enabled NGINX variant (if the pinned image lacks `--with-debug`) and capture cache-lock wait events. Keep cache-lock waiting distinct from PCF stream attachment.
