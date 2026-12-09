@@ -218,3 +218,37 @@ Record these separately in future proxy events:
 - `origin_request_observed`: origin received an upstream request; not proof of follower attachment.
 
 These events must not be collapsed into one generic "coalesced" flag. The evidence grade must be assigned according to the mechanism and the precise claim being made.
+
+
+## Progressive validation campaign result — 2026-12-09
+
+The first end-to-end progressive validation workflow completed on source revision `652f0eef41df1b0142748664efd47808b9e90604`.
+
+- Workflow: [REMNANT V5 Progressive Validation #9](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48307438921)
+- Evidence artifact: [remnant-v5-progressive-validation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48307438921/artifacts/16285589636)
+- Artifact SHA-256: `7c5ad44cab181e6068f4969cdcad6d3b6a6b0510c8e539e3710f1158a8891dfe`
+- Workflow conclusion: success; runner/oracle tests, scenario validation, adapter execution and artifact upload steps completed.
+- The workflow attempted six cells: NGINX T1/T2, Trickster Basic T1/T2, and Trickster Progressive T1/T2.
+- All six cells timed out waiting for the leader's response headers. The workflow wrote `schedule-status.json` with `observational_schedule_timeout`, counted zero recipient trials for each cell, and restarted the controlled origin after each timeout.
+- Therefore this is a successful CI execution and correct timeout classification, **not a successful T1/T2 recipient campaign**. No representation or attachment conclusion is drawn from these six cells. T2 did not reach its first-body-chunk barrier in any cell because leader headers were not observed.
+
+### Adapter capability interpretation after the run
+
+**NGINX 1.30.8 cache-lock configuration:** The adapter uses the default `proxy_buffering on` together with `proxy_cache` and `proxy_cache_lock`. NGINX documentation states that with buffering enabled the response is buffered and sent after the full upstream response is received. Disabling `proxy_buffering` forwards upstream data synchronously, but NGINX's caching guide states that responses are not cached when proxy buffering is off. Thus toggling buffering off would change/remove the cache-lock treatment rather than provide a valid T1/T2 cache-lock experiment. For this exact cache-lock mechanism/configuration, classify T1/T2 as unsupported unless a different, independently validated NGINX mechanism is introduced. Do not count these as negative correctness trials. References: [NGINX proxy module](https://nginx.org/en/docs/http/ngx_http_proxy_module.html), [NGINX caching guide](https://blog.nginx.org/blog/nginx-caching-guide).
+
+**Trickster 2.2.0 Basic:** Basic collapsed forwarding waitlists requests until the cache miss has been serviced and the object populated. T1/T2, which require client-visible headers/body while the object is still being populated, are not supported by the documented Basic semantics. Classify as unsupported for this timing objective, not as failed coalescing. Reference: [Trickster Collapsed Forwarding](https://trickstercache.org/docs/object-caching/collapsed-forwarding/).
+
+**Trickster 2.2.0 Progressive:** Upstream v2.2.0 source has a distinct PCF path. `handlePCF` writes the leader response headers before `AddClient` streams available blocks; an existing PCF session accepts a late client through `AddClient`. The `ProgressiveCollapseForwarder` commits blocks as they arrive and its readers wait at the live edge. This is a credible T1/T2 candidate and the best remaining primary adapter/mode for late-join testing. However, the first end-to-end campaign timed out before leader headers were observed. This discrepancy is unresolved; do not yet classify the pinned Progressive configuration as unsupported or claim it passed. Inspect the preserved adapter/origin diagnostics and verify the exact route/PCF branch before the next campaign. Source references: [v2.2.0 objectproxycache.go](https://github.com/trickstercache/trickster/blob/v2.2.0/pkg/proxy/engines/objectproxycache.go), [v2.2.0 progressive_collapse_forwarder.go](https://github.com/trickstercache/trickster/blob/v2.2.0/pkg/proxy/engines/progressive_collapse_forwarder.go).
+
+### Evidence and workflow limitations to fix before the next campaign
+
+The Rust runner currently returns immediately when a T1/T2 observation times out. That bypasses the normal end-of-trial origin-event persistence and experiment deletion path. The workflow restarts the origin container to clear a blocked handler, but the artifact does not yet guarantee a per-trial origin event snapshot for every timeout. This weakens diagnosis of whether the origin emitted headers, whether the proxy received them, and where delivery stopped.
+
+Before repeating the campaign:
+1. Add failure-path cleanup in the Rust runner: release all origin gates (headers, body, and remaining chunks), persist the experiment's origin events, emit a structured schedule-timeout/aborted event, and delete the experiment even when a phase wait fails. Preserve the original error while reporting cleanup failures separately.
+2. Ensure workflow artifacts include per-cell origin events and proxy logs before teardown, including cells that time out.
+3. Add an explicit preflight proving that the selected Trickster Progressive route reaches the PCF path using a controlled response, without treating the preflight as a coalescing finding.
+4. Keep Basic and NGINX cache-lock T1/T2 cells classified as unsupported under their documented/current mechanisms unless new evidence supports a different design.
+5. Re-run at least five repetitions only for a cell after its schedule semantics are demonstrated. Keep T0 results and their provenance untouched.
+
+Evidence grade U remains mandatory for runner/origin-only observations. A client-visible streaming response, shared origin request ID, or runner dispatch event is not by itself proof that a follower attached to a proxy-internal in-flight operation.
