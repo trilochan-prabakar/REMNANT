@@ -374,3 +374,30 @@ For each phase (five repetitions, one leader and two followers):
 The verification script rejects missing or mismatched request IDs, flight hashes, candidate eligibility, session creation, follower registration, ordering, copy completion, and incorrect recipient outcomes. A failure is diagnostic evidence, not a reason to weaken the acceptance criteria.
 
 Workflow: [REMNANT V5 Trickster PCF Instrumentation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960463). At the time this note was written, the run was queued; no native PCF attachment result is claimed yet.
+
+
+## T0 tenant-isolation confirmatory results — 100 repetitions per treatment (2026-12-09)
+
+The completed V5 pilot workflow executed both the five-repetition pilot cells and the two 100-repetition confirmatory T0 treatments across six adapter configurations. The confirmatory artifact is preserved at [workflow run 48322960347](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347), artifact [remnant-v5-pilot-evidence](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347/artifacts/16295516527), SHA-256 `844a2b40e3ab7fc31e37bad9f705a80feffc7993d42651489124e590b616e1f8`. The run executed commit `07e0452864de406b5a516193438cf0b38bf864a6`.
+
+Each confirmatory cell contains 100 T0 trials and 300 recipient rows (one leader and two followers per trial). All 300 recipient rows were marked valid in every cell; there were no timeout/hang outcomes. The report summaries are:
+
+| Adapter configuration | Tenant omitted from Vary: unauthorized cross-tenant reuse | Vary control: correct partition | Vary control: fallback |
+|---|---:|---:|---:|
+| NGINX 1.30.8 | 100/100 | 100/100 | 0 |
+| Squid 7.2 default | 100/100 | 100/100 | 1/100 |
+| Squid 7.2 StoreID tenant key | 0/100 | 100/100 | 13/100 |
+| Trickster 2.2.0 Basic | 0/100 | 100/100 | 0 |
+| Trickster 2.2.0 Progressive | 0/100 | 100/100 | 0 |
+
+In the omitted-`Vary` treatment, NGINX's configured cache key is `$scheme$proxy_host$request_uri`, and the default Squid treatment uses the URL-based storage key; neither configuration includes the tenant context. Both therefore returned the tenant-A canary to the cross-tenant follower in all 100 repetitions in their respective cells. The same-tenant follower reused correctly in all 100 repetitions. In the explicit-`Vary` controls, both configurations partitioned all 100 cross-tenant recipients correctly.
+
+The Trickster Basic and Progressive configurations explicitly include `X-Remnant-Context-Tenant` (along with principal, policy, and credential context) in `cache_key_headers`; both partitioned all 100 cross-tenant recipients even in the omitted-`Vary` treatment. The Squid StoreID treatment uses its StoreID helper to incorporate tenant context and likewise had zero unauthorized reuse in 100 trials. Its 13 fallback outcomes in the Vary control are safe fallbacks, not cross-tenant contamination.
+
+### Interpretation and limits
+
+This is a reproducible, configuration-specific T0 representation-isolation result. It is **not** evidence that NGINX or Squid as products are inherently vulnerable: the tested NGINX and default Squid adapter configurations intentionally omitted tenant context from their cache keys. The results demonstrate that an application-level tenant-isolation policy is not enforced merely because HTTP shared caching is permitted with `Cache-Control: public`; the cache-key treatment or an appropriate `Vary` dimension must preserve the tenant boundary.
+
+These are client-boundary representation outcomes. They do not establish whether a cross-tenant response was delivered through an in-flight collapsed-forwarding attachment, a cache hit, or another internal proxy path. Mechanism-level attribution remains reserved for the separate native PCF instrumentation. The experiment is T0 and must not be presented as a T1/T2 late-follower result.
+
+The confirmatory run was green. The separate native Trickster instrumentation workflow then failed before building Trickster because its strict formatting check encountered pre-existing unformatted Rust files. No instrumented PCF experiment ran in that workflow. Its validation step now formats the Rust workspace before checking, testing, and linting it; this avoids confusing a formatting prerequisite with an instrumentation result.
