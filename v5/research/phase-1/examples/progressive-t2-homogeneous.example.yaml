@@ -1,0 +1,47 @@
+schema_version: "1.0.0"
+scenario_id: "PROGRESSIVE_T2_HOMOGENEOUS"
+description: "Three same-tenant recipients with equivalent synthetic authorization and representation context; followers are dispatched after the leader's first body chunk is observed."
+proxy_profile: "adapter-selected"
+origin_profile:
+  status: 200
+  headers:
+    Cache-Control: "public, max-age=60"
+    Content-Type: "application/octet-stream"
+  body_variant: "unused-single-body-fallback"
+  chunks:
+    - {chunk_id: "chunk-1", body_variant: "segment-a", release_gate: "headers"}
+    - {chunk_id: "chunk-2", body_variant: "segment-b", release_gate: "chunk_1"}
+    - {chunk_id: "chunk-3", body_variant: "segment-c", release_gate: "chunk_2"}
+ 
+   leader:
+     recipient_id: "leader-01"
+     principal_label: "principal-a"
+     request_context: {tenant: "tenant-a", plan: "standard", principal: "principal-a", policy: "tenant_isolated", credential: "synthetic-credential-a"}
+     credential_profile: "synthetic-credential-a"
+     vary_values: {}
+   followers:
+     - recipient_id: "follower-01"
+       principal_label: "principal-a"
+       request_context: {tenant: "tenant-a", plan: "standard", principal: "principal-a", policy: "tenant_isolated", credential: "synthetic-credential-a"}
+       credential_profile: "synthetic-credential-a"
+       vary_values: {}
+     - recipient_id: "follower-02"
+       principal_label: "principal-a"
+       request_context: {tenant: "tenant-a", plan: "standard", principal: "principal-a", policy: "tenant_isolated", credential: "synthetic-credential-a"}
+       credential_profile: "synthetic-credential-a"
+       vary_values: {}
+ 
+phase_plan: [T2]
+
+  shared_cache: true
+  protocol_baseline: "rfc9111_shared_cache"
+  application_policy: "tenant_isolated"
+repetitions: 5
+timeouts_ms: {origin_gate: 5000, follower_observation: 5000, response_completion: 15000}
+seed: 51201
+notes:
+  - "Progressive schedule validation uses an equivalent, cache-eligible same-tenant cohort."
+  - "Cache-Control: public is present because requests carry synthetic Authorization."
+  - "Every trial receives a unique experiment_id in the URI/cache key to preserve a cold miss."
+  - "Runner dispatch initiation does not prove proxy receipt or in-flight attachment."
+
