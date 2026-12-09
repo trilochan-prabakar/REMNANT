@@ -72,10 +72,14 @@ jobs:
 
           cleanup() {
             mkdir -p v5/adapters/nginx/artifacts/progressive v5/adapters/trickster/artifacts/progressive
-            docker compose -f v5/adapters/nginx/compose.yaml logs --no-color \
-              > v5/adapters/nginx/artifacts/progressive/docker-compose.log 2>&1 || true
-            docker compose -f v5/adapters/trickster/compose.yaml logs --no-color \
-              > v5/adapters/trickster/artifacts/progressive/docker-compose.log 2>&1 || true
+            if [[ ! -s v5/adapters/nginx/artifacts/progressive/docker-compose.log ]]; then
+              docker compose -f v5/adapters/nginx/compose.yaml logs --no-color \
+                > v5/adapters/nginx/artifacts/progressive/docker-compose.log 2>&1 || true
+            fi
+            if [[ ! -s v5/adapters/trickster/artifacts/progressive/docker-compose.log ]]; then
+              docker compose -f v5/adapters/trickster/compose.yaml logs --no-color \
+                > v5/adapters/trickster/artifacts/progressive/docker-compose.log 2>&1 || true
+            fi
             docker compose -f v5/adapters/nginx/compose.yaml down -v || true
             docker compose -f v5/adapters/trickster/compose.yaml down -v || true
           }
