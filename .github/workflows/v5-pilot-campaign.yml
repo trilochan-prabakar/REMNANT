@@ -164,6 +164,13 @@ jobs:
             http://127.0.0.1:8480/healthz http://127.0.0.1:8482/healthz http://127.0.0.1:8189/healthz -- \
             compose.yaml trickster-basic.yaml
 
+          run_adapter squid-storeid \
+            http://127.0.0.1:3128 http://127.0.0.1:8099 ubuntu/squid:7.2-26.04_stable \
+            v5/adapters/squid-storeid/artifacts/pilot/squid-storeid \
+            http://127.0.0.1:3128/healthz http://127.0.0.1:8099/healthz -- \
+            compose.yaml squid.conf store-id-helper.sh
+
+
           run_adapter trickster \
             http://127.0.0.1:8482 http://127.0.0.1:8189 ghcr.io/trickstercache/trickster:2.2.0 \
             v5/adapters/trickster/artifacts/pilot/trickster-progressive \
