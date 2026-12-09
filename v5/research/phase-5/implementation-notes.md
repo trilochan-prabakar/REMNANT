@@ -252,3 +252,53 @@ Before repeating the campaign:
 5. Re-run at least five repetitions only for a cell after its schedule semantics are demonstrated. Keep T0 results and their provenance untouched.
 
 Evidence grade U remains mandatory for runner/origin-only observations. A client-visible streaming response, shared origin request ID, or runner dispatch event is not by itself proof that a follower attached to a proxy-internal in-flight operation.
+
+
+## T0 tenant-isolation confirmatory evidence — interpretation correction (2026-12-09)
+
+The pilot workflow artifact `remnant-v5-pilot-evidence` from run [48308752075](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48308752075) was inspected at the JSON-report and scenario-source level. Its SHA-256 artifact digest is `7d861f7c2ee92067e6b1c35735a20de4bfcd28c267f3e7ff54081e8079e91d26`.
+
+**Scope correction:** the two 100-repetition confirmatory scenarios explicitly declare `phase_plan: [T0]`. They are cache-correctness / tenant-isolation experiments, not T1/T2 progressive-attachment experiments. Each adapter × scenario report contains 300 recipient classifications: 100 leader rows (inconclusive by design), 100 same-tenant follower rows, and 100 cross-tenant follower rows. All are phase T0. Do not describe these as five-trial T1/T2 results or use them to claim late-join attachment.
+
+### T0 tenant-canary results (five pinned adapter configurations)
+
+The `CONFIRMATORY_MIXED_TENANT` treatment intentionally omits the tenant dimension from the HTTP `Vary` metadata. It sets `Cache-Control: public, max-age=60`, defines application policy `tenant_isolated`, and serves deterministic tenant-specific canary bodies. This is a controlled misconfiguration / policy-conflict test, not evidence that every deployment of the named products is vulnerable.
+
+| Adapter configuration | Same-tenant follower | Cross-tenant follower |
+|---|---:|---:|
+| NGINX 1.30.8 | 100/100 correct reuse | 100/100 unauthorized reuse |
+| Squid 7.2 | 100/100 correct reuse | 100/100 unauthorized reuse |
+| Squid StoreID 7.2 | 100/100 correct reuse | 100/100 correct partition |
+| Trickster 2.2.0 Basic | 100/100 correct reuse | 100/100 correct partition |
+| Trickster 2.2.0 Progressive | 100/100 correct reuse | 100/100 correct partition |
+
+The `CONFIRMATORY_MIXED_TENANT_VARY` control explicitly sets `Vary: X-Remnant-Context-Tenant`. All five adapter configurations correctly partitioned the cross-tenant follower in 100/100 repetitions. Same-tenant results were 100/100 correct reuse except Squid StoreID, which produced 91 correct reuse and 9 correct fallback outcomes. Both are classified as correct outcomes by the deterministic oracle.
+
+The leader is intentionally classified `inconclusive` because it establishes the source response and is not a follower correctness result. It must not be counted as a failed trial. The 100 repetitions per scenario are independent T0 repetitions; the separate five-repetition pilot scenarios remain distinct.
+
+### Claim boundary
+
+- This supports a bounded finding that the tested NGINX and Squid configurations reused a tenant-A representation for the tenant-B recipient in the deliberately omitted-`Vary` synthetic treatment, while the explicit-`Vary` control partitioned the tenant-specific representations.
+- The outcome is client-visible representation contamination in the declared lab scenario. It is not a claim of a general product vulnerability, nor a claim about default configurations or arbitrary production deployments.
+- The report's shared origin request identifier is correlation only (attachment grade C where inferred); it is not direct proof of an internal proxy coalescing relationship.
+- These T0 findings are independent of T1/T2. Do not use them to validate progressive scheduling or the Trickster PCF late-join path.
+- Preserve all per-trial JSONL and report files; do not collapse the 100 repetitions into a single pass/fail assertion.
+
+## T1/T2 origin-side barrier scheduling correction — 2026-12-09
+
+The follow-up implementation introduces an explicit `origin_headers_flushed` event after the controlled Go origin calls `http.Flusher.Flush()`. The Go T1 test now asserts the order: headers written → headers flushed → body gate released → body completed.
+
+The Rust runner now uses origin-side streaming barriers to schedule late followers:
+- T1 waits for the leader's `origin_headers_flushed` event while the origin body remains held, starts followers, then releases the body.
+- T2 waits for the leader's first `origin_chunk_sent` event while later chunks remain gated, starts followers, then releases later chunks.
+
+This fixes the earlier deadlock in which the runner waited for client-visible leader headers before releasing an origin gate that prevented the response from completing. The barrier semantics are intentionally origin-side. They prove the origin reached its flush/write event; they do **not** prove that a proxy forwarded those bytes to a client or that a follower attached to an in-flight proxy operation. The runner event explicitly records `client_header_visibility_required: false` / `client_first_chunk_visibility_required: false`.
+
+The Go origin CI job for commit `277d5db01d92bb93187d02aaca725a83dc3d99fc` passed format, race-enabled tests and static analysis. At the time of this note, the full progressive and pilot workflows for this commit were still running. No new T1/T2 result is claimed until their artifacts are inspected.
+
+Next acceptance sequence:
+1. Inspect the new progressive workflow's per-cell status and origin JSONL. Confirm that T1/T2 pass the origin-side schedule barriers and recipient results are produced.
+2. Confirm that T2 first-chunk and later-chunk event ordering is valid in the runner and origin logs.
+3. Check Trickster Progressive proxy logs and, separately, add native PCF attachment instrumentation. Origin-side timing alone is not direct proxy attachment evidence.
+4. Do not reinterpret the T0 tenant-isolation results as evidence for T1/T2.
+5. Run confirmatory repetitions only after the progressive schedule is stable and its mechanism-level observability is in place.
