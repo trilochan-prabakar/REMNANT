@@ -122,7 +122,7 @@ def main() -> None:
         },
         "claim_limit": (
             "The local image ID identifies this built image but is not a registry digest. "
-            "PCF attachment claims require correlated pcf_client_attached events."
+            "PCF client-registration claims require correlated pcf_client_registered events; registration alone does not prove full stream completion."
         ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
