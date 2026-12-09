@@ -133,6 +133,9 @@ jobs:
             remnant-analyze "${analysis_args[@]}"
           done
 
+          docker compose -f v5/adapters/trickster-instrumented/compose.yaml logs --no-color \
+            > "$artifact_root/docker-compose.log" 2>&1
+
           python v5/adapters/trickster-instrumented/verify_pcf_events.py \
             --artifact-root "$GITHUB_WORKSPACE/$artifact_root" \
             --proxy-log "$GITHUB_WORKSPACE/$artifact_root/docker-compose.log" \
