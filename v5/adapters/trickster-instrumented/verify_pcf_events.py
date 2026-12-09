@@ -107,7 +107,7 @@ def verify_cell(output: Path, phase: str, proxy_events: list[dict]) -> dict:
                 raise SystemExit(f"{trial_id}: missing runner dispatch for {recipient}")
             matches = [
                 e for e in trial_events
-                if e.get("remnant_event") == "pcf_client_attached"
+                if e.get("remnant_event") == "pcf_client_registered"
                 and e.get("remnant_recipient_id") == recipient
                 and e.get("remnant_request_id") == request_id
                 and str(e.get("remnant_role", "")).startswith("follower")
