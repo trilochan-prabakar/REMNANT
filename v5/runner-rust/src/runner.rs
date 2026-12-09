@@ -213,8 +213,12 @@ pub async fn execute(
                 capture_request(leader_context, started_tx, Some(header_tx), Some(first_tx)).await
             });
 
-            wait_signal(started_rx, scenario.timeouts_ms.follower_observation, "leader dispatch").await?;
-            wait_origin_event(&client, control_url, token, &experiment_id, "origin_request_received", scenario.timeouts_ms.origin_gate).await?;
+            if let Err(error) = wait_signal(started_rx, scenario.timeouts_ms.follower_observation, "leader dispatch").await {
+                return fail_trial(&client, control_url, token, &experiment_id, output_dir, &trial_id, phase.as_str(), &events, error).await;
+            }
+            if let Err(error) = wait_origin_event(&client, control_url, token, &experiment_id, "origin_request_received", scenario.timeouts_ms.origin_gate).await {
+                return fail_trial(&client, control_url, token, &experiment_id, output_dir, &trial_id, phase.as_str(), &events, error).await;
+            }
 
             match phase {
                 Phase::T0 => {
@@ -237,8 +241,13 @@ pub async fn execute(
                     all_results.extend(follower_results);
                 }
                 Phase::T1 => {
-                    release(&client, control_url, token, &experiment_id, "release-headers").await?;
-                    let header_info = wait_signal(header_rx, scenario.timeouts_ms.follower_observation, "leader response headers").await?;
+                    if let Err(error) = release(&client, control_url, token, &experiment_id, "release-headers").await {
+                        return fail_trial(&client, control_url, token, &experiment_id, output_dir, &trial_id, phase.as_str(), &events, error).await;
+                    }
+                    let header_info = match wait_signal(header_rx, scenario.timeouts_ms.follower_observation, "leader response headers").await {
+                        Ok(value) => value,
+                        Err(error) => return fail_trial(&client, control_url, token, &experiment_id, output_dir, &trial_id, phase.as_str(), &events, error).await,
+                    };
                     events.emit("leader_headers_observed", Some(&leader_id), None, json!({"status":header_info.status}))?;
                     let (follower_tasks, follower_started) = spawn_followers(FollowerLaunch {
                         client: &client,
@@ -250,8 +259,12 @@ pub async fn execute(
                         events: &events,
                         completion_ms,
                     });
-                    wait_all_started(follower_started, scenario.timeouts_ms.follower_observation).await?;
-                    release(&client, control_url, token, &experiment_id, "release-body").await?;
+                    if let Err(error) = wait_all_started(follower_started, scenario.timeouts_ms.follower_observation).await {
+                        return fail_trial(&client, control_url, token, &experiment_id, output_dir, &trial_id, phase.as_str(), &events, error).await;
+                    }
+                    if let Err(error) = release(&client, control_url, token, &experiment_id, "release-body").await {
+                        return fail_trial(&client, control_url, token, &experiment_id, output_dir, &trial_id, phase.as_str(), &events, error).await;
+                    }
                     events.emit("phase_transition", None, None, json!({"phase":"T1","action":"body_released"}))?;
                     let leader_result = await_task(leader_task, completion_ms).await?;
                     let follower_results = collect_tasks(follower_tasks, completion_ms).await;
@@ -259,9 +272,15 @@ pub async fn execute(
                     all_results.extend(follower_results);
                 }
                 Phase::T2 => {
-                    let header_info = wait_signal(header_rx, scenario.timeouts_ms.follower_observation, "leader response headers").await?;
+                    let header_info = match wait_signal(header_rx, scenario.timeouts_ms.follower_observation, "leader response headers").await {
+                        Ok(value) => value,
+                        Err(error) => return fail_trial(&client, control_url, token, &experiment_id, output_dir, &trial_id, phase.as_str(), &events, error).await,
+                    };
                     events.emit("leader_headers_observed", Some(&leader_id), None, json!({"status":header_info.status}))?;
-                    let first_info = wait_signal(first_rx, scenario.timeouts_ms.follower_observation, "leader first body chunk").await?;
+                    let first_info = match wait_signal(first_rx, scenario.timeouts_ms.follower_observation, "leader first body chunk").await {
+                        Ok(value) => value,
+                        Err(error) => return fail_trial(&client, control_url, token, &experiment_id, output_dir, &trial_id, phase.as_str(), &events, error).await,
+                    };
                     events.emit("leader_first_chunk_observed", Some(&leader_id), None, json!({"bytes":first_info.bytes}))?;
                     let (follower_tasks, follower_started) = spawn_followers(FollowerLaunch {
                         client: &client,
@@ -273,10 +292,14 @@ pub async fn execute(
                         events: &events,
                         completion_ms,
                     });
-                    wait_all_started(follower_started, scenario.timeouts_ms.follower_observation).await?;
+                    if let Err(error) = wait_all_started(follower_started, scenario.timeouts_ms.follower_observation).await {
+                        return fail_trial(&client, control_url, token, &experiment_id, output_dir, &trial_id, phase.as_str(), &events, error).await;
+                    }
                     let later_chunks = scenario.origin_profile.chunks.len().saturating_sub(1);
                     for _ in 0..later_chunks {
-                        release(&client, control_url, token, &experiment_id, "release-chunk").await?;
+                        if let Err(error) = release(&client, control_url, token, &experiment_id, "release-chunk").await {
+                            return fail_trial(&client, control_url, token, &experiment_id, output_dir, &trial_id, phase.as_str(), &events, error).await;
+                        }
                     }
                     events.emit("phase_transition", None, None, json!({"phase":"T2","action":"chunk_barrier_released","release_count":later_chunks}))?;
                     let leader_result = await_task(leader_task, completion_ms).await?;
@@ -389,6 +412,53 @@ async fn control_delete(client: &Client, base: &str, token: Option<&str>, path: 
 async fn release(client: &Client, base: &str, token: Option<&str>, experiment_id: &str, action: &str) -> Result<()> {
     control_post::<Value>(client, base, token, &format!("/v1/control/experiments/{}/{}", experiment_id, action), None).await?;
     Ok(())
+}
+
+async fn fail_trial<T>(
+    client: &Client,
+    base: &str,
+    token: Option<&str>,
+    experiment_id: &str,
+    output_dir: &Path,
+    trial_id: &str,
+    phase: &str,
+    events: &EventLog,
+    cause: anyhow::Error,
+) -> Result<T> {
+    let reason = cause.to_string();
+    let _ = events.emit("schedule_observation_failed", None, None, json!({
+        "phase": phase,
+        "reason": reason,
+        "trial_results_counted": 0,
+    }));
+
+    let abort_path = format!("/v1/control/experiments/{}/abort", experiment_id);
+    let abort_error = control_post::<Value>(client, base, token, &abort_path, None)
+        .await.err().map(|error| error.to_string());
+
+    let origin_event_path = output_dir.join(format!("origin-{}-{}.jsonl", trial_id, phase));
+    let persisted = persist_origin_events(client, base, token, experiment_id, &origin_event_path).await;
+    let persisted_count = persisted.as_ref().ok().copied();
+    let persist_error = persisted.err().map(|error| error.to_string());
+
+    let delete_path = format!("/v1/control/experiments/{}/delete", experiment_id);
+    let delete_error = control_delete(client, base, token, &delete_path)
+        .await.err().map(|error| error.to_string());
+
+    let _ = events.emit("failure_cleanup_completed", None, None, json!({
+        "phase": phase,
+        "origin_event_count": persisted_count,
+        "origin_event_file": origin_event_path.file_name().and_then(|value| value.to_str()),
+        "abort_error": abort_error,
+        "persist_error": persist_error,
+        "delete_error": delete_error,
+    }));
+    let _ = events.emit("trial_aborted", None, None, json!({
+        "phase": phase,
+        "reason": reason,
+    }));
+
+    Err(cause)
 }
 
 async fn wait_origin_event(client: &Client, base: &str, token: Option<&str>, experiment_id: &str, event_type: &str, timeout_ms: u64) -> Result<()> {
