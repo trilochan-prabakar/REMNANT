@@ -98,3 +98,23 @@ The correct research claim at this stage is a reproducible recipient-boundary cr
 3. Capture and correlate native proxy debug/instrumentation where available; retain grade U for client/origin-only attachment evidence.
 4. Run the next phase schedule only after its proxy-specific timing support is established. T1/T2 must not be treated as equivalent across proxies.
 5. Expand the matrix to other relevant cache directives and request dimensions while preserving separate RFC and application-policy conclusions.
+
+
+## Independent Squid StoreID cache-key control — 2026-12-09
+
+A follow-up campaign ran the separate `squid-storeid` adapter using Squid 7.2's StoreID helper to include the synthetic tenant label in the storage key while keeping the origin response's `Vary` field omitted in the primary treatment.
+
+Workflow: [REMNANT V5 Pilot Campaign #48283588443](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48283588443)  
+Evidence artifact: [remnant-v5-pilot-evidence](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48283588443/artifacts/16272953316)  
+Artifact SHA-256: `2edead0872713aeb6d35ba08818effac913c6f4f3def48f882e32101c41fbac0`
+
+The entire workflow job completed successfully. Artifact inspection found 300/300 valid recipient rows in each of the two StoreID reports (100 repetitions × 3 recipients).
+
+- **Tenant omitted from Vary, tenant included in StoreID:** 100/100 cross-tenant recipients received the correct tenant-B canary; the report recorded 100 `correct_partition` outcomes and zero `unauthorized_reuse`.
+- **Explicit Vary control with StoreID also enabled:** all 300 recipient representations passed. The report recorded 100 `correct_partition`, 78 `correct_reuse`, and 22 `correct_fallback` outcomes. The fallback outcomes are not representation failures; the canary dimension passed for every recipient.
+
+This provides an independent cache-key control for Squid: adding the tenant dimension to the storage key prevented the wrong-tenant representation even when the origin response omitted `Vary`. It strengthens the inference that the original Squid result was tied to the tested unpartitioned cache-key configuration, rather than being an unavoidable behavior of Squid itself.
+
+## Campaign integrity
+
+The campaign workflow on commit `82ecf0498a790c4f3ca2c2acc24ccb74392fcb4f` passed, and the associated V5 campaign artifact was inspected. The same commit's general tests, V3 tests, and V4 tests also passed. This is CI and controlled-lab validation; it does not replace independent replication or native proxy-internal attachment evidence.
