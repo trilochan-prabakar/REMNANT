@@ -92,3 +92,16 @@ The shared `v5/adapters/run-campaign.sh` launcher now performs provenance captur
 - The launcher is invoked through `bash` because the GitHub Contents API-created script is not guaranteed to carry an executable file mode.
 
 The launcher is not a substitute for a real campaign run. No proxy digest or coalescing outcome is claimed until it is captured on the campaign host and the pilot matrix is executed.
+
+
+## Confirmatory tenant-canary campaign — 2026-12-08
+
+The first 100-repetition T0 confirmatory campaign completed successfully on source revision `140be44f7df34f5c052692346af6307e3b1837bf`. The full evidence artifact is available from [workflow run 48088825788](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48088825788), artifact [16181620304](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48088825788/artifacts/16181620304), SHA-256 `6ed8d39c1415ee9a2b76d2fbfa42006919918ed1f302b60da5aeef22463b1349`.
+
+The confirmatory treatment used different deterministic body canaries for tenant A and tenant B. Across 100/100 repetitions, both the tested NGINX 1.30.8 and Squid 7.2 adapter configurations returned the tenant-A canary to the cross-tenant tenant-B recipient. In all 100 repetitions for each, the recipient's origin-request identifier matched the leader's. The report classifies these as unauthorized reuse; the independent representation dimension is failed for all 100 cross-tenant rows.
+
+The explicit `Vary: X-Remnant-Context-Tenant` control partitioned the cross-tenant recipient correctly in 100/100 repetitions for NGINX and Squid. Trickster 2.2.0 Basic and Progressive also partitioned correctly in 100/100 repetitions in the omitted-Vary treatment because both tested configurations explicitly include tenant, principal, policy and credential headers in their cache keys. Both Trickster modes also passed the Vary control.
+
+All eight confirmatory reports contain 300 valid recipient rows (100 repetitions × 3 recipients). The leader's row is expected to be inconclusive as the source response; follower outcomes are the relevant reuse/partition observations. Full tables, canary hashes, image digests, and limitations are recorded in [confirmatory-findings-2026-12-08.md](confirmatory-findings-2026-12-08.md).
+
+**Claim boundary:** this is a reproducible recipient-boundary representation failure for the exact tested NGINX/Squid adapter configurations, not a universal product vulnerability claim. Shared origin-request identifiers provide response-path correlation but do not prove an internal coalescing waiter attached to a particular flight. Runner and origin attachment evidence remains grade U. The campaign is T0 only; T1/T2 remain untested.
