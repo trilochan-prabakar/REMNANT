@@ -15,7 +15,6 @@ opc = replace_once(
 \t\t\tabortOnCopyError(pr.responseWriter, pr.Request, err)
 \t\t\treturn err
 \t\t}
-\t\tremnantPCFEvent(pr, "pcf_client_attached", "follower_existing_session", nil)
 \t\treturn nil
 \t}
 
@@ -70,11 +69,10 @@ opc = replace_once(
 \t\t\t\tabortOnCopyError(pr.responseWriter, pr.Request, err)
 \t\t\t\treturn err
 \t\t\t}
-\t\t\tremnantPCFEvent(pr, "pcf_client_attached", "follower_race_join", nil)
 \t\t\treturn nil
 \t\t}
 
-\t\tremnantPCFEvent(pr, "pcf_session_created", "leader", logging.Pairs{''',
+\t\tpr.cachingPolicy.Merge''',
 '''\t\t\tif err := existingPCF.AddClient(remnantPCFClient(pr, pr.responseWriter, "follower_race_join")); err != nil {
 \t\t\t\tabortOnCopyError(pr.responseWriter, pr.Request, err)
 \t\t\t\treturn err
@@ -82,8 +80,29 @@ opc = replace_once(
 \t\t\treturn nil
 \t\t}
 
-\t\tremnantPCFEvent(pr, "pcf_session_created", "leader", logging.Pairs{''',
-    "LoadOrStore follower wrapper",
+\t\tremnantPCFEvent(pr, "pcf_session_created", "leader", logging.Pairs{
+\t\t\t"content_length": contentLength,
+\t\t\t"max_object_size_bytes": o.MaxObjectSizeBytes,
+\t\t})
+\t\tpr.cachingPolicy.Merge''',
+    "LoadOrStore follower/leader branches",
+)
+
+opc = replace_once(
+    opc,
+'''\t\t\tdefault:
+\t\t\t\tpcf.Close()
+\t\t\t}
+\t\t})''',
+'''\t\t\tdefault:
+\t\t\t\tpcf.Close()
+\t\t\t}
+\t\t\tremnantPCFEvent(pr, "pcf_session_copy_finished", "leader", logging.Pairs{
+\t\t\t\t"bytes_written": n,
+\t\t\t\t"copy_failed": err != nil,
+\t\t\t})
+\t\t})''',
+    "PCF copy completion",
 )
 
 opc = replace_once(
@@ -92,7 +111,6 @@ opc = replace_once(
 \t\t\tabortOnCopyError(pr.responseWriter, pr.Request, err)
 \t\t\treturn err
 \t\t}
-\t\tremnantPCFEvent(pr, "pcf_client_attached", "leader", nil)
 
 \t\treturn handleAllWrites(pr)''',
 '''\t\tif err := pcf.AddClient(remnantPCFClient(pr, pr.responseWriter, "leader")); err != nil {
@@ -111,7 +129,6 @@ opc = replace_once(
 \t\t\tabortOnCopyError(writer, r, err)
 \t\t\treturn nil, status.LookupStatusError
 \t\t}
-\t\tremnantPCFEvent(pr, "pcf_client_attached", "follower_existing_session_fastpath", nil)
 \t\ttspan.SetAttributes(rsc.Tracer, span, attribute.String("cache.status", status.LookupStatusProxyHit.String()))''',
 '''\t\tif err := pcf.AddClient(remnantPCFClient(pr, writer, "follower_existing_session_fastpath")); err != nil {
 \t\t\ttspan.SetAttributes(rsc.Tracer, span, attribute.String("cache.status", status.LookupStatusError.String()))
