@@ -8,7 +8,7 @@ The build fetches the upstream `v2.2.0` tag and applies a small overlay to `pkg/
 
 - PCF eligibility evaluation;
 - PCF session creation;
-- successful `ProgressiveCollapseForwarder.AddClient` calls for the leader and follower join paths;
+- client registration inside `ProgressiveCollapseForwarder.AddClient` for the leader and follower join paths;
 - PCF copy completion.
 
 Events include the runner request ID, synthetic recipient ID, experiment ID, role, and a truncated SHA-256 hash of the internal cache key. Raw cache keys, Authorization values, and synthetic credentials are never logged. The forwarding/cache logic is not intentionally changed.
