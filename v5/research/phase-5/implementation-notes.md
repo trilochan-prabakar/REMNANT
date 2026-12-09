@@ -211,7 +211,7 @@ Source references:
 
 Record these separately in future proxy events:
 
-- `pcf_client_attached`: direct call-path observation that a recipient registered with an existing Trickster PCF object.
+- `pcf_client_registered`: direct call-site observation emitted inside `ProgressiveCollapseForwarder.AddClient`, immediately after the active-client counter increments; it proves writer registration, not full stream completion.
 - `singleflight_waiter_joined`: Basic-mode request shared the same in-flight singleflight execution.
 - `cache_lock_wait_entered`: NGINX request entered the wait state for a cache-key lock.
 - `runner_dispatch_invoked`: runner initiated client execution; not proof of proxy receipt.
@@ -400,7 +400,7 @@ This is a reproducible, configuration-specific T0 representation-isolation resul
 
 These are client-boundary representation outcomes. They do not establish whether a cross-tenant response was delivered through an in-flight collapsed-forwarding attachment, a cache hit, or another internal proxy path. Mechanism-level attribution remains reserved for the separate native PCF instrumentation. The experiment is T0 and must not be presented as a T1/T2 late-follower result.
 
-The confirmatory run was green. The separate native Trickster instrumentation workflow then failed before building Trickster because its strict formatting check encountered pre-existing unformatted Rust files. No instrumented PCF experiment ran in that workflow. Its validation step now formats the Rust workspace before checking, testing, and linting it; this avoids confusing a formatting prerequisite with an instrumentation result.
+The confirmatory T0 run was green. The first native Trickster instrumentation attempt failed at the Rust formatting check; that prerequisite was corrected by formatting the workspace before strict validation. The subsequent instrumentation run (workflow 48331089842) passed runner/oracle validation and entered the pinned Trickster Docker build, but GitHub cancelled the job during Go dependency compilation. The artifact is only 164 bytes and contains no experiment evidence. No native PCF T1/T2 trial ran, and no registration or attachment result is claimed. The cancellation reason is not established by the available job log; do not attribute it to a code/build failure.
 
 
 ### Upstream source pin for the instrumented build
