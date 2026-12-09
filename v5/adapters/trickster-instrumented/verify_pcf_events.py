@@ -41,6 +41,12 @@ def read_jsonl(path: Path) -> list[dict]:
 
 
 def verify_cell(output: Path, phase: str, proxy_events: list[dict]) -> dict:
+    report = json.loads((output / "analysis-report.json").read_text(encoding="utf-8"))
+    summary = report["summary"]
+    if summary["recipient_results"] != 15 or summary["trial_validity"].get("valid", 0) != 15:
+        raise SystemExit(f"{phase}: expected 15 valid recipient rows, got {summary}")
+    if summary["outcomes"].get("correct_reuse", 0) != 10 or summary["outcomes"].get("inconclusive", 0) != 5:
+        raise SystemExit(f"{phase}: expected 10 correct follower reuses and 5 inconclusive leaders, got {summary['outcomes']}")
     attached_total = 0
     trial_summaries = []
     for runner_path in sorted(output.glob(f"trial-*-{phase}-{phase}.jsonl")):
@@ -62,11 +68,12 @@ def verify_cell(output: Path, phase: str, proxy_events: list[dict]) -> dict:
             e["recipient_id"]: e["request_id"]
             for e in runner if e["event_type"] == "request_dispatched"
         }
-        leader_request = next(
-            (e.get("payload", {}).get("runner_request_id")
-             for e in origin if e["event_type"] == "origin_request_received"),
-            None,
-        )
+        origin_requests = [e for e in origin if e["event_type"] == "origin_request_received"]
+        if len(origin_requests) != 1:
+            raise SystemExit(f"{trial_id}: expected exactly one origin request, got {len(origin_requests)}")
+        leader_request = origin_requests[0].get("payload", {}).get("runner_request_id")
+        if not leader_request:
+            raise SystemExit(f"{trial_id}: origin request is missing runner request correlation")
         trial_events = [
             e for e in proxy_events
             if e.get("remnant_experiment_id") == experiment_id
