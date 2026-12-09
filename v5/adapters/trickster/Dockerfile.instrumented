@@ -15,6 +15,9 @@ RUN python3 /tmp/apply_instrumentation.py \
     && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/trickster ./cmd/trickster
 
 FROM gcr.io/distroless/static-debian12:nonroot
+LABEL org.opencontainers.image.source="https://github.com/trickstercache/trickster" \\
+      org.opencontainers.image.version="v2.2.0" \\
+      com.remnant.instrumentation="pcf-callsite-observability-v1"
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/trickster /trickster
 USER nonroot:nonroot
