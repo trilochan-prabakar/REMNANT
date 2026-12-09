@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Capture explicit provenance for the local, instrumented Trickster build."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def inspect(reference: str) -> dict:
+    result = subprocess.run(
+        ["docker", "image", "inspect", reference],
+        check=True, capture_output=True, text=True, timeout=30,
+    )
+    item = json.loads(result.stdout)[0]
+    return {
+        "reference": reference,
+        "image_id": item.get("Id"),
+        "repo_digests": sorted(item.get("RepoDigests") or []),
+        "os": item.get("Os"),
+        "architecture": item.get("Architecture"),
+        "created": item.get("Created"),
+    }
+
+
+def git_revision(root: Path) -> str | None:
+    try:
+        return subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            check=True, capture_output=True, text=True, timeout=10,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--scenario", required=True, type=Path)
+    parser.add_argument("--config", action="append", default=[], type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--source-root", type=Path, default=Path.cwd())
+    parser.add_argument("--image", default="remnant/trickster:2.2.0-pcf-instrumented")
+    parser.add_argument("--builder-image", default="golang:1.27.2")
+    parser.add_argument("--runtime-image", default="gcr.io/distroless/static-debian12:nonroot")
+    args = parser.parse_args()
+
+    root = args.source_root.resolve()
+    image = inspect(args.image)
+    builder = inspect(args.builder_image)
+    runtime = inspect(args.runtime_image)
+    overlay_paths = [
+        root / "v5/adapters/trickster/Dockerfile.instrumented",
+        root / "v5/adapters/trickster/instrumentation/apply_instrumentation.py",
+        root / "v5/adapters/trickster/instrumentation/remnant_pcf.go",
+    ]
+    configs = []
+    for path in args.config:
+        resolved = path.resolve()
+        configs.append({
+            "path": str(resolved.relative_to(root)),
+            "sha256": sha256(resolved),
+            "size_bytes": resolved.stat().st_size,
+        })
+    overlays = [{
+        "path": str(path.relative_to(root)),
+        "sha256": sha256(path),
+        "size_bytes": path.stat().st_size,
+    } for path in overlay_paths]
+
+    if not image.get("image_id", "").startswith("sha256:"):
+        raise SystemExit("instrumented image has no content-addressed local image ID")
+    if not builder["repo_digests"] or not runtime["repo_digests"]:
+        raise SystemExit("builder/runtime base image registry digests were not captured")
+
+    manifest = {
+        "schema_version": "1.0.0",
+        "captured_at_utc": datetime.now(UTC).isoformat(),
+        "source": {
+            "repository": "https://github.com/trickstercache/trickster",
+            "tag": "v2.2.0",
+            "remnant_repository_revision": git_revision(root),
+        },
+        "instrumentation": {
+            "name": "remnant-trickster-pcf-callsite-observability",
+            "version": "1",
+            "behavior_change_intended": False,
+            "files": overlays,
+        },
+        "scenario": {
+            "path": str(args.scenario.resolve().relative_to(root)),
+            "sha256": sha256(args.scenario.resolve()),
+        },
+        "configuration_files": configs,
+        "images": {
+            "instrumented_proxy": image,
+            "local_image_id_is_content_addressed": True,
+            "registry_digest_published": bool(image["repo_digests"]),
+            "builder": builder,
+            "runtime": runtime,
+        },
+        "runtime": {
+            "python": sys.version.split()[0],
+            "platform": platform.platform(),
+            "machine": platform.machine(),
+        },
+        "claim_limit": (
+            "The local image ID identifies this built image but is not a registry digest. "
+            "PCF attachment claims require correlated pcf_client_attached events."
+        ),
+    }
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"wrote instrumented build provenance to {args.output}")
+
+
+if __name__ == "__main__":
+    main()
