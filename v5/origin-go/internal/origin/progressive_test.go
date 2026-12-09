@@ -39,7 +39,10 @@ func TestT1HeadersAreVisibleWhileBodyRemainsGated(t *testing.T) {
 	control := httptest.NewServer(s.ControlHandler(""))
 	defer control.Close()
 
-	resp, err := http.Get(data.URL + "/v1/response?experiment_id=t1")
+	req, err := http.NewRequest(http.MethodGet, data.URL+"/v1/response?experiment_id=t1", nil)
+	if err != nil { t.Fatal(err) }
+	req.Header.Set("X-Remnant-Request-ID", "runner-test-t1")
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,6 +88,8 @@ func TestT1HeadersAreVisibleWhileBodyRemainsGated(t *testing.T) {
 	var headersSeq, releaseSeq, completeSeq uint64
 	for _, event := range events.Snapshot(0, 100) {
 		switch event.EventType {
+		case "origin_request_received":
+			if event.Payload["runner_request_id"] != "runner-test-t1" { t.Fatalf("T1 runner request ID not correlated: %#v", event.Payload) }
 		case "origin_headers_sent":
 			headersSeq = event.Sequence
 		case "body_gate_released":
@@ -110,7 +115,10 @@ func TestT2FirstChunkIsObservableBeforeLaterChunksAreReleased(t *testing.T) {
 	control := httptest.NewServer(s.ControlHandler(""))
 	defer control.Close()
 
-	resp, err := http.Get(data.URL + "/v1/response?experiment_id=t2")
+	req, err := http.NewRequest(http.MethodGet, data.URL+"/v1/response?experiment_id=t2", nil)
+	if err != nil { t.Fatal(err) }
+	req.Header.Set("X-Remnant-Request-ID", "runner-test-t2")
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,6 +185,8 @@ func TestT2FirstChunkIsObservableBeforeLaterChunksAreReleased(t *testing.T) {
 	releaseCount := 0
 	for _, event := range events.Snapshot(0, 100) {
 		switch event.EventType {
+		case "origin_request_received":
+			if event.Payload["runner_request_id"] != "runner-test-t2" { t.Fatalf("T2 runner request ID not correlated: %#v", event.Payload) }
 		case "origin_chunk_sent":
 			var index int
 			switch value := event.Payload["chunk_index"].(type) {
