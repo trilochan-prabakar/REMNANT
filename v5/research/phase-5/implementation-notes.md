@@ -401,3 +401,8 @@ This is a reproducible, configuration-specific T0 representation-isolation resul
 These are client-boundary representation outcomes. They do not establish whether a cross-tenant response was delivered through an in-flight collapsed-forwarding attachment, a cache hit, or another internal proxy path. Mechanism-level attribution remains reserved for the separate native PCF instrumentation. The experiment is T0 and must not be presented as a T1/T2 late-follower result.
 
 The confirmatory run was green. The separate native Trickster instrumentation workflow then failed before building Trickster because its strict formatting check encountered pre-existing unformatted Rust files. No instrumented PCF experiment ran in that workflow. Its validation step now formats the Rust workspace before checking, testing, and linting it; this avoids confusing a formatting prerequisite with an instrumentation result.
+
+
+### Upstream source pin for the instrumented build
+
+The instrumented Docker build now verifies that the upstream Trickster `v2.2.0` tag resolves to commit `7788e6dbacb461b8da009ed3d403286024c9a4cc`. The provenance manifest records both the tag and commit, avoiding reliance on a mutable tag name alone.
