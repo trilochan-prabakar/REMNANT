@@ -114,7 +114,7 @@ def verify_cell(output: Path, phase: str, proxy_events: list[dict]) -> dict:
             ]
             if len(matches) != 1:
                 raise SystemExit(
-                    f"{trial_id}: expected one direct AddClient event for {recipient}/{request_id}, got {len(matches)}"
+                    f"{trial_id}: expected one direct AddClient registration event for {recipient}/{request_id}, got {len(matches)}"
                 )
             event = matches[0]
             if event.get("remnant_flight_id_hash") != session.get("remnant_flight_id_hash"):
@@ -163,7 +163,7 @@ def main() -> None:
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print(f"verified {sum(s['direct_follower_attachments'] for s in summaries)} direct follower AddClient events")
+    print(f"verified {sum(s['direct_follower_attachments'] for s in summaries)} direct follower PCF registrations")
 
 
 if __name__ == "__main__":
