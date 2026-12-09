@@ -105,3 +105,14 @@ The explicit `Vary: X-Remnant-Context-Tenant` control partitioned the cross-tena
 All eight confirmatory reports contain 300 valid recipient rows (100 repetitions × 3 recipients). The leader's row is expected to be inconclusive as the source response; follower outcomes are the relevant reuse/partition observations. Full tables, canary hashes, image digests, and limitations are recorded in [confirmatory-findings-2026-12-08.md](confirmatory-findings-2026-12-08.md).
 
 **Claim boundary:** this is a reproducible recipient-boundary representation failure for the exact tested NGINX/Squid adapter configurations, not a universal product vulnerability claim. Shared origin-request identifiers provide response-path correlation but do not prove an internal coalescing waiter attached to a particular flight. Runner and origin attachment evidence remains grade U. The campaign is T0 only; T1/T2 remain untested.
+
+
+## Squid StoreID independent cache-key control — 2026-12-09
+
+The separate Squid 7.2 StoreID adapter completed in [campaign workflow #48283588443](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48283588443). Its evidence artifact [16272953316](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48283588443/artifacts/16272953316), SHA-256 `2edead0872713aeb6d35ba08818effac913c6f4f3def48f882e32101c41fbac0`, was downloaded and inspected.
+
+With tenant omitted from response `Vary` but included in Squid's StoreID storage key, the cross-tenant recipient received the expected tenant-B canary in 100/100 repetitions; all 300 recipient rows were valid and the report recorded 100 correct partitions, zero unauthorized reuse. The Vary+StoreID control also had 300/300 valid rows and 300/300 passing representation checks; 22 cross-tenant trials used fallback rather than reuse, which is a valid outcome and not a representation mismatch.
+
+The V5 campaign, general test, V3 test and V4 test workflows on commit `82ecf0498a790c4f3ca2c2acc24ccb74392fcb4f` all passed. The expanded findings and artifact digest are recorded in `confirmatory-findings-2026-12-08.md`.
+
+Interpretation: the StoreID result independently supports cache-key partitioning as the effective mitigation for the tested Squid configuration. It does not establish a universal Squid defect or prove internal flight attachment. T1/T2 remain outstanding.
