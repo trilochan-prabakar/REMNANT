@@ -29,7 +29,7 @@ This adapter uses a separate origin and separate proxy port from the uninstrumen
 
 ## Evidence requirements
 
-A `pcf_session_created` log is direct evidence that the pinned code registered a PCF session. A `pcf_client_attached` event is emitted only after the corresponding `AddClient` call returns successfully. For a follower-attachment claim, correlate the event's `remnant_request_id` and `remnant_recipient_id` with the runner JSONL, and verify that it occurred before the origin gate was released.
+A `pcf_session_created` log is direct evidence that the pinned code created a PCF session. A `pcf_client_registered` event is emitted from inside `ProgressiveCollapseForwarder.AddClient`, immediately after the session's active-client counter increments. It proves that the writer was registered with that PCF session; it does **not** prove that the complete response stream succeeded. For a follower-registration claim, correlate `remnant_request_id`, `remnant_recipient_id`, and the flight-key hash with the runner JSONL and session event, and verify that registration occurred before the origin gate was released. Separately require clean `pcf_session_copy_finished` evidence and successful recipient-level response validation before making a full-stream correctness claim.
 
 The local instrumented image has a content-addressed Docker image ID but is not published to a registry. Its manifest therefore records the local image ID separately and does not misrepresent it as a registry digest. The manifest also records the upstream source tag, Dockerfile, overlay hashes, builder/runtime image digests, scenario and effective configuration hashes.
 
