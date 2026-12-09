@@ -3,12 +3,12 @@
 # PCF lifecycle/AddClient observations and does not alter cache/forwarding logic.
 FROM golang:1.27.2 AS build
 WORKDIR /src
-RUN apt-get update && apt-get install -y --no-install-recommends git patch ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends git python3 ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 RUN git clone --depth 1 --branch v2.2.0 https://github.com/trickstercache/trickster.git .
-COPY v5/adapters/trickster/instrumentation/objectproxycache.patch /tmp/objectproxycache.patch
+COPY v5/adapters/trickster/instrumentation/apply_instrumentation.py /tmp/apply_instrumentation.py
 COPY v5/adapters/trickster/instrumentation/remnant_pcf.go /tmp/remnant_pcf.go
-RUN patch --batch --fuzz=0 -p1 < /tmp/objectproxycache.patch \
+RUN python3 /tmp/apply_instrumentation.py \
     && cp /tmp/remnant_pcf.go pkg/proxy/engines/remnant_pcf.go \
     && gofmt -w pkg/proxy/engines/objectproxycache.go pkg/proxy/engines/remnant_pcf.go \
     && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/trickster ./cmd/trickster
