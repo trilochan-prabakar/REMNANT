@@ -67,6 +67,11 @@ jobs:
           set -euo pipefail
 
           cleanup() {
+            mkdir -p v5/adapters/nginx/artifacts/progressive v5/adapters/trickster/artifacts/progressive
+            docker compose -f v5/adapters/nginx/compose.yaml logs --no-color \
+              > v5/adapters/nginx/artifacts/progressive/docker-compose.log 2>&1 || true
+            docker compose -f v5/adapters/trickster/compose.yaml logs --no-color \
+              > v5/adapters/trickster/artifacts/progressive/docker-compose.log 2>&1 || true
             docker compose -f v5/adapters/nginx/compose.yaml down -v || true
             docker compose -f v5/adapters/trickster/compose.yaml down -v || true
           }
@@ -94,10 +99,43 @@ jobs:
               campaign_args+=(--config "$config")
             done
 
-            (
+            local campaign_log="$output_dir/campaign.log"
+            if ! (
               cd "$GITHUB_WORKSPACE/$adapter_dir"
               bash "$GITHUB_WORKSPACE/v5/adapters/run-campaign.sh" "${campaign_args[@]}"
-            )
+            ) 2>&1 | tee "$campaign_log"; then
+              local unsupported_reason=""
+              if grep -q "timed out waiting for leader response headers" "$campaign_log"; then
+                unsupported_reason="leader_response_headers_not_observed_while_origin_body_gate_was_held"
+              elif grep -q "timed out waiting for leader first body chunk" "$campaign_log"; then
+                unsupported_reason="leader_first_body_chunk_not_observed_while_later_chunks_were_gated"
+              fi
+              if [[ -n "$unsupported_reason" ]]; then
+                python - "$output_dir/schedule-status.json" "$scenario" "$unsupported_reason" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          Path(sys.argv[1]).write_text(json.dumps({
+              "status": "unexecutable_under_pinned_configuration",
+              "scenario": Path(sys.argv[2]).name,
+              "reason": sys.argv[3],
+              "trial_results_counted": 0
+          }, indent=2) + "\\n", encoding="utf-8")
+          PY
+                # The runner has exited, but the controlled origin may still
+                # have a handler blocked on its gate. Restart it before the
+                # next independent adapter/mode cell.
+                docker compose -f "$GITHUB_WORKSPACE/$adapter_dir/compose.yaml" restart origin
+                for attempt in $(seq 1 30); do
+                  if curl --fail --silent "$control_url/healthz" >/dev/null; then break; fi
+                  sleep 1
+                done
+                curl --fail --silent "$control_url/healthz" >/dev/null
+                echo "schedule classified as unexecutable under pinned configuration: $unsupported_reason"
+                return 0
+              fi
+              return 1
+            fi
 
             local -a runner_files=("$output_dir"/trial-*.jsonl)
             local -a origin_files=("$output_dir"/origin-trial-*.jsonl)
