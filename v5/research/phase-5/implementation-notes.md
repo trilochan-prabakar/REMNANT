@@ -349,3 +349,28 @@ The origin-side barriers also do not prove when the proxy received or processed 
 3. Add a runner wait condition for the PCF session-created event before follower dispatch, then require a follower-specific `pcf_client_attached` event for a direct attachment claim.
 4. Retain the current uninstrumented campaign as the control and compare instrumented vs uninstrumented outputs, image provenance and timing.
 5. Separately build a debug-enabled NGINX variant (if the pinned image lacks `--with-debug`) and capture cache-lock wait events. Keep cache-lock waiting distinct from PCF stream attachment.
+
+
+## Native Trickster PCF registration instrumentation — implementation and acceptance gate (2026-12-09)
+
+A separate adapter was added under `v5/adapters/trickster-instrumented/`. It builds upstream Trickster tag `v2.2.0` from source and applies a small observability overlay. The official Basic/Progressive image and uninstrumented adapter are not replaced.
+
+The overlay instruments the actual `ProgressiveCollapseForwarder.AddClient` implementation. A metadata-carrying `io.Writer` wrapper is passed at each PCF call site. Inside `AddClient`, immediately after `clientCount.Add(1)`, a type assertion invokes the wrapper's observation callback. The event is named `pcf_client_registered`. This is the precise registration point: it proves the writer was counted as an active PCF client, but it does not prove the complete stream subsequently succeeded. Full response correctness remains independently checked by the Rust recipient capture and Python oracle.
+
+Additional events record `pcf_candidate_evaluated`, `pcf_session_created`, and `pcf_session_copy_finished`. Events correlate the synthetic runner request ID, recipient ID, experiment ID, role, and a truncated SHA-256 hash of the internal cache key. No raw cache key, Authorization value, or synthetic credential is logged. Synchronous logging is deliberately used to preserve ordering; its measurement overhead is a limitation of this instrumented build and must be compared with the uninstrumented baseline.
+
+The local image is not published to a registry. The custom provenance manifest records its content-addressed local image ID (not misrepresented as a registry digest), upstream source tag, overlay and verifier hashes, builder/runtime base-image digests, scenario hash, and effective configuration hashes.
+
+### Direct-registration acceptance criteria
+
+For each phase (five repetitions, one leader and two followers):
+1. Exactly one eligible PCF candidate and one registered PCF session per experiment.
+2. One leader `pcf_client_registered` event and two follower `pcf_client_registered` events per trial.
+3. Both follower registration events must carry the same hashed flight identifier as the leader session and occur before the relevant origin body/chunk gate release.
+4. One clean PCF upstream-copy completion per trial.
+5. The analysis report must contain 15/15 valid recipient rows: ten `correct_reuse` follower outcomes and five intentionally `inconclusive` leader rows.
+6. Exactly one origin request per trial.
+
+The verification script rejects missing or mismatched request IDs, flight hashes, candidate eligibility, session creation, follower registration, ordering, copy completion, and incorrect recipient outcomes. A failure is diagnostic evidence, not a reason to weaken the acceptance criteria.
+
+Workflow: [REMNANT V5 Trickster PCF Instrumentation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960463). At the time this note was written, the run was queued; no native PCF attachment result is claimed yet.
