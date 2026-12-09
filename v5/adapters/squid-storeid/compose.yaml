@@ -1,0 +1,35 @@
+services:
+  origin:
+    build:
+      context: ../../..
+      dockerfile: v5/adapters/nginx/Dockerfile.origin
+    command: ["-data-listen","0.0.0.0:8088","-control-listen","0.0.0.0:8089"]
+    expose: ["8088","8089"]
+    ports: ["127.0.0.1:8099:8089"]
+    networks: [remnant_backend, remnant_control]
+    healthcheck:
+      test: ["CMD","/bin/sh","-c","wget -q -O - http://127.0.0.1:8088/healthz >/dev/null"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  squid:
+    image: ubuntu/squid:7.2-26.04_stable
+    depends_on:
+      origin:
+        condition: service_healthy
+    ports: ["127.0.0.1:3128:3128"]
+    volumes:
+      - ./squid.conf:/etc/squid/squid.conf:ro
+      - ./store-id-helper.sh:/usr/local/bin/remnant-store-id-helper.sh:ro
+      - squid_cache:/var/spool/squid
+    networks: [remnant_backend, remnant_frontend]
+networks:
+  remnant_backend:
+    driver: bridge
+    internal: true
+  remnant_control:
+    driver: bridge
+  remnant_frontend:
+    driver: bridge
+volumes:
+  squid_cache:
