@@ -106,6 +106,23 @@ def verify_cell(output: Path, phase: str, proxy_events: list[dict]) -> dict:
         session = sessions[0]
         if session.get("remnant_request_id") != leader_request:
             raise SystemExit(f"{trial_id}: PCF leader request ID does not match origin leader request")
+        leader_registrations = [
+            e for e in trial_events
+            if e.get("remnant_event") == "pcf_client_registered"
+            and e.get("remnant_role") == "leader"
+            and e.get("remnant_request_id") == leader_request
+        ]
+        if len(leader_registrations) != 1:
+            raise SystemExit(f"{trial_id}: expected one leader PCF client registration, got {len(leader_registrations)}")
+        if leader_registrations[0].get("remnant_flight_id_hash") != session.get("remnant_flight_id_hash"):
+            raise SystemExit(f"{trial_id}: leader registration flight hash mismatch")
+        copy_finished = [
+            e for e in trial_events
+            if e.get("remnant_event") == "pcf_session_copy_finished"
+            and e.get("remnant_role") == "leader"
+        ]
+        if len(copy_finished) != 1 or copy_finished[0].get("copy_failed") != "false":
+            raise SystemExit(f"{trial_id}: PCF upstream copy did not finish cleanly: {copy_finished}")
 
         attached = []
         for recipient in ("follower-01", "follower-02"):
