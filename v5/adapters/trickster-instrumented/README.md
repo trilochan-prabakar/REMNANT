@@ -4,7 +4,7 @@ This is an isolated, research-only build of upstream Trickster **v2.2.0**. It do
 
 ## Instrumentation boundary
 
-The build fetches the upstream `v2.2.0` tag and applies a small overlay to `pkg/proxy/engines/objectproxycache.go` and `pkg/proxy/engines/progressive_collapse_forwarder.go`. The overlay emits synchronous structured log observations at:
+The build fetches the upstream `v2.2.0` tag (resolved and checked against commit `7788e6dbacb461b8da009ed3d403286024c9a4cc`) and applies a small overlay to `pkg/proxy/engines/objectproxycache.go` and `pkg/proxy/engines/progressive_collapse_forwarder.go`. The overlay emits synchronous structured log observations at:
 
 - PCF eligibility evaluation;
 - PCF session creation;
