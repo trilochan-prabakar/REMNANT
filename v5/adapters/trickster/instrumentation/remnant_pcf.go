@@ -30,5 +30,5 @@ func remnantPCFEvent(pr *proxyRequest, event, role string, extra logging.Pairs) 
 	for key, value := range extra {
 		fields[key] = value
 	}
-	logger.Info("remnant_pcf_observation", fields)
+	logger.InfoSynchronous("remnant_pcf_observation", fields)
 }
