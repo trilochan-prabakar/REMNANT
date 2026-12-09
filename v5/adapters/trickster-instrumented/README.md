@@ -4,11 +4,11 @@ This is an isolated, research-only build of upstream Trickster **v2.2.0**. It do
 
 ## Instrumentation boundary
 
-The build fetches the upstream `v2.2.0` tag and applies a small overlay to `pkg/proxy/engines/objectproxycache.go`. The overlay emits synchronous structured log observations at:
+The build fetches the upstream `v2.2.0` tag and applies a small overlay to `pkg/proxy/engines/objectproxycache.go` and `pkg/proxy/engines/progressive_collapse_forwarder.go`. The overlay emits synchronous structured log observations at:
 
 - PCF eligibility evaluation;
 - PCF session creation;
-- client registration inside `ProgressiveCollapseForwarder.AddClient` for the leader and follower join paths;
+- client registration inside `ProgressiveCollapseForwarder.AddClient`, immediately after its active-client counter increments;
 - PCF copy completion.
 
 Events include the runner request ID, synthetic recipient ID, experiment ID, role, and a truncated SHA-256 hash of the internal cache key. Raw cache keys, Authorization values, and synthetic credentials are never logged. The forwarding/cache logic is not intentionally changed.
