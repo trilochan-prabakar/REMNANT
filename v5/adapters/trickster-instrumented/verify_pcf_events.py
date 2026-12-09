@@ -47,7 +47,7 @@ def verify_cell(output: Path, phase: str, proxy_events: list[dict]) -> dict:
         raise SystemExit(f"{phase}: expected 15 valid recipient rows, got {summary}")
     if summary["outcomes"].get("correct_reuse", 0) != 10 or summary["outcomes"].get("inconclusive", 0) != 5:
         raise SystemExit(f"{phase}: expected 10 correct follower reuses and 5 inconclusive leaders, got {summary['outcomes']}")
-    attached_total = 0
+    registered_total = 0
     trial_summaries = []
     for runner_path in sorted(output.glob(f"trial-*-{phase}-{phase}.jsonl")):
         origin_path = output / runner_path.name.replace("trial-", "origin-trial-", 1)
@@ -150,18 +150,18 @@ def verify_cell(output: Path, phase: str, proxy_events: list[dict]) -> dict:
             if event["_line"] <= session["_line"]:
                 raise SystemExit(f"{trial_id}: follower attachment log preceded PCF session creation")
             attached.append(recipient)
-        attached_total += len(attached)
+        registered_total += len(attached)
         trial_summaries.append({
             "trial_id": trial_id,
             "experiment_id": experiment_id,
             "phase": phase,
             "flight_id_hash": session.get("remnant_flight_id_hash"),
-            "attached_followers": attached,
-            "all_attached_before_gate_release": True,
+            "registered_followers": attached,
+            "all_registered_before_gate_release": True,
         })
     if len(trial_summaries) != 5:
         raise SystemExit(f"{output}: expected 5 {phase} trials, found {len(trial_summaries)}")
-    return {"phase": phase, "trials": trial_summaries, "direct_follower_attachments": attached_total}
+    return {"phase": phase, "trials": trial_summaries, "direct_follower_registrations": registered_total}
 
 
 def main() -> None:
@@ -181,13 +181,14 @@ def main() -> None:
         "direct_proxy_events": dict(counts),
         "cells": summaries,
         "claim": (
-            "Each reported follower attachment is backed by a successful AddClient call "
-            "in the instrumented Trickster v2.2.0 PCF path and occurred before the relevant origin gate release."
+            "Each reported follower registration is observed inside ProgressiveCollapseForwarder.AddClient "
+            "immediately after its active-client count increments, and occurred before the relevant origin gate release. "
+            "Registration does not by itself prove successful stream completion."
         ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print(f"verified {sum(s['direct_follower_attachments'] for s in summaries)} direct follower PCF registrations")
+    print(f"verified {sum(s['direct_follower_registrations'] for s in summaries)} direct follower PCF registrations")
 
 
 if __name__ == "__main__":
