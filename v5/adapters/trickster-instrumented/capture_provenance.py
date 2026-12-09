@@ -53,12 +53,14 @@ def main() -> None:
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--source-root", type=Path, default=Path.cwd())
     parser.add_argument("--image", default="remnant/trickster:2.2.0-pcf-instrumented")
+    parser.add_argument("--origin-image", required=True)
     parser.add_argument("--builder-image", default="golang:1.27.2")
     parser.add_argument("--runtime-image", default="gcr.io/distroless/static-debian12:nonroot")
     args = parser.parse_args()
 
     root = args.source_root.resolve()
     image = inspect(args.image)
+    origin = inspect(args.origin_image)
     builder = inspect(args.builder_image)
     runtime = inspect(args.runtime_image)
     overlay_paths = [
@@ -106,6 +108,7 @@ def main() -> None:
         "configuration_files": configs,
         "images": {
             "instrumented_proxy": image,
+            "origin": origin,
             "local_image_id_is_content_addressed": True,
             "registry_digest_published": bool(image["repo_digests"]),
             "builder": builder,
