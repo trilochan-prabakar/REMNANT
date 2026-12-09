@@ -71,6 +71,18 @@ def verify_cell(output: Path, phase: str, proxy_events: list[dict]) -> dict:
             e for e in proxy_events
             if e.get("remnant_experiment_id") == experiment_id
         ]
+        candidates = [
+            e for e in trial_events
+            if e.get("remnant_event") == "pcf_candidate_evaluated"
+        ]
+        if len(candidates) != 1:
+            raise SystemExit(f"{trial_id}: expected one PCF eligibility evaluation, got {len(candidates)}")
+        candidate = candidates[0]
+        if candidate.get("size_eligible") != "true" or candidate.get("response_eligible") != "true":
+            raise SystemExit(
+                f"{trial_id}: PCF candidate was not eligible: "
+                f"size={candidate.get('size_eligible')} response={candidate.get('response_eligible')}"
+            )
         sessions = [
             e for e in trial_events
             if e.get("remnant_event") == "pcf_session_created"
