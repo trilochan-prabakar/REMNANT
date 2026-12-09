@@ -116,3 +116,51 @@ With tenant omitted from response `Vary` but included in Squid's StoreID storage
 The V5 campaign, general test, V3 test and V4 test workflows on commit `82ecf0498a790c4f3ca2c2acc24ccb74392fcb4f` all passed. The expanded findings and artifact digest are recorded in `confirmatory-findings-2026-12-08.md`.
 
 Interpretation: the StoreID result independently supports cache-key partitioning as the effective mitigation for the tested Squid configuration. It does not establish a universal Squid defect or prove internal flight attachment. T1/T2 remain outstanding.
+
+## Progressive schedule semantics — T1/T2 validation work (2026-12-09)
+
+The Go origin's existing synchronization controls were inspected against the runner's phase orchestration:
+
+- T1 configures `hold_body=true` with headers released normally. The runner releases the header gate only for T0; in T1 it waits until the leader's response headers are observed at the runner, dispatches followers, and then releases the body gate.
+- T2 configures `gate_after_first_chunk=true`. The runner waits until the leader's first body chunk is observed by the client, dispatches followers, then advances the shared chunk barrier once for each configured chunk after the first. Scenario validation already rejects T2 profiles with fewer than two configured chunks.
+- The origin's chunk barrier is shared by every request belonging to one experiment. This is intentional for a synchronized cohort, but does not imply that the proxy attached followers to the leader's upstream transfer.
+
+New Go integration tests were added in `v5/origin-go/internal/origin/progressive_test.go`:
+
+1. T1 test proves that the client can observe response headers while the body remains blocked, then verifies body completion only after the control-plane body release. It checks the ordered origin event sequence.
+2. T2 test reads the first chunk, proves the second chunk remains unavailable before release, advances the chunk gate, and verifies the second and third chunks arrive only after their respective release operations. It checks event ordering between first-chunk send, gate release, and second-chunk send.
+
+The Go Origin workflow passed race-enabled tests, coverage, formatting, and `go vet` on commit `b9c9f455af0cacb4c23f72f6ef83fd71fb4ff5fb` (run [48305722945](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48305722945)). This validates origin gate mechanics in isolation; it does not validate proxy-side scheduling or attachment.
+
+### Dispatch-event interpretation correction
+
+The Rust runner emits `request_dispatched` and signals its dispatch oneshot immediately before awaiting `client.execute()`. These are runner-side dispatch-intent observations. They do **not** prove that the request bytes have reached the proxy, been parsed, or become a coalescing waiter. A request that is collapsed may never produce a separate origin-arrival event, so origin logs alone cannot establish that every follower reached the proxy.
+
+Until a proxy-side arrival signal is correlated, reports must describe these events as runner dispatch initiation and retain grade U for attachment. Do not use a dispatch event as a proxy receipt timestamp.
+
+### Adapter-specific T1/T2 capability hypotheses
+
+The phase labels are not assumed to mean the same thing for every adapter:
+
+| Adapter/mode | T1 interpretation | T2 interpretation | Current status |
+|---|---|---|---|
+| NGINX 1.30.8 cache lock | Candidate: a follower may wait while the cache element is still being populated after leader headers reach the client | Candidate: follower arrives after first client-visible bytes; NGINX adapter is buffered, so no progressive follower streaming claim | Requires empirical campaign validation |
+| Squid 7.2 collapsed forwarding | Outside the documented collapse window | Outside the documented collapse window | Unsupported for collapsed-forwarding attachment absent contrary build-specific evidence |
+| Trickster 2.2.0 Basic | Candidate waitlist while the miss is being serviced; followers may be served after population | Candidate waitlist while the object is still downloading; no progressive-streaming claim | Requires empirical campaign validation |
+| Trickster 2.2.0 Progressive | Candidate late join while the object is in flight | Primary candidate for late join while the object is already streaming | Requires empirical campaign validation |
+| Squid StoreID 7.2 | Same documented timing limitation as Squid collapsed forwarding | Same documented timing limitation as Squid collapsed forwarding | Unsupported for collapsed-forwarding attachment absent contrary build-specific evidence |
+
+The Squid classification follows the official directive definition: collapsed requests are received after the first request headers are parsed and before the corresponding response headers are parsed. Its access directive can restrict eligibility but cannot force collapsing. Sources: [Squid collapsed_forwarding](https://www.squid-cache.org/Doc/config/collapsed_forwarding/) and [collapsed_forwarding_access](https://www.squid-cache.org/Doc/config/collapsed_forwarding_access/).
+
+The NGINX classification is only a capability hypothesis: `proxy_cache_lock` permits one request to populate a cache element while other requests wait for the response to appear or the lock to be released. This does not establish whether a specific follower joins in the exact lab schedule. Source: [NGINX proxy module documentation](https://nginx.org/en/docs/http/ngx_http_proxy_module.html).
+
+Trickster's documentation distinguishes Basic waitlisting until the object is populated from Progressive forwarding, which serves simultaneous requests concurrently while the object is downloading. This makes T1/T2 especially relevant to the Progressive mode, but does not replace empirical verification on the pinned 2.2.0 build. Source: [Trickster Collapsed Forwarding](https://trickstercache.org/docs/object-caching/collapsed-forwarding/).
+
+### Acceptance rule for the first T1/T2 campaign
+
+- Run at least five repetitions per supported adapter/mode × phase × scenario cell.
+- Keep T0, T1 and T2 outputs separate.
+- Record runner dispatch initiation, leader header/first-chunk observations, origin gate releases, proxy logs, and recipient outcomes as distinct observations.
+- Mark Squid T1/T2 as unsupported for the documented collapsed-forwarding mechanism rather than counting them as successful or failed coalescing trials.
+- For NGINX and Trickster, first validate schedule execution and recipient response validity; only then interpret whether results are consistent with the adapter's documented mechanism.
+- A correct body or shared origin request ID is not direct attachment evidence. Grade U remains until a native proxy-side event or validated instrumentation independently identifies the follower/waiter relationship.
