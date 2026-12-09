@@ -164,3 +164,57 @@ Trickster's documentation distinguishes Basic waitlisting until the object is po
 - Mark Squid T1/T2 as unsupported for the documented collapsed-forwarding mechanism rather than counting them as successful or failed coalescing trials.
 - For NGINX and Trickster, first validate schedule execution and recipient response validity; only then interpret whether results are consistent with the adapter's documented mechanism.
 - A correct body or shared origin request ID is not direct attachment evidence. Grade U remains until a native proxy-side event or validated instrumentation independently identifies the follower/waiter relationship.
+
+## Native attachment-observability research (2026-12-09)
+
+### Trickster 2.2.0 — source-level attachment point identified
+
+The pinned upstream tag `v2.2.0` was inspected directly. The progressive path is substantially more observable than response-level inference:
+
+- `pkg/proxy/engines/objectproxycache.go` maintains the in-flight PCF registry (`reqs`) keyed by the derived proxy cache key.
+- When a request finds an existing PCF entry, it obtains the `ProgressiveCollapseForwarder` and invokes `AddClient` on that same object.
+- The new-leader path uses `reqs.LoadOrStore`; a concurrent loser joins the already-created PCF object and also calls `AddClient`.
+- `pkg/proxy/engines/progressive_collapse_forwarder.go` implements `AddClient` by starting a reader at index zero. `IndexRead` waits for each data block to become available. A late follower therefore replays already-committed blocks and then follows the live edge. This is the exact source-level mechanism that T2 should exercise.
+
+For Basic mode, `proxyRequest.runOPC` uses `singleflight.Group.Do`. Its third return value (the shared-result indicator) is currently discarded. Instrumenting that value alongside the executor/follower role and a hashed cache-key identifier can distinguish a request that joined the same in-flight singleflight operation from one that independently executed. This is not stream attachment: Basic waiters receive the shared result after the operation completes.
+
+Proposed minimal, behavior-preserving instrumentation for a separate instrumented build:
+
+1. Emit a structured event immediately after successful PCF `AddClient` entry, including role (leader/follower), a SHA-256-derived flight identifier, synthetic recipient label, and a runner-supplied synthetic request ID.
+2. Emit PCF session start and completion events, with byte count and completion/error state.
+3. Capture the `singleflight` shared boolean in Basic mode and emit a separate `singleflight_waiter_joined` event for non-executors.
+4. Never log raw authorization values, credentials, or full cache keys.
+5. Compare instrumented and uninstrumented builds using identical image/source versions and the same T0/T1/T2 schedule. Treat any behavior difference as an instrumentation threat to validity.
+
+Upstream source references:
+- [Trickster v2.2.0 objectproxycache.go](https://github.com/trickstercache/trickster/blob/v2.2.0/pkg/proxy/engines/objectproxycache.go)
+- [Trickster v2.2.0 progressive_collapse_forwarder.go](https://github.com/trickstercache/trickster/blob/v2.2.0/pkg/proxy/engines/progressive_collapse_forwarder.go)
+- [Trickster v2.2.0 httpproxy.go](https://github.com/trickstercache/trickster/blob/v2.2.0/pkg/proxy/engines/httpproxy.go)
+
+### NGINX — debug-level cache-lock wait path identified
+
+The NGINX file-cache implementation contains a direct cache-lock wait path:
+
+- `ngx_http_file_cache_lock` logs `http file cache lock u:%d wt:%M`.
+- When the cache node is already being updated, it sets `c->waiting = 1`, schedules a wait event, and returns `NGX_AGAIN`.
+- `ngx_http_file_cache_lock_wait_handler` emits `http file cache wait` while the request is waiting.
+
+A debug-enabled build can expose this state. Correlation should include the request connection identifier, the cache-key debug line, and a synthetic recipient/request ID in the access log. The observation would prove that a follower entered the cache-lock wait path for the same cache key; it would **not** prove attachment to the leader's live response stream. NGINX cache-lock wait must therefore remain a separate mechanism observation, not be relabeled as PCF-style stream attachment.
+
+The existing pinned NGINX container must first be checked for `--with-debug`. If it lacks debug support, any debug-enabled build must be treated as a distinct instrumented image with its own immutable provenance and regression comparison.
+
+Source references:
+- [NGINX ngx_http_file_cache.c](https://github.com/nginx/nginx/blob/master/src/http/ngx_http_file_cache.c)
+- [NGINX proxy_cache_lock documentation](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+
+### Evidence vocabulary refinement
+
+Record these separately in future proxy events:
+
+- `pcf_client_attached`: direct call-path observation that a recipient registered with an existing Trickster PCF object.
+- `singleflight_waiter_joined`: Basic-mode request shared the same in-flight singleflight execution.
+- `cache_lock_wait_entered`: NGINX request entered the wait state for a cache-key lock.
+- `runner_dispatch_invoked`: runner initiated client execution; not proof of proxy receipt.
+- `origin_request_observed`: origin received an upstream request; not proof of follower attachment.
+
+These events must not be collapsed into one generic "coalesced" flag. The evidence grade must be assigned according to the mechanism and the precise claim being made.
