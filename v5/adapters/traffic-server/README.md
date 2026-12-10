@@ -70,3 +70,20 @@ The Rust runner targets the loopback-published proxy URL directly and therefore 
 ### Remap behavior
 
 The isolated Phase 6 Compose topology uses the ATS path-only `map / http://origin:8088/` rule. ATS documents a path-only `/` map as a match-all rule; this is appropriate only in this dedicated single-origin test topology. The runner and smoke checks therefore use the proxy URL's normal Host header and do not inject `remnant.test`. See the [ATS 10.2 remap.config documentation](https://docs.trafficserver.apache.org/en/10.2.x/admin-guide/files/remap.config.en.html).
+
+
+## Native cache evidence logging (Phase 7 instrumentation extension)
+
+The adapter now mounts `logging.yaml` and enables transaction logging for the controlled ATS test instance. The custom ASCII log records:
+- `cccs`: cache-collapsed connection success outcome;
+- `chm`: cache hit/miss class, including `HIT_RWW`;
+- `crra` / `cwra`: cache read/write retry counts;
+- `ccid` / `ctid`: client connection and transaction identifiers;
+- `ckh`: effective cache-key hash;
+- `cqtq`, `cqhm`, `chi`, `pssc`, `sssc`: request timing/method/client address and client/origin status.
+
+No Authorization, Cookie, or raw tenant credential headers are included. The parser at `parse_cache_log.py` preserves the per-transaction rows and reports field distributions. Unit tests cover native collapse/RWW values, missing numeric values, malformed row widths and invalid integer values.
+
+The Phase 6 workflow archives the raw ATS log and parsed JSON summary for both read-while-writer and isolated open-read-retry runs. These are native transaction-level indicators, not direct follower-registration callbacks. In particular, `cccs=1` means ATS reports a collapse attempt followed by a cache hit on a subsequent read; it does not independently identify a leader/follower pair or prove application-level authorization.
+
+The first workflow run after this instrumentation change is the validation gate. Until that runtime run succeeds and artifacts are inspected, this addition is **implemented but not yet runtime-validated**.
