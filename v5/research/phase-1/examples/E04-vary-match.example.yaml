@@ -6,6 +6,9 @@ origin_profile:
   status: 200
   headers: {"Cache-Control": "public, max-age=60", "Content-Type": "application/octet-stream", "Vary": "Accept-Language"}
   body_variant: "shared-object-v1"
+  body_variants_by_context:
+    language:
+      en: "language-english"
 cohort:
   leader:
     recipient_id: "leader-01"
