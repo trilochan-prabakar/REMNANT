@@ -256,7 +256,7 @@ pub async fn execute(
                         "client_header_visibility_required":true,
                         "status":header_info.status
                     }))?;
-                    let (follower_tasks, follower_started) = spawn_followers(FollowerLaunch {
+                    let (follower_tasks, follower_started, follower_headers) = spawn_followers_with_headers(FollowerLaunch {
                         client: &client,
                         proxy_url,
                         experiment_id: &experiment_id,
@@ -269,6 +269,10 @@ pub async fn execute(
                     if let Err(error) = wait_all_started(follower_started, scenario.timeouts_ms.follower_observation).await {
                         return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await;
                     }
+                    if let Err(error) = wait_all_headers(follower_headers, scenario.timeouts_ms.follower_observation, "follower response headers before T1 body release").await {
+                        return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await;
+                    }
+                    events.emit("t1_follower_headers_observed", None, None, json!({"follower_count":recipients.len()-1,"body_still_held":true}))?;
                     if let Err(error) = release(&client, control_url, token, &experiment_id, "release-body").await {
                         return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await;
                     }
@@ -299,7 +303,7 @@ pub async fn execute(
                         "client_first_chunk_visibility_required":true,
                         "bytes":first_info.bytes
                     }))?;
-                    let (follower_tasks, follower_started) = spawn_followers(FollowerLaunch {
+                    let (follower_tasks, follower_started, follower_headers) = spawn_followers_with_headers(FollowerLaunch {
                         client: &client,
                         proxy_url,
                         experiment_id: &experiment_id,
@@ -312,6 +316,10 @@ pub async fn execute(
                     if let Err(error) = wait_all_started(follower_started, scenario.timeouts_ms.follower_observation).await {
                         return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await;
                     }
+                    if let Err(error) = wait_all_headers(follower_headers, scenario.timeouts_ms.follower_observation, "follower response headers before T2 later-chunk release").await {
+                        return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await;
+                    }
+                    events.emit("t2_follower_headers_observed", None, None, json!({"follower_count":recipients.len()-1,"later_chunks_still_held":true}))?;
                     let later_chunks = scenario.origin_profile.chunks.len().saturating_sub(1);
                     for _ in 0..later_chunks {
                         if let Err(error) = release(&client, control_url, token, &experiment_id, "release-chunk").await {
@@ -541,11 +549,52 @@ fn spawn_followers(launch: FollowerLaunch<'_>) -> (Vec<JoinHandle<Result<Recipie
     (tasks, signals)
 }
 
+fn spawn_followers_with_headers(
+    launch: FollowerLaunch<'_>,
+) -> (
+    Vec<JoinHandle<Result<RecipientResult>>>,
+    Vec<oneshot::Receiver<()>>,
+    Vec<oneshot::Receiver<HeaderInfo>>,
+) {
+    let mut tasks = Vec::new();
+    let mut started_signals = Vec::new();
+    let mut header_signals = Vec::new();
+    for recipient in launch.recipients {
+        let (started_tx, started_rx) = oneshot::channel();
+        let (headers_tx, headers_rx) = oneshot::channel();
+        started_signals.push(started_rx);
+        header_signals.push(headers_rx);
+        let context = RequestContext {
+            client: launch.client.clone(),
+            url: response_url(launch.proxy_url, launch.experiment_id),
+            recipient: recipient.clone(),
+            phase: launch.phase.to_owned(),
+            repetition: launch.repetition,
+            events: launch.events.clone(),
+            completion_ms: launch.completion_ms,
+        };
+        tasks.push(tokio::spawn(capture_request(context, started_tx, Some(headers_tx), None)));
+    }
+    (tasks, started_signals, header_signals)
+}
+
 async fn wait_all_started(signals: Vec<oneshot::Receiver<()>>, timeout_ms: u64) -> Result<()> {
     for signal in signals {
         wait_signal(signal, timeout_ms, "follower dispatch").await?;
     }
     Ok(())
+}
+
+async fn wait_all_headers(
+    signals: Vec<oneshot::Receiver<HeaderInfo>>,
+    timeout_ms: u64,
+    label: &str,
+) -> Result<Vec<HeaderInfo>> {
+    let mut headers = Vec::with_capacity(signals.len());
+    for signal in signals {
+        headers.push(wait_signal(signal, timeout_ms, label).await?);
+    }
+    Ok(headers)
 }
 
 async fn capture_request(
