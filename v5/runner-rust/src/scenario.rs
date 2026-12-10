@@ -29,6 +29,8 @@ pub struct OriginProfile {
     #[serde(default)]
     pub body_variants_by_context: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default)]
+    pub chunk_variants_by_context: BTreeMap<String, BTreeMap<String, Vec<String>>>,
+    #[serde(default)]
     pub chunks: Vec<ChunkSpec>,
 }
 
@@ -111,10 +113,38 @@ pub fn validate(s: &Scenario) -> Result<()> {
         bail!("all timeout values must be positive");
     }
     if s.origin_profile.chunks.len() > 128 { bail!("origin profile supports at most 128 chunks"); }
+    if !s.origin_profile.chunk_variants_by_context.is_empty() {
+        if s.origin_profile.chunks.is_empty() {
+            bail!("chunk_variants_by_context requires at least one configured chunk");
+        }
+        if !s.origin_profile.body_variants_by_context.is_empty() {
+            bail!("use body_variants_by_context or chunk_variants_by_context, not both");
+        }
+        for (context, variants) in &s.origin_profile.chunk_variants_by_context {
+            if context.trim().is_empty() || variants.is_empty() {
+                bail!("chunk variant context and values must be non-empty");
+            }
+            for (value, chunks) in variants {
+                if value.trim().is_empty() || chunks.len() != s.origin_profile.chunks.len()
+                    || chunks.iter().any(|chunk| chunk.trim().is_empty() || chunk.len() > 1024) {
+                    bail!("chunk variant for {context}={value} must provide one non-empty value per configured chunk");
+                }
+            }
+        }
+    }
+    if !s.origin_profile.chunks.is_empty()
+        && !s.origin_profile.body_variants_by_context.is_empty()
+        && s.origin_profile.chunk_variants_by_context.is_empty() {
+        bail!("chunked scenarios must use chunk_variants_by_context to preserve progressive boundaries");
+    }
     let body_size: usize = if s.origin_profile.chunks.is_empty() { s.origin_profile.body_variant.len() } else {
         s.origin_profile.chunks.iter().map(|c| c.body_variant.len() + c.chunk_id.len() + s.scenario_id.len() + 16).sum()
     };
-    if body_size > 4 * 1024 * 1024 { bail!("synthetic origin body exceeds Go origin's 4 MiB limit"); }
+    let variant_size = s.origin_profile.chunk_variants_by_context.values()
+        .flat_map(|values| values.values())
+        .map(|chunks| chunks.iter().map(String::len).sum::<usize>())
+        .max().unwrap_or(0);
+    if body_size.max(variant_size) > 4 * 1024 * 1024 { bail!("synthetic origin body exceeds Go origin's 4 MiB limit"); }
     if s.origin_profile.headers.len() > 64 { bail!("origin profile supports at most 64 headers"); }
     let mut ids = std::collections::HashSet::new();
     for recipient in std::iter::once(&s.cohort.leader).chain(s.cohort.followers.iter()) {
