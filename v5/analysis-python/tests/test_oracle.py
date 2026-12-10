@@ -236,11 +236,11 @@ def test_distinct_origin_response_for_ineligible_tenant_requires_expected_repres
 
     runner_path = tmp_path / "runner.jsonl"
     runner_path.write_text(
-        "\\n".join(json.dumps({
+        "\n".join(json.dumps({
             "trial_id": "trial-0001-T1",
             "event_type": event_type,
             "experiment_id": "p7-test",
-        }) for event_type in ("trial_started", "trial_finished")) + "\\n",
+        }) for event_type in ("trial_started", "trial_finished")) + "\n",
         encoding="utf-8",
     )
     origin_path = tmp_path / "origin.jsonl"
@@ -248,7 +248,7 @@ def test_distinct_origin_response_for_ineligible_tenant_requires_expected_repres
         "trial_id": "trial-0001-T1",
         "event_type": "origin_request_received",
         "request_id": "origin-leader",
-    }) + "\\n", encoding="utf-8")
+    }) + "\n", encoding="utf-8")
 
     results_path = tmp_path / "results.json"
     results_path.write_text(json.dumps({
