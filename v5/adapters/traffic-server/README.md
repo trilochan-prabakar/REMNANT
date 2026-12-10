@@ -60,3 +60,8 @@ Synthetic principals, tenants and credential profiles only. Never log raw Author
 - https://apache.googlesource.com/trafficserver/
 
 **Status:** Runtime smoke and immutable image provenance passed. Five-repetition pilot and 100-repetition T0 confirmatory campaigns are wired for the read-while-writer configuration; open-read-retry is a separate treatment. T1/T2 schedule evidence and final artifact audit remain pending.
+
+
+## Host/remap routing note
+
+The Rust runner targets the loopback-published proxy URL directly and therefore sends the URL-derived Host header (`127.0.0.1:8083`). `remap.config` maps that exact host and port to the controlled origin. The route smoke test intentionally uses the same request shape as the experiment runner; a separate `remnant.test` Host override would mask a runner/proxy routing mismatch.
