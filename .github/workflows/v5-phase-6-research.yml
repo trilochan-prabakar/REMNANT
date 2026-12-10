@@ -50,7 +50,7 @@ jobs:
           cargo fmt --all --manifest-path v5/runner-rust/Cargo.toml -- --check
           cargo test --manifest-path v5/runner-rust/Cargo.toml --all-targets
           cargo clippy --manifest-path v5/runner-rust/Cargo.toml --all-targets -- -D warnings
-          ruff check v5/analysis-python/src/remnant_analysis v5/analysis-python/tests
+          ruff check v5/analysis-python/remnant_analysis v5/analysis-python/tests
           pytest -q v5/analysis-python/tests v5/adapters/varnish/test_parse_vsl.py
 
       - name: Validate all Phase 6 configurations
