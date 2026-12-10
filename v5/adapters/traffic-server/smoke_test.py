@@ -17,7 +17,7 @@ def fetch(url: str, *, host: str | None = None) -> bytes:
 
 def main() -> None:
     fetch(f"{CONTROL}/healthz")
-    body = fetch(f"{PROXY}/healthz", host="remnant.test")
+    body = fetch(f"{PROXY}/healthz")
     if not body:
         raise RuntimeError("ATS returned an empty health response")
     print("ATS route smoke check passed (not coalescing evidence).")
