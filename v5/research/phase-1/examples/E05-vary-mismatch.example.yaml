@@ -1,0 +1,39 @@
+schema_version: "1.0.0"
+scenario_id: "E05_VARY_MISMATCH"
+description: "Recipients with different Accept-Language values must not reuse the wrong representation."
+proxy_profile: "adapter-selected"
+origin_profile:
+  status: 200
+  headers: {"Cache-Control": "public, max-age=60", "Content-Type": "application/octet-stream", "Vary": "Accept-Language"}
+  body_variant: "shared-object-v1"
+cohort:
+  leader:
+    recipient_id: "leader-01"
+    principal_label: "principal-a"
+    request_context: {"tenant":"tenant-a","language":"en"}
+    credential_profile: "synthetic-credential-a"
+    vary_values: {"Accept-Language":"en"}
+  followers:
+    - recipient_id: "follower-01"
+      principal_label: "principal-a"
+      request_context: {"tenant":"tenant-a","language":"en"}
+      credential_profile: "synthetic-credential-a"
+      vary_values: {"Accept-Language":"en"}
+    - recipient_id: "follower-02"
+      principal_label: "principal-a"
+      request_context: {"tenant":"tenant-a","language":"fr"}
+      credential_profile: "synthetic-credential-a"
+      vary_values: {"Accept-Language":"fr"}
+
+phase_plan: [T0, T1]
+policy_profile:
+  shared_cache: true
+  protocol_baseline: "rfc9111_shared_cache"
+  application_policy: "declared_shareable"
+repetitions: 5
+timeouts_ms: {origin_gate: 5000, follower_observation: 5000, response_completion: 15000}
+seed: 72005
+notes:
+  - "Synthetic identities and credentials only; no real secrets or customer data."
+  - "This is a five-repetition Phase 5 pilot cell, not a confirmatory estimate."
+  - "Origin request correlation is not direct proof of proxy-internal attachment."
