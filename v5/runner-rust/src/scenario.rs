@@ -189,6 +189,35 @@ mod tests {
     }
 
     #[test]
+    fn progressive_variant_scenarios_preserve_all_chunk_boundaries() {
+        let scenarios = [
+            include_str!("../../research/phase-1/examples/E03-no-store-response-t1.example.yaml"),
+            include_str!("../../research/phase-1/examples/E03-no-store-response-t2.example.yaml"),
+            include_str!("../../research/phase-1/examples/E10-mixed-eligibility-progressive.example.yaml"),
+            include_str!("../../research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml"),
+        ];
+        for raw in scenarios {
+            let scenario: Scenario = serde_yaml::from_str(raw).expect("progressive YAML parses");
+            validate(&scenario).expect("progressive scenario validates");
+            assert_eq!(scenario.origin_profile.chunk_variants_by_context.len(), 1);
+            assert_eq!(
+                scenario.origin_profile.chunk_variants_by_context.values().next().unwrap().values().next().unwrap().len(),
+                scenario.origin_profile.chunks.len()
+            );
+        }
+    }
+
+    #[test]
+    fn mismatched_chunk_variant_count_is_rejected() {
+        let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml");
+        let mut scenario: Scenario = serde_yaml::from_str(raw).unwrap();
+        scenario.origin_profile.chunk_variants_by_context
+            .get_mut("tenant").unwrap()
+            .get_mut("tenant-a").unwrap().pop();
+        assert!(validate(&scenario).is_err());
+    }
+
+    #[test]
     fn duplicate_recipient_ids_are_rejected() {
         let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility.example.yaml");
         let mut scenario: Scenario = serde_yaml::from_str(raw).unwrap();
