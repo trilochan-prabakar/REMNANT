@@ -10,6 +10,10 @@ origin_profile:
     - {chunk_id: "chunk-1", body_variant: "segment-a", release_gate: "headers"}
     - {chunk_id: "chunk-2", body_variant: "segment-b", release_gate: "chunk_1"}
     - {chunk_id: "chunk-3", body_variant: "segment-c", release_gate: "chunk_2"}
+  chunk_variants_by_context:
+    tenant:
+      tenant-a: ["tenant-a-segment-a", "tenant-a-segment-b", "tenant-a-segment-c"]
+      tenant-b: ["tenant-b-segment-a", "tenant-b-segment-b", "tenant-b-segment-c"]
 cohort:
   leader:
     recipient_id: "leader-01"
