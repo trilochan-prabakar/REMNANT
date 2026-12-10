@@ -109,3 +109,40 @@ A new controlled scenario, `progressive-t2-large-first-chunk.example.yaml`, uses
 The native Trickster instrumentation workflow is narrowed to this strict T2 experiment. It still requires five repetitions, 15 valid recipient records, ten correct follower reuses, two follower-specific `AddClient` registrations per repetition on the same flight hash before the later-chunk gate release, and clean PCF copy completion. No acceptance threshold has been relaxed; the test now uses a fixture that can expose the intended streaming boundary.
 
 **Current status:** this is a diagnostic hypothesis supported by source inspection, not yet a successful T2 result. The new workflow must pass and its artifact must be independently audited before the capability registry or research claims are updated.
+
+
+## Follow-up audit — strict T2 diagnostic result (2026-12-10)
+
+The new instrumented T2 workflow has completed and its artifact was downloaded and independently inspected.
+
+- Workflow: [REMNANT V5 Trickster PCF Instrumentation #48551784238](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784238)
+- Artifact: [remnant-v5-trickster-pcf-instrumented #16409770077](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784238/artifacts/16409770077)
+- Artifact SHA-256: `0ce7d9d9e5bddee4aaf21280ac2741e01fb62211af4cee8fc87ee5acc458e41f`
+- Source revision: `a26c5071397ddc9295ec28aef45a73359f46e8aa`
+
+### Result
+
+**The homogeneous T2 diagnostic passed all five repetitions.**
+
+- 15/15 recipient records were valid and complete.
+- The deterministic oracle classified ten follower rows as `correct_reuse`; the five leader rows were `inconclusive` by design.
+- Five PCF sessions were created.
+- Fifteen native client registrations were observed at the instrumented `ProgressiveCollapseForwarder.AddClient` call site: one leader and two followers per trial.
+- In all five repetitions, both follower registrations used the same flight hash as the leader and occurred before the later-chunk gate release.
+- Five PCF copy-finished events were recorded.
+- The verifier accepted the artifact without relaxing any of the existing checks.
+
+The native event is direct evidence (grade A) that each follower writer was registered with the active PCF session. It is not by itself proof that every byte of every downstream response was delivered successfully. The separate recipient-level oracle verifies complete responses and matching body hashes, but its internal attachment inference from shared origin correlation remains grade C. Keep these two evidence statements separate.
+
+### Relationship to the earlier 39-cell schedule artifact
+
+The general progressive-validation workflow [#48551784141](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784141), artifact [#16408971597](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784141/artifacts/16408971597), SHA-256 `951ae9afdf27f4fd81ffd88b6fe2f5e2e492b2770386436850cca774fc70e632`, still contains 39 `observational_schedule_timeout` cells and zero counted trials. That result is not overwritten by the successful diagnostic. The successful T2 result is specific to the separate 8 KiB first-chunk homogeneous fixture and the instrumented Trickster v2.2.0 path.
+
+### Final capability boundary
+
+- T2: demonstrated for the homogeneous diagnostic fixture, five repetitions, with direct native follower registration and clean PCF copy completion.
+- T1: remains a pinned Trickster v2.2.0 PCF header-before-body boundary.
+- E10 mixed-eligibility T1/T2: not established by this homogeneous T2 diagnostic.
+- NGINX, Trickster Basic, and Squid schedule timeouts remain observational/unsupported outcomes under their tested configurations; they are not counted as correctness failures.
+
+This follow-up supersedes the earlier statement in this file that the new T2 diagnostic had not yet passed. See [Phase 5 closeout](phase-5-closeout-2026-12-10.md) for the overall adapter-integration exit decision.
