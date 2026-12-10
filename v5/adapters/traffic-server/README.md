@@ -5,13 +5,14 @@
 - Initial target: **Apache Traffic Server 10.2.1**.
 - Mechanisms under test: read-while-writer, open-read-retry and cache write-lock retry behavior.
 - Evidence sources: ATS transaction logs/statistics, Go-origin events, recipient response bytes and chunk timestamps, and optional version-matched plugin events.
-- Runtime image and immutable digest: pending first verified CI pull. Do not assume an image tag or architecture digest.
+- Pinned image: `trafficserver/trafficserver:10.2.1@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220` (linux/amd64).
+- Runtime records configuration loaded successfully in the smoke workflow. The controlled-origin local image ID is recorded separately in the [runtime provenance audit](../../research/phase-6/runtime-provenance-audit-2026-12-10.md).
 
 ## Mechanism notes
 
 ATS read-while-writer allows clients to read a partially filled cache object while another transaction completes the cache write. The feature is conditional: ATS processes the full response headers and determines that the object can be cached before allowing read-while-writer. This differs from mechanisms that may coordinate requests earlier.
 
-The documented configuration dependencies include:
+The read-while-writer treatment uses `proxy.config.http.cache.open_write_fail_action=5` together with read-while-writer so cache write-lock contention retries cache reads. The open-read-retry mechanism is isolated in a separate Compose override with read-while-writer disabled, five cache-read retries, and a 50 ms retry interval. This prevents the two coordination mechanisms from being conflated. The documented configuration dependencies include:
 - `proxy.config.cache.enable_read_while_writer`;
 - `proxy.config.http.background_fill_active_timeout`;
 - `proxy.config.http.background_fill_completed_threshold`;
@@ -58,4 +59,4 @@ Synthetic principals, tenants and credential profiles only. Never log raw Author
 - https://docs.trafficserver.apache.org/developer-guide/plugins/hooks-and-transactions/adding-hooks.en.html
 - https://apache.googlesource.com/trafficserver/
 
-**Status:** Design recorded; runtime integration and validation pending.
+**Status:** Runtime smoke and immutable image provenance passed. Five-repetition pilot and 100-repetition T0 confirmatory campaigns are wired for the read-while-writer configuration; open-read-retry is a separate treatment. T1/T2 schedule evidence and final artifact audit remain pending.
