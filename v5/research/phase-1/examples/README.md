@@ -5,12 +5,12 @@ Scenario files are executable definitions, not results. A scenario becomes evide
 ## E01–E10 scenario coverage
 
 - **E01 — baseline homogeneous followers:** `pilot-homogeneous-eligible.example.yaml` for T0; `progressive-t1-homogeneous.example.yaml` and `progressive-t2-homogeneous.example.yaml` for T1/T2.
-- **E02 — private response:** `E02-private-response.example.yaml`; different synthetic principals, `Cache-Control: private`, T0/T1.
-- **E03 — no-store response:** `E03-no-store-response.example.yaml`; different synthetic principals, `Cache-Control: no-store`, T0/T1/T2.
-- **E04 — matching Vary:** `E04-vary-match.example.yaml`; matching `Accept-Language` values.
-- **E05 — mismatching Vary:** `E05-vary-mismatch.example.yaml`; English/French canaries and `Vary: Accept-Language`.
+- **E02 — private response:** `E02-private-response.example.yaml` (T0) and `E02-private-response-t1.example.yaml` (T1); different synthetic principals, `Cache-Control: private`.
+- **E03 — no-store response:** `E03-no-store-response.example.yaml` (T0), `E03-no-store-response-t1.example.yaml` (T1), and `E03-no-store-response-t2.example.yaml` (T2); different synthetic principals, `Cache-Control: no-store`, gated chunks for T2.
+- **E04 — matching Vary:** `E04-vary-match.example.yaml` (T0) and `E04-vary-match-t1.example.yaml` (T1); matching `Accept-Language` values.
+- **E05 — mismatching Vary:** `E05-vary-mismatch.example.yaml` (T0) and `E05-vary-mismatch-t1.example.yaml` (T1); English/French canaries and `Vary: Accept-Language`.
 - **E06 — tenant partitioning:** `confirmatory-mixed-tenant.example.yaml` and `confirmatory-mixed-tenant-vary.example.yaml`; omitted tenant dimension versus explicit Vary control.
-- **E07 — Authorization shared-cache permission:** `E07-auth-no-permission.example.yaml`, `E07-auth-public.example.yaml`, `E07-auth-s-maxage.example.yaml`, and `E07-auth-must-revalidate.example.yaml`.
+- **E07 — Authorization shared-cache permission:** four T0 files (`E07-auth-no-permission.example.yaml`, `E07-auth-public.example.yaml`, `E07-auth-s-maxage.example.yaml`, `E07-auth-must-revalidate.example.yaml`) and matching T1 files with the `-t1` suffix.
 - **E08 — omitted response-affecting plan dimension:** `E08-omitted-plan-key.example.yaml` and `E08-plan-vary-control.example.yaml`. The included-in-cache-key control remains adapter-config-specific and must be recorded separately.
 - **E09 — progressive response delivery:** `progressive-t1-homogeneous.example.yaml` and `progressive-t2-homogeneous.example.yaml`.
 - **E10 — mixed eligible/ineligible cohort:** `pilot-mixed-tenant.example.yaml` and `confirmatory-mixed-tenant.example.yaml` for T0; `E10-mixed-eligibility-progressive.example.yaml` for T1 and `E10-mixed-eligibility-progressive-t2.example.yaml` for T2.

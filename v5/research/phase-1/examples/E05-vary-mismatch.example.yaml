@@ -29,7 +29,7 @@ cohort:
       credential_profile: "synthetic-credential-a"
       vary_values: {"Accept-Language":"fr"}
 
-phase_plan: [T0, T1]
+phase_plan: [T0]
 policy_profile:
   shared_cache: true
   protocol_baseline: "rfc9111_shared_cache"

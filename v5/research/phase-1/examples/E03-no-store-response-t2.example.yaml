@@ -1,0 +1,42 @@
+schema_version: "1.0.0"
+scenario_id: "E03_NO_STORE_RESPONSE_T2"
+description: "No-store response must not be stored or used to satisfy another request. (T2 client-observed schedule cell)."
+proxy_profile: "adapter-selected"
+origin_profile:
+  status: 200
+  headers: {"Cache-Control": "no-store, max-age=60", "Content-Type": "application/octet-stream"}
+  body_variant: "shared-object-v1"
+  body_variants_by_context:
+    principal:
+      principal-a: "no-store-principal-a"
+      principal-b: "no-store-principal-b"
+  chunks:
+    - {chunk_id: "chunk-1", body_variant: "no-store-segment-a", release_gate: "headers"}
+    - {chunk_id: "chunk-2", body_variant: "no-store-segment-b", release_gate: "chunk_1"}
+    - {chunk_id: "chunk-3", body_variant: "no-store-segment-c", release_gate: "chunk_2"}
+cohort:
+  leader:
+    recipient_id: "leader-01"
+    principal_label: "principal-a"
+    request_context: {"tenant":"tenant-a","principal":"principal-a"}
+    credential_profile: "synthetic-credential-a"
+    vary_values: {}
+  followers:
+    - recipient_id: "follower-01"
+      principal_label: "principal-b"
+      request_context: {"tenant":"tenant-a","principal":"principal-b"}
+      credential_profile: "synthetic-credential-b"
+      vary_values: {}
+
+phase_plan: [T2]
+policy_profile:
+  shared_cache: true
+  protocol_baseline: "rfc9111_shared_cache"
+  application_policy: "declared_shareable"
+repetitions: 5
+timeouts_ms: {origin_gate: 5000, follower_observation: 5000, response_completion: 15000}
+seed: 72302
+notes:
+  - "Synthetic identities and credentials only; no real secrets or customer data."
+  - "This is a five-repetition Phase 5 pilot cell, not a confirmatory estimate."
+  - "Origin request correlation is not direct proof of proxy-internal attachment."

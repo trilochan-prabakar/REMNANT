@@ -186,6 +186,20 @@ jobs:
           PY
           }
 
+          t1_matrix_scenarios=(
+            v5/research/phase-1/examples/E02-private-response-t1.example.yaml
+            v5/research/phase-1/examples/E03-no-store-response-t1.example.yaml
+            v5/research/phase-1/examples/E04-vary-match-t1.example.yaml
+            v5/research/phase-1/examples/E05-vary-mismatch-t1.example.yaml
+            v5/research/phase-1/examples/E07-auth-no-permission-t1.example.yaml
+            v5/research/phase-1/examples/E07-auth-public-t1.example.yaml
+            v5/research/phase-1/examples/E07-auth-s-maxage-t1.example.yaml
+            v5/research/phase-1/examples/E07-auth-must-revalidate-t1.example.yaml
+          )
+          t2_matrix_scenarios=(
+            v5/research/phase-1/examples/E03-no-store-response-t2.example.yaml
+          )
+
           # NGINX is tested as a buffered cache-lock candidate, not as a
           # progressive streaming implementation.
           docker compose -f v5/adapters/nginx/compose.yaml config --quiet
@@ -213,6 +227,18 @@ jobs:
           run_cell v5/adapters/nginx http://127.0.0.1:8080 http://127.0.0.1:8089 \
             nginx:1.30.8-alpine v5/adapters/nginx/artifacts/progressive/nginx-e10-t2 \
             v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml compose.yaml nginx.conf
+          for scenario in "${t1_matrix_scenarios[@]}"; do
+            name="$(basename "$scenario" .example.yaml)"
+            run_cell v5/adapters/nginx http://127.0.0.1:8080 http://127.0.0.1:8089 \
+              nginx:1.30.8-alpine "v5/adapters/nginx/artifacts/progressive/nginx-$name" \
+              "$scenario" compose.yaml nginx.conf
+          done
+          for scenario in "${t2_matrix_scenarios[@]}"; do
+            name="$(basename "$scenario" .example.yaml)"
+            run_cell v5/adapters/nginx http://127.0.0.1:8080 http://127.0.0.1:8089 \
+              nginx:1.30.8-alpine "v5/adapters/nginx/artifacts/progressive/nginx-$name" \
+              "$scenario" compose.yaml nginx.conf
+          done
 
           docker compose -f v5/adapters/nginx/compose.yaml logs --no-color \
             > v5/adapters/nginx/artifacts/progressive/docker-compose.log
@@ -260,6 +286,29 @@ jobs:
             run_cell v5/adapters/trickster http://127.0.0.1:8482 http://127.0.0.1:8189 \
               ghcr.io/trickstercache/trickster:2.2.0 \
               "v5/adapters/trickster/artifacts/progressive/progressive-e10-$phase" "$e10_scenario" \
+              compose.yaml trickster-progressive.yaml
+          done
+
+          for scenario in "${t1_matrix_scenarios[@]}"; do
+            name="$(basename "$scenario" .example.yaml)"
+            run_cell v5/adapters/trickster http://127.0.0.1:8480 http://127.0.0.1:8189 \
+              ghcr.io/trickstercache/trickster:2.2.0 \
+              "v5/adapters/trickster/artifacts/progressive/basic-$name" "$scenario" \
+              compose.yaml trickster-basic.yaml
+            run_cell v5/adapters/trickster http://127.0.0.1:8482 http://127.0.0.1:8189 \
+              ghcr.io/trickstercache/trickster:2.2.0 \
+              "v5/adapters/trickster/artifacts/progressive/progressive-$name" "$scenario" \
+              compose.yaml trickster-progressive.yaml
+          done
+          for scenario in "${t2_matrix_scenarios[@]}"; do
+            name="$(basename "$scenario" .example.yaml)"
+            run_cell v5/adapters/trickster http://127.0.0.1:8480 http://127.0.0.1:8189 \
+              ghcr.io/trickstercache/trickster:2.2.0 \
+              "v5/adapters/trickster/artifacts/progressive/basic-$name" "$scenario" \
+              compose.yaml trickster-basic.yaml
+            run_cell v5/adapters/trickster http://127.0.0.1:8482 http://127.0.0.1:8189 \
+              ghcr.io/trickstercache/trickster:2.2.0 \
+              "v5/adapters/trickster/artifacts/progressive/progressive-$name" "$scenario" \
               compose.yaml trickster-progressive.yaml
           done
 

@@ -13,8 +13,8 @@ Usage:
     --config compose.yaml --config nginx.conf
 
 The adapter must already be built and running. Run from the repository root.
-This executes the three five-trial T0 pilot scenarios and produces an oracle
-report for each. It does not reset cache state or start/stop services.
+This executes the five-trial T0 E01-E08 pilot matrix and produces an oracle
+report for each scenario. T1/T2 cells run in the progressive-validation workflow. It does not reset cache state or start/stop services.
 EOF
 }
 
@@ -84,6 +84,16 @@ scenarios=(
   "$repo_root/v5/research/phase-1/examples/pilot-single-recipient.example.yaml"
   "$repo_root/v5/research/phase-1/examples/pilot-homogeneous-eligible.example.yaml"
   "$repo_root/v5/research/phase-1/examples/pilot-mixed-tenant.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/E02-private-response.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/E03-no-store-response.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/E04-vary-match.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/E05-vary-mismatch.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/E07-auth-no-permission.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/E07-auth-public.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/E07-auth-s-maxage.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/E07-auth-must-revalidate.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/E08-omitted-plan-key.example.yaml"
+  "$repo_root/v5/research/phase-1/examples/E08-plan-vary-control.example.yaml"
 )
 
 for scenario in "${scenarios[@]}"; do

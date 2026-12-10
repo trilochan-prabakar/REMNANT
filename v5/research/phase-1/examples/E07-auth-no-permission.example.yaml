@@ -24,7 +24,7 @@ cohort:
       credential_profile: "synthetic-credential-b"
       vary_values: {}
 
-phase_plan: [T0, T1]
+phase_plan: [T0]
 policy_profile:
   shared_cache: true
   protocol_baseline: "rfc9111_shared_cache"
