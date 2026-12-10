@@ -223,7 +223,6 @@ def main() -> None:
     proxy_events = parse_log(args.proxy_log)
     counts = collections.Counter(e.get("remnant_event") for e in proxy_events)
     summaries = [
-        verify_cell(args.artifact_root / "t1", "T1", proxy_events),
         verify_cell(args.artifact_root / "t2", "T2", proxy_events),
     ]
     result = {

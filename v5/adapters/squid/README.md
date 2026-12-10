@@ -3,7 +3,7 @@
 ## Pinned target
 
 - Squid image: `ubuntu/squid:7.2-26.04_stable`.
-- Pulled image digest observed in GitHub Actions: `sha256:51e524f1b8c72b5ce15c288ba0b1618771cee09dc1a317b0dd7d81dc4f441312`. Record the platform-specific digest in every campaign manifest; re-resolve when changing architecture or tag.
+- Tested amd64 campaign digest: `ubuntu/squid@sha256:d8e75e1a8f5adec31a0a48876e7e00e73d5bc2da1d11b78b7ad12b4546498733`. Campaign provenance records the platform-specific digest; re-resolve when changing architecture or tag.
 - Origin: REMNANT V5 Go controlled origin, built from the repository's existing origin Dockerfile.
 - Mechanism: Squid `collapsed_forwarding on`.
 - Mode: reverse-proxy/accelerator listener with an explicit origin peer.
@@ -68,4 +68,4 @@ This removes the cache volume and resets the lab to a cold state.
 
 ## Validation status
 
-The Compose topology and Squid config are under CI validation. The Canonical image is Pebble-managed; the workflow starts the image's predefined Squid service and validates it through the reverse-proxy route. E01–E10 capability validation and native attachment evidence remain pending.
+Phase 5 adapter integration is complete. The 100-repetition T0 campaign reproduced the wrong-tenant canary in 100/100 cross-tenant repetitions for the default URL-key configuration; explicit Vary and the separate StoreID tenant-key control partitioned representations correctly. T1/T2 are outside Squid 7.2's documented collapsed-forwarding window and are classified unsupported for this mechanism, not correctness failures. Native waiter attachment is not instrumented; attachment evidence remains C/U. Extended E01–E10 coverage remains follow-on research.

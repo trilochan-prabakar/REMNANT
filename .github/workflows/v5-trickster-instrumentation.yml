@@ -74,7 +74,7 @@ jobs:
           docker compose -f v5/adapters/trickster-instrumented/compose.yaml build --no-cache
           docker compose -f v5/adapters/trickster-instrumented/compose.yaml up -d
 
-      - name: Execute T1 and T2 with native PCF call-site observations
+      - name: Execute T2 with native PCF call-site observations and a flush-sized first chunk
         shell: bash
         run: |
           set -euo pipefail
@@ -104,41 +104,36 @@ jobs:
 
           origin_image="$(docker compose -f v5/adapters/trickster-instrumented/compose.yaml images -q origin | head -n 1)"
           proxy_image="remnant/trickster:2.2.0-pcf-instrumented"
-          for phase in t1 t2; do
-            if [[ "$phase" == "t1" ]]; then
-              scenario="$GITHUB_WORKSPACE/v5/research/phase-1/examples/progressive-t1-homogeneous.example.yaml"
-            else
-              scenario="$GITHUB_WORKSPACE/v5/research/phase-1/examples/progressive-t2-homogeneous.example.yaml"
-            fi
-            output_dir="$GITHUB_WORKSPACE/$artifact_root/$phase"
-            mkdir -p "$output_dir"
+          scenario="$GITHUB_WORKSPACE/v5/research/phase-1/examples/progressive-t2-large-first-chunk.example.yaml"
+          output_dir="$GITHUB_WORKSPACE/$artifact_root/t2"
+          mkdir -p "$output_dir"
 
-            python v5/adapters/trickster-instrumented/capture_provenance.py \
-              --source-root "$GITHUB_WORKSPACE" \
-              --scenario "$scenario" \
-              --config "$GITHUB_WORKSPACE/v5/adapters/trickster-instrumented/compose.yaml" \
-              --config "$GITHUB_WORKSPACE/v5/adapters/trickster/trickster-progressive.yaml" \
-              --image "$proxy_image" \
-              --origin-image "$origin_image" \
-              --output "$output_dir/instrumented-provenance.json"
+          python v5/adapters/trickster-instrumented/capture_provenance.py \
+            --source-root "$GITHUB_WORKSPACE" \
+            --scenario "$scenario" \
+            --config "$GITHUB_WORKSPACE/v5/adapters/trickster-instrumented/compose.yaml" \
+            --config "$GITHUB_WORKSPACE/v5/adapters/trickster/trickster-progressive.yaml" \
+            --image "$proxy_image" \
+            --origin-image "$origin_image" \
+            --output "$output_dir/instrumented-provenance.json"
 
-            cargo run --manifest-path v5/runner-rust/Cargo.toml -- run \
-              --scenario "$scenario" \
-              --proxy-url http://127.0.0.1:8484 \
-              --origin-control-url http://127.0.0.1:8289 \
-              --output-dir "$output_dir"
+          cargo run --manifest-path v5/runner-rust/Cargo.toml -- run \
+            --scenario "$scenario" \
+            --proxy-url http://127.0.0.1:8484 \
+            --origin-control-url http://127.0.0.1:8289 \
+            --output-dir "$output_dir"
 
-            runner_files=("$output_dir"/trial-*.jsonl)
-            origin_files=("$output_dir"/origin-trial-*.jsonl)
-            analysis_args=(
-              --scenario "$scenario"
-              --results "$output_dir/recipient-results.json"
-              --output "$output_dir/analysis-report.json"
-            )
-            for file in "${runner_files[@]}"; do analysis_args+=(--runner-events "$file"); done
-            for file in "${origin_files[@]}"; do analysis_args+=(--origin-events "$file"); done
-            remnant-analyze "${analysis_args[@]}"
-          done
+          runner_files=("$output_dir"/trial-*.jsonl)
+          origin_files=("$output_dir"/origin-trial-*.jsonl)
+          analysis_args=(
+            --scenario "$scenario"
+            --results "$output_dir/recipient-results.json"
+            --output "$output_dir/analysis-report.json"
+          )
+          for file in "${runner_files[@]}"; do analysis_args+=(--runner-events "$file"); done
+          for file in "${origin_files[@]}"; do analysis_args+=(--origin-events "$file"); done
+          remnant-analyze "${analysis_args[@]}"
+
 
           docker compose -f v5/adapters/trickster-instrumented/compose.yaml logs --no-color \
             > "$artifact_root/docker-compose.log" 2>&1

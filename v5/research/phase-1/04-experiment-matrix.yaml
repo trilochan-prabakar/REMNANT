@@ -1,5 +1,5 @@
 schema_version: "1.0.0"
-status: "frozen-design-matrix-not-yet-executed"
+status: "frozen-design-matrix-partially-executed; see phase-5-closeout-2026-12-10.md for audited coverage and open cells"
 phase_definitions:
   T0: "Leader reaches origin; headers held; followers launched."
   T1: "Leader headers observed by runner; origin body held; followers launched."

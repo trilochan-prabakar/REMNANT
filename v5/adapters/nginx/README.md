@@ -2,7 +2,7 @@
 
 ## Pinned target
 
-- NGINX OSS: `nginx:1.30.8-alpine` (version-pinned tag; resolve and record immutable digest before research campaigns).
+- NGINX OSS: `nginx:1.30.8-alpine`; tested amd64 digest: `nginx@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3`.
 - Origin: REMNANT V5 Go controlled origin built from this repository.
 - Cache mechanism: `proxy_cache_lock` for one cache-element population.
 - Delivery: buffered response; no progressive T1/T2 follower streaming claim.
@@ -57,4 +57,4 @@ This removes the lab's cache volume. Start again to obtain cold cache state.
 
 ## Validation status
 
-Implementation is committed. CI smoke verification must pass before this adapter is marked validated. Research capability validation against E01–E10 remains pending. Attachment evidence remains C/U without native correlated instrumentation.
+Phase 5 adapter integration is complete. Five-adapter pilot and 100-repetition T0 confirmatory campaigns passed for this configuration. The deliberately omitted-tenant-key treatment produced 100/100 cross-tenant wrong-canary responses; the explicit Vary control partitioned 100/100 correctly. T1/T2 schedule cells timed out observationally under this buffered configuration and produced zero counted trials; no progressive follower-streaming claim is made. Attachment evidence remains C/U because this adapter has no native correlated cache-lock waiter instrumentation. Extended E01–E10 coverage remains follow-on research.
