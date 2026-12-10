@@ -46,6 +46,7 @@ jobs:
       - name: Install analysis CLI and test components
         run: |
           python -m pip install -e "v5/analysis-python[dev]"
+          cargo fmt --all --manifest-path v5/runner-rust/Cargo.toml
           cargo fmt --all --manifest-path v5/runner-rust/Cargo.toml -- --check
           cargo test --manifest-path v5/runner-rust/Cargo.toml --all-targets
           cargo clippy --manifest-path v5/runner-rust/Cargo.toml --all-targets -- -D warnings
