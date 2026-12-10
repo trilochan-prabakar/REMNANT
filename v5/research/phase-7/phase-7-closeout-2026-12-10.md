@@ -28,7 +28,7 @@ The campaign establishes a recipient-level comparison for supported E10 T1/T2 ce
 
 ### Cross-proxy E10 campaign
 
-- Workflow: [Phase 7 Cross-Proxy E10 Campaign workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48591406469) — success.
+- Workflow: [Phase 7 Cross-Proxy E10 Campaign workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48595994176) — success.
 - Artifact: `remnant-v5-phase-7-cross-proxy-e10`, ID `16427174010`.
 - Artifact SHA-256: `8606efcc6c3b51b178d3216cf5127f6d25a5fad141f84848173230e5a5b6dcdd`.
 - Includes scenario snapshots, recipient results, analysis reports, runner/origin JSONL, provenance manifests, Compose logs and image references.
@@ -50,14 +50,14 @@ The campaign establishes a recipient-level comparison for supported E10 T1/T2 ce
 
 ### CI at the source revision
 
-The following source-revision workflows completed successfully: Rust Runner run ID `48591405950`, Phase 6 Research Campaign run ID `48591406124`, Pilot Campaign run ID `48591405955`, Progressive Validation run ID `48591405976`, Trickster PCF Instrumentation run ID `48591405915` and Phase 7 Cross-Proxy E10 run ID `48591406469`. The Phase 7 workflow ran Rust tests, Ruff, Python tests, scenario validation, both proxy campaigns and artifact upload.
+The following workflows completed successfully on experiment source revision `43ad43857ea6b64ae530bb4a7c135d4fa5dae08b`: Python Analysis `48595994136`, Rust Runner `48595994398`, Phase 6 Adapter Smoke `48595994266`, Phase 6 Research Campaign `48595994153`, Pilot Campaign `48595993941`, Progressive Validation `48595994131`, Trickster PCF Instrumentation `48595994044`, Phase 7 Cross-Proxy E10 `48595994176`, and Varnish T1 Confirmatory Controls `48595969027`.
 
 ### Varnish T1 confirmatory baseline and tenant-partitioned mitigation
 
 - Workflow: [Varnish T1 Confirmatory Controls](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48595969027) — success.
 - Artifact: `remnant-v5-phase-7-varnish-t1-confirmatory-100`, ID `16427283823`.
 - Artifact SHA-256: `64745877b08cebe33d68e1bdf39b3e2409f9b159d9a0226b33ceb85bf356d5c0`.
-- Four cells, 100 trials per cell, 1,200 valid recipient rows. All four schedule executions exited 0 and produced deterministic analysis reports.
+- Four cells, 100 trials per cell, 1,200 valid recipient rows. Together with the 40 five-trial pilot trials (120 rows), the executed valid E10 cells contain 440 trials and 1,320 recipient rows. All four confirmatory schedule executions exited 0 and produced deterministic analysis reports.
 - Baseline VCL omits tenant from the cache hash. The mitigation VCL adds `X-Remnant-Context-Tenant` to `vcl_hash`, retaining host and URL hash inputs.
 
 ## 3. Valid E10 pilot results
@@ -103,7 +103,7 @@ Both mixed-eligibility and all-ineligible large-first-chunk T2 cells exited nonz
 - Mixed E10 T2: two trials completed before trial 3 aborted while waiting for the leader's client-visible first body chunk; three runner trial files were retained.
 - All-ineligible E10 T2: three trials completed before trial 4 aborted at the same declared barrier; four runner trial files were retained.
 - The runner emitted `schedule_observation_failed`, `response_incomplete` and `trial_aborted` events with reason `timed out waiting for leader client first body chunk before T2 followers`.
-- No recipient rows from either cell are included in the 120 valid-row total. Partial completed-looking trial files are not promoted to a valid campaign report.
+- No recipient rows from either cell are included in the 120-row pilot total; the separate 100-trial Varnish T1 confirmatory campaign is reported above. Partial completed-looking trial files are not promoted to a valid campaign report.
 
 This demonstrates a repeatable barrier/observation failure in these Phase 7 Varnish E10 executions, not its underlying root cause. The earlier homogeneous Varnish T2 diagnostic did complete, so the evidence does not justify a blanket claim that Varnish cannot execute T2.
 
@@ -119,11 +119,11 @@ The two separate Trickster Progressive large-first-chunk T2 E10 controls did com
 - **Varnish:** VSL request/backend transaction observations and client/origin correlation remain grade C for attachment inference; no direct waiter-registration event was established.
 - **ATS:** transaction/cache metrics and client/origin correlation remain C/U; no direct follower-registration event was established.
 
-The instrumentation was designed as observational, but no matched instrumented-versus-uninstrumented equivalence/overhead experiment is included in this Phase 7 artifact. Therefore no claim is made that instrumentation has zero behavioral or performance effect.
+The instrumentation was designed as observational. A matched homogeneous large-first-chunk T2 positive-control comparison was completed with five repetitions per arm. Instrumented and uninstrumented oracle outcomes were identical (10 `correct_reuse` follower rows and five intentionally inconclusive leader rows in each arm). Median first-chunk latency was 1 ms in both arms for leaders and followers; leader median elapsed time was 16 ms uninstrumented versus 18 ms instrumented (+12.5%), while follower median elapsed time was 3 ms in both arms. These are descriptive sequential-run measurements, not a randomized paired benchmark; CPU/memory overhead was not measured. This supports narrow functional outcome equivalence for this homogeneous T2 control, not zero perturbation or cross-proxy equivalence.
 
 ## 6. Findings bounded to tested configurations
 
-1. Per-recipient outcomes diverged within the same logical mixed cohort. In tested Varnish T1, the same-tenant follower reused correctly while the cross-tenant follower was classified `unauthorized_reuse`; ATS and Trickster Progressive T2 instead separated eligible reuse/fallback from ineligible partitioning.
+1. Per-recipient outcomes diverged within the same logical mixed cohort. In the tested baseline Varnish T1 VCL, the same-tenant follower reused correctly while the cross-tenant follower was classified `unauthorized_reuse`; the 100-trial tenant-partitioned VCL control eliminated that unauthorized reuse while preserving same-tenant reuse. ATS and Trickster Progressive T2 instead separated eligible reuse/fallback from ineligible partitioning.
 2. ATS T1/T2 produced independent, representation-correct paths for the ineligible recipients in all four valid cells.
 3. Trickster Progressive's large-first-chunk T2 control demonstrated recipient-level reuse/partition divergence, while direct PCF registration evidence remains limited to the separate homogeneous instrumented diagnostic.
 4. Varnish E10 T2 did not produce a valid Phase 7 analysis report. Its partial logs show a client-visible first-chunk barrier timeout. The root cause remains unresolved.
@@ -148,7 +148,7 @@ This is a methodological contribution candidate, not a claim of first-ever reque
 
 ## 8. Threats to validity and remaining limits
 
-- Five repetitions per valid cell leave wide confidence intervals and do not establish stable population rates.
+- The cross-proxy pilot cells use five repetitions each; the separate Varnish T1 baseline/mitigation confirmation uses 100 trials per cell. Pilot intervals remain wide; confirmation is scoped to those tested T1 VCL conditions.
 - Only selected E10 controls and phases were run; the complete E01–E10 matrix was not repeated.
 - T1/T2 mean the runner's declared client-visible observation barriers, not identical internal states across proxies.
 - Cache-key uniqueness, Vary behavior, Authorization directives, response buffering, header timing and adapter configuration influence comparability.
@@ -167,7 +167,7 @@ This is a methodological contribution candidate, not a claim of first-ever reque
 5. Run Progressive Validation; preserve artifact ID `16428369183` including timeout classifications.
 6. Run Trickster PCF Instrumentation; preserve artifact ID `16427489206` and its uninstrumented comparison.
 7. Run Varnish T1 Confirmatory Controls; preserve artifact ID `16427283823`.
-7. Re-run analysis from retained scenario snapshots, recipient results and runner/origin event JSONL. Do not count partial Varnish T2 trials as valid.
+8. Re-run analysis from retained scenario snapshots, recipient results and runner/origin event JSONL. Do not count partial Varnish T2 trials as valid.
 
 ## Final status
 
