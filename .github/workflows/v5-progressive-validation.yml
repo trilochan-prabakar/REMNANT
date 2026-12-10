@@ -5,6 +5,7 @@ on:
     paths:
       - "v5/runner-rust/**"
       - "v5/origin-go/**"
+      - "v5/analysis-python/**"
       - "v5/adapters/nginx/**"
       - "v5/adapters/trickster/**"
       - "v5/adapters/run-campaign.sh"
@@ -14,6 +15,7 @@ on:
     paths:
       - "v5/runner-rust/**"
       - "v5/origin-go/**"
+      - "v5/analysis-python/**"
       - "v5/adapters/nginx/**"
       - "v5/adapters/trickster/**"
       - "v5/adapters/run-campaign.sh"
