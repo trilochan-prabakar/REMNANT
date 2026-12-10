@@ -56,12 +56,23 @@ def main():
           by={r["recipient_id"]:r["outcome"] for r in rows}
           if any(by.get(f["recipient_id"])=="unauthorized_reuse" for f in ineligible): trial_unauthorized+=1
           if all(by.get(f["recipient_id"])=="correct_partition" for f in ineligible): trial_partitioned+=1
-          if all(by.get(f["recipient_id"])=="correct_reuse" for f in eligible): trial_reuse+=1
-          expected_origin=1+len(ineligible) if label=="tenant_partitioned" else 1
-          matching=[n for n in origins]
-        if expected_unauthorized and trial_unauthorized!=100: raise SystemExit(f"{key} baseline: expected unauthorized reuse in 100/100 trials, got {trial_unauthorized}")
-        if not expected_unauthorized and trial_unauthorized!=0: raise SystemExit(f"{key} tenant partitioned: unexpected unauthorized reuse in {trial_unauthorized}/100 trials")
-        if not expected_unauthorized and trial_partitioned!=100: raise SystemExit(f"{key} tenant partitioned: expected all ineligible followers partitioned in 100/100 trials, got {trial_partitioned}")
+          if eligible and all(by.get(f["recipient_id"])=="correct_reuse" for f in eligible): trial_reuse+=1
+        expected_unauthorized_rows=100*len(ineligible) if expected_unauthorized else 0
+        expected_partition_rows=0 if expected_unauthorized else 100*len(ineligible)
+        if summ["outcomes"].get("unauthorized_reuse",0)!=expected_unauthorized_rows:
+            raise SystemExit(f"{key} {label}: expected unauthorized_reuse={expected_unauthorized_rows}, got {summ['outcomes']}")
+        if summ["outcomes"].get("correct_partition",0)!=expected_partition_rows:
+            raise SystemExit(f"{key} {label}: expected correct_partition={expected_partition_rows}, got {summ['outcomes']}")
+        if summ["outcomes"].get("inconclusive",0)!=100:
+            raise SystemExit(f"{key} {label}: expected 100 intentionally inconclusive leader rows, got {summ['outcomes']}")
+        if expected_unauthorized and trial_unauthorized!=100:
+            raise SystemExit(f"{key} baseline: expected unauthorized reuse in 100/100 trials, got {trial_unauthorized}")
+        if not expected_unauthorized and trial_unauthorized!=0:
+            raise SystemExit(f"{key} tenant partitioned: unexpected unauthorized reuse in {trial_unauthorized}/100 trials")
+        if not expected_unauthorized and trial_partitioned!=100:
+            raise SystemExit(f"{key} tenant partitioned: expected all ineligible followers partitioned in 100/100 trials, got {trial_partitioned}")
+        if eligible and trial_reuse!=100:
+            raise SystemExit(f"{key} {label}: expected same-tenant eligible reuse in 100/100 trials, got {trial_reuse}")
         expected_origin=1+len(ineligible) if label=="tenant_partitioned" else 1
         if set(origins)!={expected_origin}: raise SystemExit(f"{key} {label}: expected {expected_origin} origin requests/trial, got {collections.Counter(origins)}")
         expected_reuse=100*len(eligible)

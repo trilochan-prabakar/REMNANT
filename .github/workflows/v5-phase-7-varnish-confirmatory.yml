@@ -44,6 +44,7 @@ jobs:
           cargo test --manifest-path v5/runner-rust/Cargo.toml --all-targets
           ruff check v5/analysis-python/remnant_analysis v5/analysis-python/tests
           pytest -q v5/analysis-python/tests
+          python -m py_compile v5/research/phase-7/summarize_varnish_confirmatory.py
           for scenario in \
             v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t1-confirmatory-100.example.yaml \
             v5/research/phase-1/examples/E10-all-ineligible-progressive-t1-confirmatory-100.example.yaml; do
