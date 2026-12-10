@@ -28,7 +28,7 @@ The campaign establishes a recipient-level comparison for supported E10 T1/T2 ce
 
 ### Cross-proxy E10 campaign
 
-- Workflow: [Phase 7 Cross-Proxy E10 Campaign #59](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48591406469) — success.
+- Workflow: [Phase 7 Cross-Proxy E10 Campaign workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48591406469) — success.
 - Artifact: `remnant-v5-phase-7-cross-proxy-e10`, ID `16426503998`.
 - Artifact SHA-256: `31fd349dfae6cf896c58a1e26978bc8186e61a240c0237b36d066fb658381111`.
 - Includes scenario snapshots, recipient results, analysis reports, runner/origin JSONL, provenance manifests, Compose logs and image references.
@@ -50,7 +50,7 @@ The campaign establishes a recipient-level comparison for supported E10 T1/T2 ce
 
 ### CI at the source revision
 
-The following source-revision workflows completed successfully: Rust Runner #? (`48591405950`), Phase 6 Research Campaign (`48591406124`), Pilot Campaign (`48591405955`), Progressive Validation (`48591405976`), Trickster PCF Instrumentation (`48591405915`) and Phase 7 Cross-Proxy E10 (`48591406469`). The Phase 7 workflow ran Rust tests, Ruff, Python tests, scenario validation, both proxy campaigns and artifact upload.
+The following source-revision workflows completed successfully: Rust Runner run ID `48591405950`, Phase 6 Research Campaign run ID `48591406124`, Pilot Campaign run ID `48591405955`, Progressive Validation run ID `48591405976`, Trickster PCF Instrumentation run ID `48591405915` and Phase 7 Cross-Proxy E10 run ID `48591406469`. The Phase 7 workflow ran Rust tests, Ruff, Python tests, scenario validation, both proxy campaigns and artifact upload.
 
 ## 3. Valid E10 pilot results
 
