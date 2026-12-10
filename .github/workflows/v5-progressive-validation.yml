@@ -77,7 +77,9 @@ jobs:
             v5/research/phase-1/examples/E10-mixed-eligibility-progressive.example.yaml \
             v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml \
             v5/research/phase-1/examples/E10-all-ineligible-progressive-t1.example.yaml \
-            v5/research/phase-1/examples/E10-all-ineligible-progressive-t2.example.yaml; do
+            v5/research/phase-1/examples/E10-all-ineligible-progressive-t2.example.yaml \
+            v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml; do
             cargo run --quiet --manifest-path v5/runner-rust/Cargo.toml -- validate --scenario "$scenario"
           done
 
@@ -322,6 +324,18 @@ jobs:
               ghcr.io/trickstercache/trickster:2.2.0 \
               "v5/adapters/trickster/artifacts/progressive/progressive-e10-all-ineligible-$phase" "$all_ineligible_scenario" \
               compose.yaml trickster-progressive.yaml
+            if [[ "$phase" == "t2" ]]; then
+              run_cell v5/adapters/trickster http://127.0.0.1:8482 http://127.0.0.1:8189 \
+                ghcr.io/trickstercache/trickster:2.2.0 \
+                "v5/adapters/trickster/artifacts/progressive/progressive-e10-large-first-chunk-t2" \
+                v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+                compose.yaml trickster-progressive.yaml
+              run_cell v5/adapters/trickster http://127.0.0.1:8482 http://127.0.0.1:8189 \
+                ghcr.io/trickstercache/trickster:2.2.0 \
+                "v5/adapters/trickster/artifacts/progressive/progressive-e10-all-ineligible-large-first-chunk-t2" \
+                v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+                compose.yaml trickster-progressive.yaml
+            fi
           done
 
           for scenario in "${t1_matrix_scenarios[@]}"; do
