@@ -6,6 +6,10 @@ origin_profile:
   status: 200
   headers: {"Cache-Control": "public, max-age=60", "Content-Type": "application/octet-stream"}
   body_variant: "shared-object-v1"
+  body_variants_by_context:
+    principal:
+      principal-a: "auth-principal-a"
+      principal-b: "auth-principal-b"
 cohort:
   leader:
     recipient_id: "leader-01"
