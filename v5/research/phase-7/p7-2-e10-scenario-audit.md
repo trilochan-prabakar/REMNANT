@@ -46,3 +46,23 @@ Do not modify Go/Rust scenario contracts yet. The existing machinery is sufficie
 - A deliberately wrong-tenant body must be classified as a representation/policy failure by the oracle.
 - A correct independent response for an ineligible recipient must not be misclassified as unsafe reuse.
 - No attachment claim can be derived from recipient result hashes or origin request counts.
+
+
+## P7.2 implementation update — recipient representation gate
+
+**Source revision:** `9522fe47df21f95e9ed2bde4d34db0c3ea4db522`  
+**Status:** implementation committed; CI verification pending at audit time.
+
+A focused review identified an oracle correctness gap: a follower with a distinct origin request ID could be classified as `correct_partition` solely because protocol/application eligibility required independent handling, even when its captured body digest did not match the representation selected for that follower's request context.
+
+The analyzer now evaluates the recipient-specific expected body digest before classifying an independent response:
+- expected digest matches (or no recipient-specific expected digest is declared): existing safe fallback/partition classification remains available;
+- expected digest is declared and captured digest differs: classify `representation_mismatch`, not `correct_partition` or `correct_fallback`;
+- same-origin reuse by a protocol- or application-ineligible follower remains `unauthorized_reuse`;
+- a same-origin eligible recipient with the wrong expected body remains `representation_mismatch`.
+
+A regression test covers both the valid distinct-origin tenant-specific body and a deliberately wrong-tenant body. The test fixture uses three progressive chunk variants and a T1 phase label; it is an oracle fixture, not a proxy execution or research result.
+
+This check strengthens recipient representation correctness. It does not validate status/header equivalence beyond existing oracle rules, prove proxy attachment, or turn an origin request ID into direct attachment evidence.
+
+Existing frozen E10 T1/T2 scenario files were not modified.
