@@ -19,6 +19,9 @@ Implementation: [v5/analysis-python](analysis-python/README.md). Consumes the sc
 ## Phase 5 — Proxy adapters (complete: engineering/integration exit)
 Initial integrations cover NGINX 1.30.8, Squid 7.2 (default and StoreID), and Trickster 2.2.0 Basic/Progressive. Five adapter configurations produced 75 audited analysis reports and 3,775 valid recipient rows in the December 10 pilot artifact. T0 confirmatory tenant-canary findings and the native Trickster Progressive T2 registration diagnostic are documented in the [Phase 5 closeout](research/phase-5/phase-5-closeout-2026-12-10.md). The general T1/T2 schedule artifact's 39 cells were observational timeouts with zero counted trials; they are not correctness failures. NGINX remains buffered, Trickster Basic remains waitlist-oriented, Squid T1/T2 is outside its documented collapse window, and Trickster Progressive T1 remains a pinned-path boundary. The homogeneous Trickster Progressive T2 diagnostic passed five repetitions with direct PCF AddClient registration evidence. The extended E01–E10 matrix, especially mixed-eligibility E10 under T1/T2, remains follow-on research and is not claimed complete.
 
+## Phase 6 — Advanced proxy integrations (in progress)
+The extended targets are now being integrated on a separate branch: [Phase 6 plan](research/phase-6/phase-6-plan.md), [Varnish adapter contract](adapters/varnish/README.md), and [Apache Traffic Server adapter contract](adapters/traffic-server/README.md). Initial targets are Varnish Cache 9.1.0 (LTS) and Apache Traffic Server 10.2.1. At this stage, source-backed design is recorded; runtime images, immutable digests, Compose environments, smoke tests, campaigns and evidence audits remain pending. No Phase 6 adapter is yet claimed implemented or validated.
+
 ## Language boundaries
 | Language | Component | Responsibility |
 |---|---|---|
