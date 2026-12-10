@@ -435,3 +435,18 @@ All five configurations returned the tenant-specific representation to the cross
 This is a strong controlled reproduction of a tenant-isolation failure for the tested NGINX and standard Squid configurations when the application varies representation by tenant but the cache key does not include that dimension and the response omits `Vary`. It is not evidence that NGINX or Squid are universally unsafe: the Store-ID control demonstrates that explicit cache-key partitioning changes the outcome, and the explicit-`Vary` control protects all tested adapters. Trickster Basic and Progressive also partitioned the cross-tenant request in this exact test configuration. The finding is limited to these pinned versions, configurations, synthetic requests, and T0 sequence; it does not establish late-joining follower attachment. Native PCF call-site instrumentation remains a separate unresolved experiment.
 
 This evidence should be treated as a replicated configuration-level result, not a universal product ranking or a security advisory. Preserve the raw artifact and rerun on a clean environment before publication.
+
+
+## Provenance failure diagnosis and correction — 2026-12-10
+
+The five-adapter pilot evidence artifact from workflow [48474172544](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48474172544), artifact [16367483589](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48474172544/artifacts/16367483589), was downloaded and its analysis reports inspected. It contains T0 pilot scenarios only: homogeneous eligible, mixed-tenant, and single-recipient. It does not contain T1/T2 PCF instrumentation results and must not be cited as direct PCF evidence. The pilot reports preserve the evidence boundary: shared origin identifiers are correlation, not direct proxy attachment proof.
+
+The latest instrumented workflow [48474172509](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48474172509) passed Rust runner/oracle validation, built the instrumented Trickster image and controlled origin, and started both containers. It failed before launching either T1 or T2 runner campaign because provenance capture attempted `docker image inspect golang:1.27.2` and BuildKit had not retained the builder base image tag in the local image store. This was an environment/provenance-preparation defect, not a PCF observation or schedule failure. No native PCF trial ran in that workflow.
+
+### Correction committed
+
+The provenance capture now records four pinned base images: the instrumented proxy builder/runtime and the controlled-origin builder/runtime. The workflow explicitly pulls those exact base-image references before the Compose build so their immutable registry digests are inspectable. The manifest records all four separately and refuses to continue if any base-image digest is missing. The duplicate Rust formatting invocation was removed, and Python bytecode compilation is included in the validation step.
+
+### Remaining acceptance gate
+
+This correction does not itself complete Phase 5. Completion still requires a fresh green instrumented workflow and an audited artifact showing, for each of T1 and T2, five valid repetitions, one eligible PCF session, one leader registration, two follower registrations on the same flight hash before the relevant origin gate release, one clean upstream-copy completion, exactly one origin request, and 15 valid recipient rows with ten correct follower reuses and five intentionally inconclusive leader rows. If the runner or verifier exposes a real implementation defect, fix it without weakening those criteria. Compare the instrumented result with the uninstrumented Trickster Progressive control and retain the measurement-overhead limitation.
