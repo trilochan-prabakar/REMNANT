@@ -1,0 +1,132 @@
+name: REMNANT V5 Phase 7 Varnish T1 Confirmatory Controls
+
+on:
+  push:
+    paths:
+      - "v5/adapters/varnish/**"
+      - "v5/adapters/run-phase6-schedule.sh"
+      - "v5/research/phase-1/examples/*confirmatory-100.example.yaml"
+      - "v5/research/phase-7/summarize_varnish_confirmatory.py"
+      - ".github/workflows/v5-phase-7-varnish-confirmatory.yml"
+  pull_request:
+    paths:
+      - "v5/adapters/varnish/**"
+      - "v5/adapters/run-phase6-schedule.sh"
+      - "v5/research/phase-1/examples/*confirmatory-100.example.yaml"
+      - "v5/research/phase-7/summarize_varnish_confirmatory.py"
+      - ".github/workflows/v5-phase-7-varnish-confirmatory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remnant-v5-phase-7-varnish-confirmatory-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  varnish-t1-confirmatory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: v5/analysis-python/pyproject.toml
+
+      - name: Install and validate 100-trial scenarios
+        run: |
+          set -euo pipefail
+          python -m pip install -e "v5/analysis-python[dev]"
+          cargo test --manifest-path v5/runner-rust/Cargo.toml --all-targets
+          ruff check v5/analysis-python/remnant_analysis v5/analysis-python/tests
+          pytest -q v5/analysis-python/tests
+          for scenario in \
+            v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t1-confirmatory-100.example.yaml \
+            v5/research/phase-1/examples/E10-all-ineligible-progressive-t1-confirmatory-100.example.yaml; do
+            cargo run --quiet --manifest-path v5/runner-rust/Cargo.toml -- validate --scenario "$scenario"
+          done
+
+      - name: Run 100-trial baseline Varnish VCL
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose="v5/adapters/varnish/compose.yaml"
+          output="v5/research/phase-7/artifacts/varnish-confirmatory/baseline"
+          mkdir -p "$output"
+          cleanup() {
+            docker compose -f "$compose" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" config --quiet
+          docker compose -f "$compose" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" ps; docker compose -f "$compose" logs; exit 1; fi
+          bash v5/adapters/run-phase6-schedule.sh \
+            --adapter-dir v5/adapters/varnish --proxy-url http://127.0.0.1:8084 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+            --output-root "$output" \
+            --scenario v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t1-confirmatory-100.example.yaml \
+            --scenario v5/research/phase-1/examples/E10-all-ineligible-progressive-t1-confirmatory-100.example.yaml \
+            --config compose.yaml --config default.vcl
+          docker compose -f "$compose" ps > "$output/compose-ps.txt"
+          docker compose -f "$compose" images > "$output/images.txt"
+
+      - name: Run 100-trial tenant-partitioned Varnish VCL
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose="v5/adapters/varnish/compose.yaml"
+          override="v5/adapters/varnish/compose.tenant-partitioned.yaml"
+          output="v5/research/phase-7/artifacts/varnish-confirmatory/tenant-partitioned"
+          mkdir -p "$output"
+          cleanup() {
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" -f "$override" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" -f "$override" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" -f "$override" config --quiet
+          docker compose -f "$compose" -f "$override" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" -f "$override" ps; docker compose -f "$compose" -f "$override" logs; exit 1; fi
+          bash v5/adapters/run-phase6-schedule.sh \
+            --adapter-dir v5/adapters/varnish --proxy-url http://127.0.0.1:8084 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+            --output-root "$output" \
+            --scenario v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t1-confirmatory-100.example.yaml \
+            --scenario v5/research/phase-1/examples/E10-all-ineligible-progressive-t1-confirmatory-100.example.yaml \
+            --config compose.yaml --config compose.tenant-partitioned.yaml --config default-tenant-partitioned.vcl
+          docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+          docker compose -f "$compose" -f "$override" images > "$output/images.txt"
+
+      - name: Audit confirmatory recipient outcomes and confidence intervals
+        run: |
+          python v5/research/phase-7/summarize_varnish_confirmatory.py \
+            --baseline-root v5/research/phase-7/artifacts/varnish-confirmatory/baseline \
+            --partitioned-root v5/research/phase-7/artifacts/varnish-confirmatory/tenant-partitioned \
+            --output v5/research/phase-7/artifacts/varnish-confirmatory/confirmatory-summary.json
+
+      - name: Upload Varnish T1 confirmatory evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v5-phase-7-varnish-t1-confirmatory-100
+          path: v5/research/phase-7/artifacts/varnish-confirmatory/
+          if-no-files-found: warn
+          retention-days: 30
