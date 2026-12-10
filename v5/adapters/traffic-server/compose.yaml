@@ -7,9 +7,16 @@ services:
     expose: ["8088","8089"]
     ports: ["127.0.0.1:8289:8089"]
     networks: [remnant_backend, remnant_control]
+    healthcheck:
+      test: ["CMD","/bin/sh","-c","wget -q -O - http://127.0.0.1:8088/healthz >/dev/null"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
   trafficserver:
-    image: trafficserver/trafficserver:10.2.1
-    depends_on: [origin]
+    image: trafficserver/trafficserver:10.2.1@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220
+    depends_on:
+      origin:
+        condition: service_healthy
     ports: ["127.0.0.1:8083:8080"]
     volumes:
       - ./records.yaml:/opt/etc/trafficserver/records.yaml:ro
