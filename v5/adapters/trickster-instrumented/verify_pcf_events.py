@@ -101,6 +101,20 @@ def verify_cell(output: Path, phase: str, proxy_events: list[dict]) -> dict:
         ]
         if len(follower_dispatches) != 2 or any(e["sequence"] <= barrier["sequence"] for e in follower_dispatches):
             raise SystemExit(f"{trial_id}: followers were not dispatched after the client-observed {phase} barrier")
+        follower_headers = [
+            e for e in runner
+            if e["event_type"] == "response_headers_observed"
+            and e.get("recipient_id") in {"follower-01", "follower-02"}
+        ]
+        if len(follower_headers) != 2 or any(e["sequence"] <= barrier["sequence"] for e in follower_headers):
+            raise SystemExit(f"{trial_id}: both followers did not observe client response headers after the {phase} barrier")
+        release_transition = next((
+            e for e in runner
+            if e["event_type"] == "phase_transition"
+            and e.get("payload", {}).get("action") in {"body_released", "later_chunks_released"}
+        ), None)
+        if not release_transition or any(e["sequence"] >= release_transition["sequence"] for e in follower_headers):
+            raise SystemExit(f"{trial_id}: follower response headers were not observed before the origin gate release")
         origin_requests = [e for e in origin if e["event_type"] == "origin_request_received"]
         if len(origin_requests) != 1:
             raise SystemExit(f"{trial_id}: expected exactly one origin request, got {len(origin_requests)}")
