@@ -87,11 +87,17 @@ func(s *Service)create(c Config)(*Experiment,error){
  if len(c.Chunks)==0{c.Chunks=[]string{c.Body}}else if c.Body!=""{return nil,errors.New("provide body or chunks, not both")}
  if len(c.Chunks)>128{return nil,errors.New("maximum 128 chunks")}
  if len(c.BodyVariantsByHeader)>0 && len(c.ChunkVariantsByHeader)>0{return nil,errors.New("provide body variants or chunk variants, not both")}
+ if len(c.ChunkVariantsByHeader)>64{return nil,errors.New("maximum 64 chunk variant headers")}
  for header,variants:=range c.ChunkVariantsByHeader{
   if !validHeaderName(header)||len(variants)==0{return nil,fmt.Errorf("invalid chunk variant header %q",header)}
   for value,chunks:=range variants{
    if value==""||len(chunks)!=len(c.Chunks){return nil,fmt.Errorf("chunk variant for %s=%q must provide exactly %d chunks",header,value,len(c.Chunks))}
-   for _,chunk:=range chunks{if chunk==""{return nil,fmt.Errorf("chunk variant for %s=%q contains an empty chunk",header,value)}}
+   variantSize:=0
+   for _,chunk:=range chunks{
+    if chunk==""{return nil,fmt.Errorf("chunk variant for %s=%q contains an empty chunk",header,value)}
+    variantSize+=len(chunk)
+   }
+   if variantSize>4<<20{return nil,fmt.Errorf("chunk variant for %s=%q exceeds 4 MiB",header,value)}
   }
  }
  size:=0;for _,v:=range c.Chunks{size+=len(v)};if size>4<<20{return nil,errors.New("body exceeds 4 MiB")}
