@@ -8,9 +8,9 @@ Every adapter must provide a pinned version and, before a research campaign, a c
 
 | Adapter | Mechanism | Integration CI | Research capability status | Attachment evidence |
 |---|---|---|---|---|
-| NGINX | proxy_cache_lock / single cache-element population | Passed | E01–E10 pending | C/U only |
-| Squid | collapsed_forwarding | Passed | E01–E10 pending | C/U pending native-log correlation |
-| Trickster | basic/progressive collapsed forwarding | Passed (run [48073554118](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48073554118)) | E01–E10 pending | C/U pending |
+| NGINX | proxy_cache_lock / single cache-element population | Passed | E01–E10 pilot matrix queued; strict T1/T2 client-observation validation pending | C/U only |
+| Squid | collapsed_forwarding | Passed | E01–E10 pilot matrix queued; T1/T2 outside documented collapse window | C/U pending native-log correlation |
+| Trickster | basic/progressive collapsed forwarding | Passed (run [48073554118](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48073554118)) | E01–E10 pilot matrix queued; strict progressive T1/T2 validation pending | Native PCF AddClient instrumentation in validation |
 
 All three adapter smoke workflows have passed, but the Phase 1 capability registry remains a design baseline until exact versions/configurations pass actual coalescing and eligibility experiments. Trickster's tag is version-pinned; its immutable platform-specific image digest is not yet recorded. Use synthetic data and isolated lab traffic only.
 
