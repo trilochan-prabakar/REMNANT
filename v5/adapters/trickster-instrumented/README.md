@@ -58,3 +58,12 @@ The T2 verifier still requires five valid repetitions, 15 valid recipient rows, 
 ```bash
 docker compose -f compose.yaml down -v
 ```
+
+
+## Audited T2 result — 2026-12-10
+
+The instrumented homogeneous T2 diagnostic passed in GitHub Actions workflow [#48551784238](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784238). Its artifact [#16409770077](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784238/artifacts/16409770077) has SHA-256 `0ce7d9d9e5bddee4aaf21280ac2741e01fb62211af4cee8fc87ee5acc458e41f`.
+
+The audited evidence contains five valid repetitions, 15/15 valid recipient rows, ten correct follower reuse outcomes, 15 native AddClient registrations (one leader and two followers per repetition), five PCF sessions, and five clean PCF copy completions. Both follower registrations in each repetition use the same flight hash as the leader and occur before the later-chunk gate release.
+
+This is direct evidence of PCF client registration at the AddClient call site (grade A for that narrow fact). Recipient-level shared-origin correlation remains inferred attachment evidence (grade C); registration does not by itself prove complete stream delivery. The result is limited to the homogeneous T2 diagnostic fixture. T1 and mixed-eligibility E10 T1/T2 remain unvalidated.
