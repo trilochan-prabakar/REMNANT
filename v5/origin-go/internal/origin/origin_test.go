@@ -31,6 +31,46 @@ func TestRecipientSpecificBodyVariant(t *testing.T) {
  }
 }
 
+func TestRecipientSpecificChunkVariantsPreserveProgressiveBoundaries(t *testing.T) {
+ s,events:=fixture(t)
+ configure(t,s,Config{
+  ExperimentID:"chunk-variants",TrialID:"t",ScenarioID:"E10",
+  Chunks:[]string{"default-1","default-2","default-3"},
+  ChunkVariantsByHeader:map[string]map[string][]string{
+   "X-Remnant-Context-Tenant":{
+    "tenant-a":{"tenant-a-1","tenant-a-2","tenant-a-3"},
+    "tenant-b":{"tenant-b-1","tenant-b-2","tenant-b-3"},
+   },
+  },
+ })
+ ts:=httptest.NewServer(s.DataHandler());defer ts.Close()
+ for tenant,want:=range map[string]string{
+  "tenant-a":"tenant-a-1tenant-a-2tenant-a-3",
+  "tenant-b":"tenant-b-1tenant-b-2tenant-b-3",
+ }{
+  req,_:=http.NewRequest("GET",ts.URL+"/v1/response?experiment_id=chunk-variants",nil)
+  req.Header.Set("X-Remnant-Context-Tenant",tenant)
+  resp,err:=http.DefaultClient.Do(req);if err!=nil{t.Fatal(err)}
+  body,_:=io.ReadAll(resp.Body);resp.Body.Close()
+  if string(body)!=want{t.Fatalf("tenant %s got %q, want %q",tenant,body,want)}
+ }
+ chunksSent:=0
+ for _,event:=range events.Snapshot(0,100){if event.EventType=="origin_chunk_sent"{chunksSent++}}
+ if chunksSent!=6{t.Fatalf("got %d chunk events, want 6 (three chunks per tenant)",chunksSent)}
+}
+
+func TestChunkVariantLengthMustMatchConfiguredChunks(t *testing.T) {
+ s,_:=fixture(t)
+ _,err:=s.create(Config{
+  ExperimentID:"bad-chunks",TrialID:"t",ScenarioID:"E10",
+  Chunks:[]string{"one","two"},
+  ChunkVariantsByHeader:map[string]map[string][]string{
+   "X-Remnant-Context-Tenant":{"tenant-a":{"only-one"}},
+  },
+ })
+ if err==nil{t.Fatal("expected mismatched chunk variant to be rejected")}
+}
+
 func TestHeaderGateAndSharedChunkBarrier(t *testing.T){
  s,events:=fixture(t);e:=configureAndReturn(t,s,Config{ExperimentID:"e",TrialID:"t",ScenarioID:"T2",Chunks:[]string{"one","two"},HoldHeaders:true,GateAfterFirstChunk:true})
  ts:=httptest.NewServer(s.DataHandler());defer ts.Close()
