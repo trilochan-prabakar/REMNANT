@@ -1,5 +1,5 @@
 schema_version: "1.0.0"
-status: "design-baseline-not-v5-validated"
+status: "phase-5-baseline-validated-with-explicit-capability-boundaries"
 evidence_grades:
   A: "Direct proxy-internal or stable correlated native attachment event"
   B: "Multiple correlated observations support attachment but do not expose it directly"
@@ -9,33 +9,33 @@ proxies:
   nginx:
     release_priority: mandatory
     mechanism: "proxy_cache_lock / single cache-element populator"
-    phases: {T0: "candidate-supported-while-lock-held", T1: "candidate-supported-while-lock-held", T2: "candidate-supported-while-lock-held"}
+    phases: {T0: "recipient-boundary-tested; cache-lock attachment indirect", T1: "observational-timeout-in-tested-buffered-configuration", T2: "observational-timeout-in-tested-buffered-configuration"}
     delivery_mode: "after-cache-population-or-lock-release"
     progressive_delivery: false
-    attachment_evidence: "C-or-U-until-correlated-instrumentation"
+    attachment_evidence: "C-or-U; no native NGINX lock-wait event in this adapter"
     observations: ["origin IDs/counts", "NGINX access log/cache status", "client stream timestamps"]
     caveats: ["proxy_cache_lock_timeout can send waiter upstream", "proxy_cache_lock_age can permit another population", "one origin request does not prove waiter attachment"]
-    v5_validation: integration-smoke-ci-passed
+    v5_validation: "pilot-and-100-repetition-t0-confirmatory-passed; t1-t2-observation-timeout"
   squid:
     release_priority: mandatory
     mechanism: "collapsed_forwarding"
     phases: {T0: "documented-window-candidate", T1: "outside-documented-collapse-window", T2: "outside-documented-collapse-window"}
     delivery_mode: "wait-for-leader-response-and-reuse-only-if-eligible"
     progressive_delivery: false
-    attachment_evidence: "C-or-U-until-correlated-native-instrumentation"
+    attachment_evidence: "C-or-U; no native Squid waiter instrumentation"
     observations: ["Squid access logs", "origin IDs/counts", "client response capture"]
     caveats: ["collapsed_forwarding must be explicitly configured", "collapsed_forwarding_access restricts but does not force collapse", "documented directive unavailable in Squid v8; pin compatible v7"]
-    v5_validation: integration-smoke-ci-passed
+    v5_validation: "pilot-and-100-repetition-t0-confirmatory-passed; storeid-key-control-passed"
   trickster:
     release_priority: mandatory
     mechanism: "basic and progressive collapsed forwarding"
-    phases: {T0: "documented-basic-and-progressive-candidate", T1: "progressive-candidate", T2: "progressive-candidate"}
+    phases: {T0: "pilot-and-confirmatory-recipient-outcomes-observed", T1: "strict-schedule-timeout-or-pinned-path-boundary", T2: "homogeneous-progressive-diagnostic-passed-5-repetitions"}
     delivery_mode: "basic-waitlist-or-progressive-stream"
-    progressive_delivery: "documented-but-v5-unverified"
+    progressive_delivery: "T2-observed-for-homogeneous-diagnostic-only; T1-not-established"
     attachment_evidence: "C-or-U-until-correlated-instrumentation"
     observations: ["Trickster access logs and cache status", "origin IDs/counts", "client first-byte/chunk observations"]
-    caveats: ["conservative refusal conditions are release-specific", "Vary headers must be included in cache_key_headers", "never infer attachment from simultaneous dispatch", "2.2.0 image tag pinned; immutable platform digest not yet captured", "smoke CI validates routing/startup only, not coalescing"]
-    v5_validation: integration-smoke-ci-passed
+    caveats: ["conservative refusal conditions are release-specific", "Vary headers must be included in cache_key_headers", "never infer attachment from simultaneous dispatch", "T2 result is five homogeneous repetitions with 8 KiB first chunk; do not generalize to E10 mixed eligibility", "T1 header-before-body remains a pinned v2.2.0 PCF boundary", "tested image digest: ghcr.io/trickstercache/trickster@sha256:5ff59f5167e5ca1240d75f8c1973af277b1d950cdad415bffe271ce5947c4746"]
+    v5_validation: "pilot-confirmatory-and-native-t2-diagnostic-passed; extended-e01-e10-matrix-open"
   varnish:
     release_priority: extended
     mechanism: "busy objects and waiting lists"
