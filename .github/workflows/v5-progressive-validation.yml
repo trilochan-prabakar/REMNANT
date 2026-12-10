@@ -113,10 +113,10 @@ jobs:
               bash "$GITHUB_WORKSPACE/v5/adapters/run-campaign.sh" "${campaign_args[@]}"
             ) 2>&1 | tee "$campaign_log"; then
               local unsupported_reason=""
-              if grep -q "timed out waiting for leader response headers" "$campaign_log"; then
-                unsupported_reason="leader_response_headers_not_observed_while_origin_body_gate_was_held"
-              elif grep -q "timed out waiting for leader first body chunk" "$campaign_log"; then
-                unsupported_reason="leader_first_body_chunk_not_observed_while_later_chunks_were_gated"
+              if grep -Eq "timed out waiting for (leader response headers|leader client response headers before T1 followers)" "$campaign_log"; then
+                unsupported_reason="leader_client_response_headers_not_observed_while_origin_body_gate_was_held"
+              elif grep -Eq "timed out waiting for (leader first body chunk|leader client first body chunk before T2 followers)" "$campaign_log"; then
+                unsupported_reason="leader_client_first_body_chunk_not_observed_while_later_chunks_were_gated"
               fi
               if [[ -n "$unsupported_reason" ]]; then
                 python - "$output_dir/schedule-status.json" "$scenario" "$unsupported_reason" <<'PY'
