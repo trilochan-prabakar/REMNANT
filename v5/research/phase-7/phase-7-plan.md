@@ -117,6 +117,8 @@ Workflow success means the workflow completed; it does not mean every cell passe
 
 - [Phase 5 closeout](../phase-5/phase-5-closeout-2026-12-10.md)
 - [Phase 6 closeout audit](phase-6-closeout-audit-2026-12-10.md)
+- [Phase 7.4 native attachment feasibility](p7-4-native-attachment-feasibility.md)
+- [Phase 7 closeout and evidence audit](phase-7-closeout-2026-12-10.md)
 - [Phase 6 plan](phase-6-plan.md)
 - [Phase 1 research specification](../phase-1/02-research-specification.md)
 - [Frozen E01–E10 matrix](../phase-1/04-experiment-matrix.yaml)
