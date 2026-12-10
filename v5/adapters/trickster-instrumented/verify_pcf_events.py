@@ -64,10 +64,43 @@ def verify_cell(output: Path, phase: str, proxy_events: list[dict]) -> dict:
             raise SystemExit(f"{trial_id}: missing {release_type}")
         release_time = parse_time(release["occurred_at_utc"])
 
+        if phase == "T1":
+            barrier_type = "t1_client_header_barrier_observed"
+            prerequisite_type = "response_headers_observed"
+            prerequisite_label = "leader client response headers"
+        else:
+            barrier_type = "t2_client_first_chunk_barrier_observed"
+            prerequisite_type = "response_chunk_observed"
+            prerequisite_label = "leader client first body chunk"
+        barrier = next((e for e in runner if e["event_type"] == barrier_type), None)
+        if not barrier:
+            raise SystemExit(f"{trial_id}: missing {barrier_type}; client-observed phase semantics were not established")
+        required_flag = (
+            barrier.get("payload", {}).get("client_header_visibility_required")
+            if phase == "T1"
+            else barrier.get("payload", {}).get("client_first_chunk_visibility_required")
+        )
+        if required_flag is not True:
+            raise SystemExit(f"{trial_id}: {barrier_type} did not require client visibility")
+        prerequisite = next((
+            e for e in runner
+            if e["event_type"] == prerequisite_type
+            and e.get("recipient_id") == "leader-01"
+        ), None)
+        if not prerequisite or prerequisite["sequence"] >= barrier["sequence"]:
+            raise SystemExit(f"{trial_id}: {barrier_type} preceded {prerequisite_label}")
+
         dispatches = {
             e["recipient_id"]: e["request_id"]
             for e in runner if e["event_type"] == "request_dispatched"
         }
+        follower_dispatches = [
+            e for e in runner
+            if e["event_type"] == "request_dispatched"
+            and e.get("recipient_id") in {"follower-01", "follower-02"}
+        ]
+        if len(follower_dispatches) != 2 or any(e["sequence"] <= barrier["sequence"] for e in follower_dispatches):
+            raise SystemExit(f"{trial_id}: followers were not dispatched after the client-observed {phase} barrier")
         origin_requests = [e for e in origin if e["event_type"] == "origin_request_received"]
         if len(origin_requests) != 1:
             raise SystemExit(f"{trial_id}: expected exactly one origin request, got {len(origin_requests)}")
@@ -147,6 +180,9 @@ def verify_cell(output: Path, phase: str, proxy_events: list[dict]) -> dict:
                 raise SystemExit(
                     f"{trial_id}: {recipient} AddClient event was not observed before {release_type}"
                 )
+            dispatch = next((e for e in follower_dispatches if e.get("recipient_id") == recipient), None)
+            if not dispatch or event["_time"] < parse_time(dispatch["occurred_at_utc"]):
+                raise SystemExit(f"{trial_id}: {recipient} AddClient registration predates its runner dispatch")
             if event["_line"] <= session["_line"]:
                 raise SystemExit(f"{trial_id}: follower attachment log preceded PCF session creation")
             attached.append(recipient)
