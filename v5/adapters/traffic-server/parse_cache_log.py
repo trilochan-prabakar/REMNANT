@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse REMNANT's bounded, tab-separated ATS cache evidence log."""
+"""Parse REMNANT's bounded pipe-delimited ATS cache evidence log."""
 from __future__ import annotations
 
 import argparse
@@ -18,7 +18,7 @@ INTEGER_FIELDS = {"ccid", "ctid", "cccs", "crra", "cwra", "pssc", "sssc"}
 def parse_log(path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     with path.open("r", encoding="utf-8", newline="") as stream:
-        reader = csv.reader(stream, delimiter="\\t")
+        reader = csv.reader(stream, delimiter="|")
         for line_number, values in enumerate(reader, start=1):
             if not values or values == list(FIELDS):
                 continue
@@ -71,7 +71,7 @@ def main() -> None:
     rows = parse_log(args.input)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
-        json.dumps(summarize(rows), indent=2, sort_keys=True) + "\\n",
+        json.dumps(summarize(rows), indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
 
