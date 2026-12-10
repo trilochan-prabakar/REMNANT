@@ -1,7 +1,7 @@
 # Phase 7.4 — Native Attachment Instrumentation Feasibility
 
 **Date:** 2026-12-10  
-**Source revision:** `02cb6928966fa4f2e17ae3926e1f51cd3eabd5a8`
+**Source revision:** `43ad43857ea6b64ae530bb4a7c135d4fa5dae08b`
 
 ## Objective
 
@@ -11,7 +11,7 @@ Determine which tested proxies expose a defensible native event for follower reg
 
 ### Trickster Progressive 2.2.0 — direct registration positive control
 
-Workflow [Trickster PCF Instrumentation #72](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48591405915) uploaded artifact `16428100189` (SHA-256 `f2a13d8698584af9c6d7a992877b14758786aed848bec7f26cb598df3e123bd5`).
+Workflow [Trickster PCF Instrumentation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48595994044) uploaded artifact `16427489206` (SHA-256 `b26330927b0cb4e432eb7b4a9fa8d467292ac1fcf793a258a9905b59ceca6da4`).
 
 The instrumented `ProgressiveCollapseForwarder.AddClient` call site emits `pcf_client_registered` immediately after incrementing the active-client count. The verifier recorded:
 - six PCF candidate evaluations;
@@ -33,14 +33,14 @@ ATS transaction/cache metrics and client/origin correlation remain grade C/U for
 
 ## Behavior-preservation and overhead gate
 
-Instrumentation was built with no intended cache-decision or delivery change, pinned to Trickster v2.2.0, and its image/config/source provenance was captured. However, this phase did not include a matched instrumented-versus-uninstrumented experiment with identical scenarios, randomized order, recipient-outcome equivalence and latency/CPU/memory overhead measurements.
+Instrumentation was built with no intended cache-decision or delivery change, pinned to Trickster v2.2.0, and its image/config/source provenance was captured. A matched homogeneous large-first-chunk T2 positive-control comparison was completed with five repetitions per arm. The instrumented and uninstrumented outcome counts were identical: 10 `correct_reuse` follower rows and five intentionally inconclusive leader rows in each arm. Median first-chunk latency was 1 ms in both arms for leaders and followers; leader median elapsed time was 16 ms uninstrumented and 18 ms instrumented (+12.5%), while follower median elapsed time was 3 ms in both arms. The runs were sequential, not randomized or paired; CPU/memory was not measured.
 
 Therefore:
 - the PCF registration event is suitable as a direct call-site observability result for this build;
-- it must not be generalized into a validated behavior-preserving instrumentation claim;
+- it supports functional outcome equivalence only for the homogeneous T2 positive control, not a universal zero-perturbation claim;
 - it must not be used to upgrade the separate, uninstrumented mixed E10 T2 result; and
 - no universal attachment-event abstraction is claimed across proxies.
 
 ## Disposition
 
-P7.4 is closed as a feasibility assessment. Trickster provides a useful direct registration event; Varnish and ATS remain indirect at the available adapter surfaces. A full instrumentation equivalence/overhead study is a follow-on requirement before using instrumentation to compare performance or claim zero perturbation.
+P7.4 is closed for the bounded positive-control scope. Trickster provides a useful direct registration event, and the instrumented/uninstrumented homogeneous T2 outcomes matched. Latency deltas are descriptive only; CPU/memory and randomized paired overhead controls remain follow-on work. Varnish and ATS remain indirect at the available adapter surfaces.

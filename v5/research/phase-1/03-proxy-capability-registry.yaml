@@ -1,5 +1,5 @@
 schema_version: "1.0.0"
-status: "phase-7-bounded-cross-proxy-e10-pilot-audited; confirmatory-matrix-open"
+status: "phase-7-bounded-cross-proxy-pilot-and-varnish-t1-confirmatory-audited; t2-confirmatory-matrix-open"
 evidence_grades:
   A: "Direct proxy-internal or stable correlated native attachment event"
   B: "Multiple correlated observations support attachment but do not expose it directly"
@@ -35,7 +35,7 @@ proxies:
     attachment_evidence: "A-for-native-PCF-AddClient-registration-only; C-for-response-correlation; no general E10 claim"
     observations: ["Trickster access logs and cache status", "origin IDs/counts", "client first-byte/chunk observations"]
     caveats: ["conservative refusal conditions are release-specific", "Vary headers must be included in cache_key_headers", "never infer attachment from simultaneous dispatch", "T2 result is five homogeneous repetitions with 8 KiB first chunk; do not generalize to E10 mixed eligibility", "T1 header-before-body remains a pinned v2.2.0 PCF boundary", "tested image digest: ghcr.io/trickstercache/trickster@sha256:5ff59f5167e5ca1240d75f8c1973af277b1d950cdad415bffe271ce5947c4746"]
-    v5_validation: "phase7-e10-progressive-large-first-chunk-t2-mixed-and-all-ineligible-five-trial-cells-valid; mixed-same-tenant-follower-correct-reuse-and-cross-tenant-follower-correct-partition; all-ineligible-followers-correct-partition; separate-homogeneous-instrumented-t2-diagnostic-observed-10-pcf-client-registrations-before-gate-release; registration-not-delivery-proof; standard-e10-t1-t2-schedules-observational-timeout"
+    v5_validation: "phase7-e10-progressive-large-first-chunk-t2-mixed-and-all-ineligible-five-trial-cells-valid; mixed-same-tenant-follower-correct-reuse-and-cross-tenant-follower-correct-partition; all-ineligible-followers-correct-partition; homogeneous-instrumented-uninstrumented-t2-outcome-equivalence-passed-five-trials-per-arm; 10-pcf-client-registrations-before-gate-release; latency-only-descriptive-delta; registration-not-delivery-proof; standard-e10-t1-t2-schedules-observational-timeout"
   varnish:
     release_priority: extended
     target_version: "9.1.0 (LTS); linux/amd64 digest pinned: varnish@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff"
@@ -45,8 +45,8 @@ proxies:
     progressive_delivery: false
     attachment_evidence: "C-only for request/backend VSL response-path correlation; no direct waiter-attachment evidence"
     observations: ["VSL request/backend transaction links", "backend request counts", "client response capture", "deterministic recipient oracle"]
-    caveats: ["custom VCL explicitly enforces RFC 9111 Authorization shared-cache directives for synthetic credentials", "Hit-For-Miss and pass paths are negative controls, not successful reuse", "waiting-list backend links do not prove which followers attached", "T1/T2 schedule results are recorded independently from follower progressive delivery"]
-    v5_validation: "phase6-baseline-audited; phase7-e10-t1-mixed-and-all-ineligible-five-trial-pilots-valid; mixed-cross-tenant-and-all-ineligible-followers-unauthorized-reuse-in-tested-vcl; phase7-e10-t2-mixed-and-all-ineligible-invalid-client-first-chunk-barrier-timeout-no-analysis-report; t2-root-cause-unresolved"
+    caveats: ["custom VCL explicitly enforces RFC 9111 Authorization shared-cache directives for synthetic credentials", "the confirmatory baseline test VCL omits tenant from vcl_hash; the mitigation variant adds X-Remnant-Context-Tenant while retaining host and URL inputs", "the result is configuration-specific, not a universal Varnish vulnerability or product-default claim", "Hit-For-Miss and pass paths are negative controls, not successful reuse", "waiting-list backend links do not prove which followers attached", "T1/T2 schedule results are recorded independently from follower progressive delivery"]
+    v5_validation: "phase6-baseline-audited; phase7-e10-t1-mixed-and-all-ineligible-five-trial-pilots-valid; 100-trial-t1-confirmatory-baseline-vcl-unauthorized-cross-tenant-reuse-100-of-100-trials; tenant-partitioned-vcl-zero-unauthorized-reuse-in-100-of-100-trials-and-correct-partition-100-of-100; same-tenant-eligible-reuse-preserved; t2-mixed-and-all-ineligible-invalid-client-first-chunk-barrier-timeout-no-analysis-report; t2-root-cause-unresolved"
   apache_traffic_server:
     release_priority: extended
     target_version: "10.2.1; linux/amd64 digest pinned: trafficserver/trafficserver@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220"

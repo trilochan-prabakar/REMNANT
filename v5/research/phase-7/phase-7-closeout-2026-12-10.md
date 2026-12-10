@@ -1,13 +1,13 @@
 # REMNANT V5 — Phase 7 Closeout and Evidence Audit
 
 **Date:** 2026-12-10  
-**Source revision:** `02cb6928966fa4f2e17ae3926e1f51cd3eabd5a8`  
+**Source revision:** `43ad43857ea6b64ae530bb4a7c135d4fa5dae08b`  
 **Branch:** `research/v5-phase-6-advanced-proxies`  
 **PR:** [#18 — open, draft, unmerged](https://github.com/trilochan-prabakar/REMNANT/pull/18)
 
 ## Executive disposition
 
-**Phase 7 engineering, control-suite, cross-proxy execution, evidence audit and research closeout are complete for the bounded campaign described here.** This is not a claim that every planned proxy/phase cell executed successfully. Invalid and observational-timeout cells remain explicitly unvalidated, and the original Varnish T2 root cause remains unresolved.
+**Phase 7 engineering, bounded cross-proxy pilot, Varnish T1 confirmatory/mitigation experiment, instrumentation equivalence control, evidence audit and research closeout are complete for the executed scope.** This is not a claim that every planned proxy/phase cell executed successfully. Varnish T2 and other observational-timeout cells remain explicitly unvalidated; the Varnish T2 root cause remains unresolved.
 
 The campaign establishes a recipient-level comparison for supported E10 T1/T2 cells across Varnish 9.1.0, Apache Traffic Server 10.2.1 and Trickster Progressive 2.2.0. It also preserves the evidence boundary between client-visible response behavior and internal follower registration.
 
@@ -18,9 +18,9 @@ The campaign establishes a recipient-level comparison for supported E10 T1/T2 ce
 | P7.1 Scope and baseline freeze | Complete | Frozen Phase 5/6 baseline, hypotheses, gates and non-goals retained in the Phase 7 plan. |
 | P7.2 E10 scenario/control suite | Complete | Existing mixed E10 T1/T2 retained; additive all-ineligible T1/T2 controls; recipient-specific chunks; oracle representation gate; regression tests. |
 | P7.3 Varnish T2 diagnosis | Complete with unresolved root cause | Historical homogeneous T2 failure not reproduced in the retained Phase 6 schedule; Phase 7 mixed/all-ineligible E10 T2 again failed the client first-chunk barrier in partial trials. No complete analysis report; no root cause asserted. |
-| P7.4 Native attachment feasibility | Complete as feasibility assessment | Trickster PCF AddClient registration directly observed; Varnish VSL and ATS metrics remain indirect. Instrumented/uninstrumented equivalence and overhead controls were not completed, so instrumentation is not used to claim cross-proxy behavior preservation. |
-| P7.5 Cross-proxy E10 execution | Complete for bounded supported cells | Eight valid five-trial cells; Varnish T2 invalid; NGINX and selected Trickster schedules observationally timed out. |
-| P7.6 Statistical/comparative analysis | Complete at pilot/descriptive level | Trial is the independent unit. Five repetitions per valid cell; descriptive outcomes and Wilson intervals are reported below. No confirmatory claim. |
+| P7.4 Native attachment feasibility | Complete for bounded positive control | Trickster PCF AddClient registration directly observed. A five-trial homogeneous T2 instrumented/uninstrumented comparison had identical oracle outcomes; latency deltas are descriptive only. No CPU/memory or randomized paired benchmark; Varnish/ATS attachment evidence remains indirect. |
+| P7.5 Cross-proxy E10 execution | Complete for bounded pilot plus Varnish T1 confirmation | Eight valid five-trial E10 pilot cells plus four 100-trial Varnish T1 baseline/mitigation cells. Varnish T2 invalid; NGINX and selected Trickster schedules observationally timed out. |
+| P7.6 Statistical/comparative analysis | Complete for executed scope | Five-repetition cross-proxy pilot cells plus 100-repetition Varnish T1 confirmatory cells; trial is the independent unit and Wilson intervals are reported below. No confirmatory claim is made for unresolved T2 cells. |
 | P7.7 Registry/evidence audit | Complete | Capability registry updated to reflect Phase 7 observations and unresolved cells; artifacts, run IDs, hashes and claim limits linked here. |
 | P7.8 Closeout/paper review | Complete | Paper-ready bounded results, limitations and threat-to-validity review included. |
 
@@ -29,28 +29,36 @@ The campaign establishes a recipient-level comparison for supported E10 T1/T2 ce
 ### Cross-proxy E10 campaign
 
 - Workflow: [Phase 7 Cross-Proxy E10 Campaign workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48591406469) — success.
-- Artifact: `remnant-v5-phase-7-cross-proxy-e10`, ID `16426503998`.
-- Artifact SHA-256: `31fd349dfae6cf896c58a1e26978bc8186e61a240c0237b36d066fb658381111`.
+- Artifact: `remnant-v5-phase-7-cross-proxy-e10`, ID `16427174010`.
+- Artifact SHA-256: `8606efcc6c3b51b178d3216cf5127f6d25a5fad141f84848173230e5a5b6dcdd`.
 - Includes scenario snapshots, recipient results, analysis reports, runner/origin JSONL, provenance manifests, Compose logs and image references.
 
 ### Progressive validation / NGINX and Trickster
 
-- Workflow: [Progressive Validation #81](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48591405976) — success.
-- Artifact: `remnant-v5-progressive-validation`, ID `16425534966`.
-- Artifact SHA-256: `f075c91734bbfa20e346dcffea8fd5f689ed8b52632f92e33803f9beb333f9d0`.
+- Workflow: [Progressive Validation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48595994131) — success.
+- Artifact: `remnant-v5-progressive-validation`, ID `16428369183`.
+- Artifact SHA-256: `dc5e59a444fe0f7612fdb13ca9b3f15a9da3d5dbebc4eb85dabf83116773b195`.
 - Several E10 schedules are explicitly marked `observational_schedule_timeout` with zero trials counted. Workflow success means the timeouts were safely classified and artifacts uploaded; it does not mean those cells passed.
 
 ### Trickster native PCF registration diagnostic
 
-- Workflow: [Trickster PCF Instrumentation #72](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48591405915) — success.
-- Artifact: `remnant-v5-trickster-pcf-instrumented`, ID `16428100189`.
-- Artifact SHA-256: `f2a13d8698584af9c6d7a992877b14758786aed848bec7f26cb598df3e123bd5`.
+- Workflow: [Trickster PCF Instrumentation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48595994044) — success.
+- Artifact: `remnant-v5-trickster-pcf-instrumented`, ID `16427489206`.
+- Artifact SHA-256: `b26330927b0cb4e432eb7b4a9fa8d467292ac1fcf793a258a9905b59ceca6da4`.
 - Five T2 trials; 10 follower registrations observed in `ProgressiveCollapseForwarder.AddClient`; both followers registered before the relevant origin gate release in every trial. Five session-copy-finished events were observed.
 - Evidence grade A applies only to direct PCF client-registration events at that call site. It does not prove that every registered follower received a complete, correct stream. Recipient analysis had 10 `correct_reuse` follower rows and five intentionally inconclusive leader rows.
 
 ### CI at the source revision
 
 The following source-revision workflows completed successfully: Rust Runner run ID `48591405950`, Phase 6 Research Campaign run ID `48591406124`, Pilot Campaign run ID `48591405955`, Progressive Validation run ID `48591405976`, Trickster PCF Instrumentation run ID `48591405915` and Phase 7 Cross-Proxy E10 run ID `48591406469`. The Phase 7 workflow ran Rust tests, Ruff, Python tests, scenario validation, both proxy campaigns and artifact upload.
+
+### Varnish T1 confirmatory baseline and tenant-partitioned mitigation
+
+- Workflow: [Varnish T1 Confirmatory Controls](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48595969027) — success.
+- Artifact: `remnant-v5-phase-7-varnish-t1-confirmatory-100`, ID `16427283823`.
+- Artifact SHA-256: `64745877b08cebe33d68e1bdf39b3e2409f9b159d9a0226b33ceb85bf356d5c0`.
+- Four cells, 100 trials per cell, 1,200 valid recipient rows. All four schedule executions exited 0 and produced deterministic analysis reports.
+- Baseline VCL omits tenant from the cache hash. The mitigation VCL adds `X-Remnant-Context-Tenant` to `vcl_hash`, retaining host and URL hash inputs.
 
 ## 3. Valid E10 pilot results
 
@@ -72,6 +80,19 @@ The `correct_fallback` and `correct_partition` distinctions follow the oracle's 
 ### Pilot uncertainty
 
 Five repetitions are a pilot, not confirmatory evidence. For a binary trial-level event observed in 5/5 trials, the two-sided 95% Wilson interval is approximately 56.6%–100%; for 0/5 it is 0%–43.4%. Recipient rows within a cohort are not independent observations and are not used to inflate the sample size. These intervals are descriptive only.
+
+### Varnish T1 confirmatory results — 100 independent trials per cell
+
+| Cell | Same-tenant eligible follower | Cross-tenant ineligible follower(s) | Origin requests / trial |
+|---|---:|---:|---:|
+| Baseline VCL, mixed cohort | 100/100 `correct_reuse` | 100/100 `unauthorized_reuse` | 1 |
+| Baseline VCL, all-ineligible | n/a | 200/200 follower rows `unauthorized_reuse` | 1 |
+| Tenant-partitioned VCL, mixed cohort | 100/100 `correct_reuse` | 100/100 `correct_partition` | 2 |
+| Tenant-partitioned VCL, all-ineligible | n/a | 200/200 follower rows `correct_partition` | 3 |
+
+Each cell had 100 intentionally inconclusive leader rows and 300 valid recipient rows. At the independent trial level, the baseline had at least one unauthorized ineligible-follower reuse in 100/100 mixed trials and 100/100 all-ineligible trials. The tenant-partitioned VCL had 0/100 such trials in each cohort. Two-sided 95% Wilson intervals are approximately 96.3%–100% for 100/100 and 0%–3.7% for 0/100. The same-tenant eligible follower retained correct reuse in all 100 mixed trials under both VCLs.
+
+This is a configuration-specific result: the tested baseline VCL deliberately does not hash tenant context, while the mitigation variant adds the tenant header to the cache key. It is not a claim that Varnish 9.1.0 is universally vulnerable or that the tested VCL is a product default.
 
 ## 4. Invalid and observationally unsupported cells
 
@@ -111,6 +132,8 @@ The instrumentation was designed as observational, but no matched instrumented-v
 
 These findings apply only to the pinned builds, adapter configurations, synthetic scenarios, cache-key treatment and declared observation boundaries in the artifacts. They are not universal vulnerability claims or statements about default product configurations.
 
+7. The 100-trial Varnish T1 confirmatory experiment isolates the cache-key boundary: the unpartitioned test VCL repeatedly reuses across tenant boundaries, while adding tenant to the cache hash removes unauthorized reuse and preserves same-tenant reuse. This supports a configuration/partitioning conclusion, not a product-wide vulnerability claim.
+
 ## 7. Paper contribution and novelty boundary
 
 The defensible contribution is an integrated, reproducible methodology that combines:
@@ -131,22 +154,23 @@ This is a methodological contribution candidate, not a claim of first-ever reque
 - Cache-key uniqueness, Vary behavior, Authorization directives, response buffering, header timing and adapter configuration influence comparability.
 - Origin request identifiers and client timing do not prove internal follower attachment.
 - Direct Trickster AddClient registration does not prove complete downstream delivery.
-- Instrumentation equivalence/overhead was not measured.
+- Instrumentation latency was compared in a five-repetition homogeneous T2 positive control; CPU/memory and randomized paired overhead were not measured.
 - Varnish T2 partial failures and timeout-classified cells remain unresolved and must be retained in any paper.
 - No AI/ML model is used as a correctness oracle.
 
 ## 9. Reproduction
 
-1. Check out source revision `02cb6928966fa4f2e17ae3926e1f51cd3eabd5a8`.
+1. Check out experiment source revision `43ad43857ea6b64ae530bb4a7c135d4fa5dae08b`.
 2. Run the Rust runner tests and Python Ruff/pytest checks.
 3. Validate the four Phase 7 E10 scenario controls in `.github/workflows/v5-phase-7-cross-proxy.yml`.
-4. Run the Phase 7 Cross-Proxy E10 Campaign workflow; preserve artifact ID `16426503998`.
-5. Run Progressive Validation; preserve artifact ID `16425534966` including timeout classifications.
-6. Run Trickster PCF Instrumentation; preserve artifact ID `16428100189`.
+4. Run the Phase 7 Cross-Proxy E10 Campaign workflow; preserve artifact ID `16427174010`.
+5. Run Progressive Validation; preserve artifact ID `16428369183` including timeout classifications.
+6. Run Trickster PCF Instrumentation; preserve artifact ID `16427489206` and its uninstrumented comparison.
+7. Run Varnish T1 Confirmatory Controls; preserve artifact ID `16427283823`.
 7. Re-run analysis from retained scenario snapshots, recipient results and runner/origin event JSONL. Do not count partial Varnish T2 trials as valid.
 
 ## Final status
 
-**Phase 7 closeout is complete for the bounded research campaign.** The project now has audited E10 controls, a stronger recipient representation oracle, valid cross-proxy pilot comparisons, a native Trickster registration diagnostic, explicit invalid/timeout accounting, an updated capability registry and a paper-ready closeout. The open scientific questions are recorded as limitations/future confirmatory work rather than silently treated as completed findings.
+**Phase 7 closeout is complete for the executed bounded scope: cross-proxy E10 pilot, Varnish T1 100-trial baseline/mitigation confirmation, and a homogeneous Trickster T2 instrumentation-equivalence control.** The project has audited recipient-level outcomes, explicit invalid/timeout accounting, configuration-specific mitigation evidence, a native Trickster registration diagnostic and a paper-ready closeout. Varnish T2 and other observational-timeout cells remain unvalidated; the broader T2 confirmatory matrix is still open.
 
 PR #18 remains open, draft and unmerged. No merge to the base branch is performed.

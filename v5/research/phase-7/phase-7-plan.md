@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 7 Research Plan
 
-**Status:** P7.1–P7.8 bounded campaign closeout complete. Eight valid E10 cells (40 trials / 120 valid recipient rows) audited; Varnish T2 and observational-timeout cells remain explicitly unvalidated. See [Phase 7 closeout](phase-7-closeout-2026-12-10.md).
+**Status:** P7.1–P7.8 bounded campaign closeout complete. Eight valid five-trial E10 pilot cells plus four 100-trial Varnish T1 baseline/mitigation cells are audited; the homogeneous Trickster T2 instrumentation equivalence control also passed. Varnish T2 and other observational-timeout cells remain explicitly unvalidated; broader T2 confirmation remains open. See [Phase 7 closeout](phase-7-closeout-2026-12-10.md).
 **Branch:** `research/v5-phase-6-advanced-proxies`
 **Baseline:** Phase 6 adapter integration and baseline campaign exit, commit `8b96da35775d2abf5c9858a36813179914216902`.
 
@@ -53,7 +53,7 @@ These are hypotheses, not findings.
 - Start with existing Trickster Progressive PCF AddClient evidence as the positive control.
 - Assess Varnish 9.1 busy-object/waiter observability and ATS 10.2.1 transaction/cache APIs.
 - Grade evidence A/B/C/U by the fact it proves; event registration is not automatically proof of successful stream delivery.
-- Instrumentation must be observational, version-pinned and behavior-preserving. Run instrumented/uninstrumented equivalence and overhead controls before using it for claims.
+- Instrumentation must be observational, version-pinned and behavior-preserving. The homogeneous Trickster T2 positive-control outcome-equivalence gate passed with five repetitions per arm; latency was measured descriptively, while CPU/memory and randomized paired overhead remain open.
 - No universal cross-proxy attachment event abstraction is assumed.
 
 ### P7.5 — Cross-proxy E10 experiments
@@ -61,7 +61,7 @@ These are hypotheses, not findings.
 - Initial priority: Trickster Progressive T1/T2, Varnish T1/T2 after T2 diagnosis, ATS where the configured response/header/cacheability boundary allows RWW observation.
 - NGINX, Squid and Trickster Basic remain buffering/waitlist/documented-window controls, not forced into unsupported progressive cells.
 - Use single-recipient and homogeneous baselines, all-eligible/all-ineligible controls, and mixed cohorts.
-- Pilot at least five independent repetitions; predeclare 30-repetition baseline and 100-repetition confirmation when failures or material effects justify it.
+- Pilot at least five independent repetitions; predeclare 30-repetition baseline and 100-repetition confirmation when failures or material effects justify it. The observed Varnish T1 tenant-boundary effect triggered a 100-repetition baseline-versus-tenant-partitioned confirmation.
 - Randomize adapter/scenario order where practical; preserve seeds, exact config hashes and all invalid/inconclusive results.
 
 ### P7.6 — Statistical/comparative analysis
@@ -131,4 +131,4 @@ Workflow success means the workflow completed; it does not mean every cell passe
 
 ## 9. Phase 7 execution and closeout
 
-The bounded cross-proxy pilot, native Trickster registration feasibility diagnostic, invalid-cell accounting, registry audit and paper-contribution review are closed in [Phase 7 closeout](phase-7-closeout-2026-12-10.md). Phase 7 completion does not imply that every proxy/phase cell was executable or valid. All unresolved T2 and observational-timeout boundaries remain explicit; no confirmatory claim is made from five-repetition pilots.
+The bounded cross-proxy pilot, Varnish T1 100-repetition baseline/mitigation confirmation, homogeneous Trickster T2 instrumentation-equivalence control, invalid-cell accounting, registry audit and paper-contribution review are closed in [Phase 7 closeout](phase-7-closeout-2026-12-10.md). Phase 7 completion does not imply that every proxy/phase cell was executable or valid. Varnish T2 and other observational-timeout boundaries remain explicit; no confirmatory claim is made for those cells.
