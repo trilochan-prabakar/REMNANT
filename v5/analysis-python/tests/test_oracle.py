@@ -49,6 +49,42 @@ def test_expected_body_sha256_unknown_without_matching_context():
     }
     assert expected_body_sha256(scenario_data, {"request_context": {"tenant": "tenant-b"}}) is None
 
+def test_expected_body_sha256_preserves_progressive_chunk_canary_boundaries():
+    scenario_data = {
+        "scenario_id": "E10_MIXED_ELIGIBILITY_PROGRESSIVE_T2",
+        "origin_profile": {
+            "chunks": [
+                {"chunk_id": "chunk-1"},
+                {"chunk_id": "chunk-2"},
+                {"chunk_id": "chunk-3"},
+            ],
+            "chunk_variants_by_context": {
+                "tenant": {
+                    "tenant-a": ["tenant-a-a", "tenant-a-b", "tenant-a-c"],
+                    "tenant-b": ["tenant-b-a", "tenant-b-b", "tenant-b-c"],
+                }
+            },
+        },
+    }
+    target = {"request_context": {"tenant": "tenant-b"}}
+    body = (
+        b"REMNANT-V5:E10_MIXED_ELIGIBILITY_PROGRESSIVE_T2:chunk-1:tenant-b-a\\n"
+        b"REMNANT-V5:E10_MIXED_ELIGIBILITY_PROGRESSIVE_T2:chunk-2:tenant-b-b\\n"
+        b"REMNANT-V5:E10_MIXED_ELIGIBILITY_PROGRESSIVE_T2:chunk-3:tenant-b-c\\n"
+    )
+    assert expected_body_sha256(scenario_data, target) == hashlib.sha256(body).hexdigest()
+
+
+def test_expected_body_sha256_rejects_wrong_progressive_chunk_count():
+    scenario_data = {
+        "scenario_id": "E10",
+        "origin_profile": {
+            "chunks": [{"chunk_id": "chunk-1"}, {"chunk_id": "chunk-2"}],
+            "chunk_variants_by_context": {"tenant": {"tenant-a": ["only-one"]}},
+        },
+    }
+    assert expected_body_sha256(scenario_data, {"request_context": {"tenant": "tenant-a"}}) is None
+
 
 def test_no_store_prohibits_shared_reuse():
     decision, reasons = protocol_eligibility(
