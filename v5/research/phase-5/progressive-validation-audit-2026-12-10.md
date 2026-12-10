@@ -84,3 +84,28 @@ The Trickster Progressive logs include `pcf upstream copy failed` with `unexpect
 ## Status
 
 **Phase 5 remains in progress.** The December 10 workflow is a useful diagnostic artifact, not a successful T1/T2 experiment campaign. The next engineering target is the isolated Trickster Progressive leader-streaming diagnostic.
+
+
+## Follow-up source inspection — Trickster v2.2.0 buffering boundary
+
+Inspection of the pinned upstream Trickster v2.2.0 source identifies a concrete explanation to test for the Progressive T2 timeout:
+
+- `handlePCF` prepares the downstream response writer and registers clients through `ProgressiveCollapseForwarder.AddClient`.
+- `AddClient` writes each available PCF block to the supplied writer but does not itself call `Flush`.
+- The leader's first origin chunk in the original T2 fixture was only about 56 bytes. That small write can remain in the downstream Go HTTP response buffer while the origin is deliberately blocked before the next chunk. The runner consequently cannot observe the first chunk and cannot release the later-chunk gate.
+- The `unexpected EOF` / handler-abort logs are emitted after the runner's five-second deadline cancels the held origin response. They remain a secondary cancellation effect, not independent proof of a PCF defect.
+
+Pinned source locations:
+- [Trickster object proxy cache PCF path](https://github.com/trickstercache/trickster/blob/v2.2.0/pkg/proxy/engines/objectproxycache.go#L441-L545)
+- [PCF AddClient](https://github.com/trickstercache/trickster/blob/v2.2.0/pkg/proxy/engines/progressive_collapse_forwarder.go#L94-L127)
+- [Response writer preparation](https://github.com/trickstercache/trickster/blob/v2.2.0/pkg/proxy/engines/httpproxy.go#L218-L239)
+
+A separate T1 boundary is also visible in the same code path: `PrepareResponseWriter` calls `WriteHeader` but does not explicitly flush the downstream writer; `AddClient` waits for body data before writing. With the origin body fully held, there may be no downstream write to commit the headers. Therefore T1's header-before-any-body barrier is not currently treated as an executable positive capability for this pinned adapter. We do not weaken T1 semantics or relabel it as T2.
+
+## Revised diagnostic gate
+
+A new controlled scenario, `progressive-t2-large-first-chunk.example.yaml`, uses an 8 KiB first origin chunk and retains the later-chunk gates. This is deliberately larger than the downstream Go HTTP response writer buffer, so the leader and then followers can make client-visible progress without releasing later origin chunks.
+
+The native Trickster instrumentation workflow is narrowed to this strict T2 experiment. It still requires five repetitions, 15 valid recipient records, ten correct follower reuses, two follower-specific `AddClient` registrations per repetition on the same flight hash before the later-chunk gate release, and clean PCF copy completion. No acceptance threshold has been relaxed; the test now uses a fixture that can expose the intended streaming boundary.
+
+**Current status:** this is a diagnostic hypothesis supported by source inspection, not yet a successful T2 result. The new workflow must pass and its artifact must be independently audited before the capability registry or research claims are updated.
