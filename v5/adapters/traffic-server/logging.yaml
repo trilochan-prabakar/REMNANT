@@ -3,11 +3,11 @@
 # Do not add Authorization, Cookie, or raw tenant credential headers.
 formats:
   - name: remnant_cache_evidence
-    format: '%<cqtq>\t%<ccid>\t%<ctid>\t%<cqhm>\t%<chi>\t%<ckh>\t%<cccs>\t%<chm>\t%<crra>\t%<cwra>\t%<pssc>\t%<sssc>'
+    format: '%<cqtq>|%<ccid>|%<ctid>|%<cqhm>|%<chi>|%<ckh>|%<cccs>|%<chm>|%<crra>|%<cwra>|%<pssc>|%<sssc>'
 
 logs:
   - mode: ascii
     filename: remnant-cache
     format: remnant_cache_evidence
-    header: "cqtq\tccid\tctid\tcqhm\tchi\tckh\tcccs\tchm\tcrra\tcwra\tpssc\tsssc"
+    header: "cqtq|ccid|ctid|cqhm|chi|ckh|cccs|chm|crra|cwra|pssc|sssc"
     rolling_enabled: 0
