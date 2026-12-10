@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 6: Advanced Proxy Integrations
 
-**Status:** In progress — P6.1 design and P6.2 runtime/provenance baseline completed; P6.3–P6.6 research campaign is queued in GitHub Actions, with independent artifact audit still pending.
+**Status:** Phase 6 integration and baseline research campaign exit complete; see [campaign closeout audit](phase-6-closeout-audit-2026-12-10.md). Varnish T2 remains unvalidated; ATS T1/T2 progressive reuse was not observed in the tested configuration.
 **Branch:** `research/v5-phase-6-advanced-proxies`
 **Baseline:** Phase 5 engineering/integration exit on `research/v5-progressive-validation-audit`.
 
@@ -39,10 +39,10 @@ The read-while-writer treatment sets `enable_read_while_writer=1`, required back
 
 1. **P6.1 — Source-backed design:** complete. Versions, mechanism boundaries, cacheability behavior, phase hypotheses, observability and unsupported cases recorded.
 2. **P6.2 — Reproducible adapter environments:** complete for initial runtime baseline. Compose topologies, loopback-only listeners, health checks, config snapshots and immutable linux/amd64 image digests verified. Campaigns use `docker compose down -v` between adapter modes for cold state.
-3. **P6.3 — Smoke and negative controls:** route smoke passed. Cacheability controls (private/no-store, Authorization permission variants, Vary match/mismatch) are included in the five-repetition campaign and await artifact audit.
-4. **P6.4 — Pilot experiments:** five-repetition E01–E08 pilot set and 100-repetition T0 mixed-tenant plus Vary control are wired for both proxies. T1/T2 schedule probes are wired separately. Outcomes remain pending execution/audit.
-5. **P6.5 — Evidence and instrumentation:** Varnish VSL parser and tests added; ATS cache metrics captured. VSL request/backend correlation remains grade C, ATS transaction metrics remain C/U. Raw artifacts and hashes are preserved.
-6. **P6.6 — CI and closeout:** smoke and research workflows added. Runtime provenance audit is complete; campaign artifacts, final independent audit, capability registry closeout and phase decision remain pending.
+3. **P6.3 — Smoke and negative controls:** complete. Both route smoke tests passed. Cacheability controls (private/no-store, Authorization permission variants, Vary match/mismatch) produced five-repetition pilot artifacts.
+4. **P6.4 — Pilot experiments:** complete for the executed matrix. Both proxies produced 13 pilot reports (155 valid recipient rows each) and 100-repetition T0 mixed-tenant plus Vary confirmatory controls (300 valid recipient rows per control). T1/T2 schedule outcomes and their limits are recorded in the closeout audit.
+5. **P6.5 — Evidence and instrumentation:** complete for baseline campaign. Varnish VSL parser and ATS cache metrics were captured; standard VSL/ATS metrics and origin correlation do not prove internal attachment. Raw artifacts, provenance and artifact SHA-256 are preserved.
+6. **P6.6 — CI and closeout:** complete for integration exit. Phase 6 research, adapter smoke, Rust, Python and general pilot workflows passed. The independent campaign audit records unsupported/unvalidated schedules and follow-on research.
 
 ## Acceptance criteria
 
@@ -90,4 +90,4 @@ A green workflow means the workflow completed; it does not convert unsupported o
 
 ## Exit decision
 
-Phase 6 closes only when both advanced adapters meet the acceptance criteria above and their evidence has been audited. If a native attachment mechanism cannot be observed without invasive instrumentation, the adapter may still close with a documented C/U limitation, provided recipient correctness and configuration behavior are independently tested.
+Phase 6 integration exit is complete as recorded in [campaign closeout audit](phase-6-closeout-audit-2026-12-10.md). This is not a claim that every schedule passed: Varnish T2 is unvalidated because the runner exited nonzero without an analysis report, and ATS T1/T2 did not show progressive reuse in the tested configuration. Direct native attachment remains unproven. Follow-on research is explicitly listed in the audit.
