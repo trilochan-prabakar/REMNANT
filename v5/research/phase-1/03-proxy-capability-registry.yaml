@@ -38,23 +38,23 @@ proxies:
     v5_validation: "pilot-confirmatory-and-native-t2-diagnostic-passed; extended-e01-e10-matrix-open"
   varnish:
     release_priority: extended
-    target_version: "9.1.0 (LTS); runtime image digest pending"
+    target_version: "9.1.0 (LTS); linux/amd64 digest pinned: varnish@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff"
     mechanism: "busy objects and waiting lists"
     phases: {T0: "documented-concept", T1: "candidate-while-object-busy", T2: "candidate-while-object-busy"}
     delivery_mode: "wait-for-object-availability"
     progressive_delivery: false
-    attachment_evidence: "C-or-U-until-correlated-VSL-or-instrumentation"
-    observations: ["VSL transactions", "backend request counts", "client response capture"]
-    caveats: ["VCL changes behaviour", "waiting list is not progressive streaming"]
-    v5_validation: pending
+    attachment_evidence: "C-only for request/backend VSL response-path correlation; no direct waiter-attachment evidence"
+    observations: ["VSL request/backend transaction links", "backend request counts", "client response capture", "deterministic recipient oracle"]
+    caveats: ["custom VCL explicitly enforces RFC 9111 Authorization shared-cache directives for synthetic credentials", "Hit-For-Miss and pass paths are negative controls, not successful reuse", "waiting-list backend links do not prove which followers attached", "T1/T2 schedule results are recorded independently from follower progressive delivery"]
+    v5_validation: "runtime-smoke-and-digest-verified; five-trial-matrix-and-100-trial-t0-confirmatory-campaign-wired; final-artifact-audit-pending"
   apache_traffic_server:
     release_priority: extended
-    target_version: "10.2.1; runtime image digest pending"
+    target_version: "10.2.1; linux/amd64 digest pinned: trafficserver/trafficserver@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220"
     mechanism: "read-while-writer and open-read-retry"
-    phases: {T0: "conditional", T1: "documented-conditional", T2: "documented-conditional"}
+    phases: {T0: "candidate-under-test", T1: "five-trial-schedule-probe-wired", T2: "five-trial-large-first-chunk-schedule-probe-wired"}
     delivery_mode: "progressive-from-partially-filled-cache-when-enabled"
     progressive_delivery: "documented-but-v5-unverified"
-    attachment_evidence: "B-or-C-pending-plugin-or-correlated-native-observation"
-    observations: ["ATS transaction logs/statistics", "origin IDs/counts", "client chunk observations", "optional plugin"]
-    caveats: ["Set cache/read-while-writer/background-fill settings explicitly", "not identical to Squid collapsed forwarding"]
-    v5_validation: pending
+    attachment_evidence: "C/U; transaction metrics and client/origin correlation only; no native follower-registration claim"
+    observations: ["ATS cache metrics", "origin IDs/counts", "client chunk observations", "recipient oracle reports"]
+    caveats: ["RWW treatment sets open_write_fail_action=5 with read-while-writer", "open-read-retry isolated with RWW disabled, five retries and 50 ms interval", "ATS does not expose read-while-writer until response headers and cacheability are determined", "not identical to Squid collapsed forwarding"]
+    v5_validation: "runtime-smoke-and-digest-verified; five-trial-matrix-and-100-trial-t0-confirmatory-campaign-wired; final-artifact-audit-pending"
