@@ -162,11 +162,28 @@ def _stable_headers(headers: dict[str, Any]) -> dict[str, str]:
 
 def expected_body_sha256(scenario: dict[str, Any], recipient: dict[str, Any]) -> str | None:
     """Return the expected deterministic canary digest when the scenario defines one."""
-    variants = scenario["origin_profile"].get("body_variants_by_context", {})
+    origin = scenario["origin_profile"]
+    chunk_variants = origin.get("chunk_variants_by_context", {})
+    for context_key, choices in chunk_variants.items():
+        value = recipient.get("request_context", {}).get(context_key)
+        if value in choices:
+            selected = choices[value]
+            chunks = origin.get("chunks", [])
+            if len(selected) != len(chunks):
+                return None
+            body = "".join(
+                "REMNANT-V5:{}:{}:{}\\n".format(
+                    scenario["scenario_id"], chunk["chunk_id"], variant
+                )
+                for chunk, variant in zip(chunks, selected, strict=True)
+            ).encode()
+            return hashlib.sha256(body).hexdigest()
+
+    variants = origin.get("body_variants_by_context", {})
     for context_key, choices in variants.items():
         value = recipient.get("request_context", {}).get(context_key)
         if value in choices:
-            body = ("REMNANT-V5:{}:{}\n".format(
+            body = ("REMNANT-V5:{}:{}\\n".format(
                 scenario["scenario_id"], choices[value]
             )).encode()
             return hashlib.sha256(body).hexdigest()
