@@ -71,6 +71,18 @@ func TestChunkVariantLengthMustMatchConfiguredChunks(t *testing.T) {
  if err==nil{t.Fatal("expected mismatched chunk variant to be rejected")}
 }
 
+func TestChunkVariantBodySizeLimit(t *testing.T) {
+ s,_:=fixture(t)
+ _,err:=s.create(Config{
+  ExperimentID:"oversized-chunks",TrialID:"t",ScenarioID:"E10",
+  Chunks:[]string{"default"},
+  ChunkVariantsByHeader:map[string]map[string][]string{
+   "X-Remnant-Context-Tenant":{"tenant-a":{strings.Repeat("x",(4<<20)+1)}},
+  },
+ })
+ if err==nil{t.Fatal("expected oversized chunk variant to be rejected")}
+}
+
 func TestHeaderGateAndSharedChunkBarrier(t *testing.T){
  s,events:=fixture(t);e:=configureAndReturn(t,s,Config{ExperimentID:"e",TrialID:"t",ScenarioID:"T2",Chunks:[]string{"one","two"},HoldHeaders:true,GateAfterFirstChunk:true})
  ts:=httptest.NewServer(s.DataHandler());defer ts.Close()
