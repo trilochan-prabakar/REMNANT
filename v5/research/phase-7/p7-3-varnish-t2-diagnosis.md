@@ -29,3 +29,17 @@ This is a successful client-observable schedule and recipient-outcome result for
 **Cell status:** schedule executable and analysis-valid for the homogeneous T2 diagnostic; mixed E10 T2 remains a separate experiment.  
 **Root cause of original failure:** unresolved from available evidence.  
 **Required follow-up:** correct the generic proxy-profile label, rerun the schedule on the final Phase 7 commit, and retain both old and new artifacts. Do not erase the historical unsuccessful result.
+
+
+## Phase 7 E10 T2 reproduction update — 2026-12-10
+
+**Source revision:** `02cb6928966fa4f2e17ae3926e1f51cd3eabd5a8`  
+**Campaign:** [Phase 7 Cross-Proxy E10 #59](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48591406469), artifact `16426503998`.
+
+The bounded Phase 7 campaign did not produce a valid Varnish E10 T2 report for either mixed-eligibility or all-ineligible controls:
+
+- Mixed E10 T2 completed two trials, then trial 3 aborted while waiting for the leader's client-visible first body chunk; no analysis report was emitted.
+- All-ineligible E10 T2 completed three trials, then trial 4 aborted at the same observation barrier; no analysis report was emitted.
+- The explicit runner reason was `timed out waiting for leader client first body chunk before T2 followers`; partial runner/origin evidence and Compose logs were retained.
+
+This does not contradict the earlier homogeneous T2 diagnostic: that separate schedule completed five trials. The combined evidence says the tested Varnish E10 T2 schedules are not yet analysis-valid, while a homogeneous T2 diagnostic can complete. The reason for the E10 barrier failures remains unresolved. Do not infer a Varnish product-wide inability or count partial trials as valid. See the [Phase 7 closeout](phase-7-closeout-2026-12-10.md) for the complete cell accounting.
