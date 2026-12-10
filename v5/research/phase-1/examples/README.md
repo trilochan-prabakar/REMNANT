@@ -13,7 +13,7 @@ Scenario files are executable definitions, not results. A scenario becomes evide
 - **E07 — Authorization shared-cache permission:** `E07-auth-no-permission.example.yaml`, `E07-auth-public.example.yaml`, `E07-auth-s-maxage.example.yaml`, and `E07-auth-must-revalidate.example.yaml`.
 - **E08 — omitted response-affecting plan dimension:** `E08-omitted-plan-key.example.yaml` and `E08-plan-vary-control.example.yaml`. The included-in-cache-key control remains adapter-config-specific and must be recorded separately.
 - **E09 — progressive response delivery:** `progressive-t1-homogeneous.example.yaml` and `progressive-t2-homogeneous.example.yaml`.
-- **E10 — mixed eligible/ineligible cohort:** `pilot-mixed-tenant.example.yaml` and `confirmatory-mixed-tenant.example.yaml` for T0; `E10-mixed-eligibility-progressive.example.yaml` for T1/T2.
+- **E10 — mixed eligible/ineligible cohort:** `pilot-mixed-tenant.example.yaml` and `confirmatory-mixed-tenant.example.yaml` for T0; `E10-mixed-eligibility-progressive.example.yaml` for T1 and `E10-mixed-eligibility-progressive-t2.example.yaml` for T2.
 
 ## Pilot controls
 
