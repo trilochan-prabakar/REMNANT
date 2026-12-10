@@ -56,6 +56,8 @@ def main() -> None:
     parser.add_argument("--origin-image", required=True)
     parser.add_argument("--builder-image", default="golang:1.27.2")
     parser.add_argument("--runtime-image", default="gcr.io/distroless/static-debian12:nonroot")
+    parser.add_argument("--origin-builder-image", default="golang:1.22-alpine")
+    parser.add_argument("--origin-runtime-image", default="alpine:3.21")
     args = parser.parse_args()
 
     root = args.source_root.resolve()
@@ -63,6 +65,8 @@ def main() -> None:
     origin = inspect(args.origin_image)
     builder = inspect(args.builder_image)
     runtime = inspect(args.runtime_image)
+    origin_builder = inspect(args.origin_builder_image)
+    origin_runtime = inspect(args.origin_runtime_image)
     overlay_paths = [
         root / "v5/adapters/trickster/Dockerfile.instrumented",
         root / "v5/adapters/trickster/instrumentation/apply_instrumentation.py",
@@ -85,8 +89,20 @@ def main() -> None:
 
     if not image.get("image_id", "").startswith("sha256:"):
         raise SystemExit("instrumented image has no content-addressed local image ID")
-    if not builder["repo_digests"] or not runtime["repo_digests"]:
-        raise SystemExit("builder/runtime base image registry digests were not captured")
+    base_images = {
+        "instrumented_proxy_builder": builder,
+        "instrumented_proxy_runtime": runtime,
+        "origin_builder": origin_builder,
+        "origin_runtime": origin_runtime,
+    }
+    missing_digests = [
+        name for name, item in base_images.items() if not item["repo_digests"]
+    ]
+    if missing_digests:
+        raise SystemExit(
+            "base image registry digests were not captured for: "
+            + ", ".join(missing_digests)
+        )
 
     manifest = {
         "schema_version": "1.0.0",
@@ -115,6 +131,8 @@ def main() -> None:
             "registry_digest_published": bool(image["repo_digests"]),
             "builder": builder,
             "runtime": runtime,
+            "origin_builder": origin_builder,
+            "origin_runtime": origin_runtime,
         },
         "runtime": {
             "python": sys.version.split()[0],
