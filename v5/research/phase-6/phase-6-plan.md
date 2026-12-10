@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 6: Advanced Proxy Integrations
 
-**Status:** In progress — P6.1 design and P6.2 runtime/provenance baseline completed; P6.3–P6.6 research campaign and independent artifact audit are running on this branch.
+**Status:** In progress — P6.1 design and P6.2 runtime/provenance baseline completed; P6.3–P6.6 research campaign is queued in GitHub Actions, with independent artifact audit still pending.
 **Branch:** `research/v5-phase-6-advanced-proxies`
 **Baseline:** Phase 5 engineering/integration exit on `research/v5-progressive-validation-audit`.
 
