@@ -40,24 +40,25 @@ opc = replace_once(
 \tif pcf == nil {
 \t\treturn serveUncollapsed(pr, resp, reader)
 \t}''',
-'''\tvar pcf ProgressiveCollapseForwarder
+'''\tflightIDHash := remnantPCFKeyHash(pr.key)
+\tvar pcf ProgressiveCollapseForwarder
 \tsizeEligible := contentLength < 0 || (contentLength > 0 && contentLength < int64(o.MaxObjectSizeBytes))
 \tresponseEligible := collapseEligible(pr.Request, resp.StatusCode, resp.Header, pr.rsc.PathConfig)
-\tremnantPCFEvent(pr, "pcf_candidate_evaluated", "leader", logging.Pairs{
+\tremnantPCFEventWithFlightHash(pr, "pcf_candidate_evaluated", "leader", logging.Pairs{
 \t\t"content_length": contentLength,
 \t\t"max_object_size_bytes": o.MaxObjectSizeBytes,
 \t\t"size_eligible": sizeEligible,
 \t\t"response_eligible": responseEligible,
-\t})
+\t}, flightIDHash)
 \tif sizeEligible && responseEligible {
 \t\tpcf = NewPCF(resp, contentLength, int64(o.MaxObjectSizeBytes))
 \t}
 \tif pcf == nil {
-\t\tremnantPCFEvent(pr, "pcf_session_not_created", "leader", logging.Pairs{
+\t\tremnantPCFEventWithFlightHash(pr, "pcf_session_not_created", "leader", logging.Pairs{
 \t\t\t"content_length": contentLength,
 \t\t\t"size_eligible": sizeEligible,
 \t\t\t"response_eligible": responseEligible,
-\t\t})
+\t\t}, flightIDHash)
 \t\treturn serveUncollapsed(pr, resp, reader)
 \t}''',
     "PCF eligibility decision",
@@ -80,10 +81,10 @@ opc = replace_once(
 \t\t\treturn nil
 \t\t}
 
-\t\tremnantPCFEvent(pr, "pcf_session_created", "leader", logging.Pairs{
+\t\tremnantPCFEventWithFlightHash(pr, "pcf_session_created", "leader", logging.Pairs{
 \t\t\t"content_length": contentLength,
 \t\t\t"max_object_size_bytes": o.MaxObjectSizeBytes,
-\t\t})
+\t\t}, flightIDHash)
 \t\tpr.cachingPolicy.Merge''',
     "LoadOrStore follower/leader branches",
 )
@@ -97,10 +98,10 @@ opc = replace_once(
 '''\t\t\tdefault:
 \t\t\t\tpcf.Close()
 \t\t\t}
-\t\t\tremnantPCFEvent(pr, "pcf_session_copy_finished", "leader", logging.Pairs{
+\t\t\tremnantPCFEventWithFlightHash(pr, "pcf_session_copy_finished", "leader", logging.Pairs{
 \t\t\t\t"bytes_written": n,
 \t\t\t\t"copy_failed": err != nil,
-\t\t\t})
+\t\t\t}, flightIDHash)
 \t\t})''',
     "PCF copy completion",
 )
@@ -113,7 +114,7 @@ opc = replace_once(
 \t\t}
 
 \t\treturn handleAllWrites(pr)''',
-'''\t\tif err := pcf.AddClient(remnantPCFClient(pr, pr.responseWriter, "leader")); err != nil {
+'''\t\tif err := pcf.AddClient(remnantPCFClientWithFlightHash(pr, pr.responseWriter, "leader", flightIDHash)); err != nil {
 \t\t\tabortOnCopyError(pr.responseWriter, pr.Request, err)
 \t\t\treturn err
 \t\t}
