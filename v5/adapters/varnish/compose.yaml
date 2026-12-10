@@ -7,9 +7,16 @@ services:
     expose: ["8088","8089"]
     ports: ["127.0.0.1:8189:8089"]
     networks: [remnant_backend, remnant_control]
+    healthcheck:
+      test: ["CMD","/bin/sh","-c","wget -q -O - http://127.0.0.1:8088/healthz >/dev/null"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
   varnish:
-    image: varnish:9.1.0
-    depends_on: [origin]
+    image: varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff
+    depends_on:
+      origin:
+        condition: service_healthy
     ports: ["127.0.0.1:8084:80"]
     volumes:
       - ./default.vcl:/etc/varnish/default.vcl:ro
