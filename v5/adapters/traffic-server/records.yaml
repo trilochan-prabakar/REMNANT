@@ -1,0 +1,19 @@
+records:
+  cache:
+    enable_read_while_writer: 1
+    max_doc_size: 0
+    read_while_writer:
+      max_retries: 10
+    read_while_writer_retry:
+      delay: 50
+  http:
+    background_fill_active_timeout: 0
+    background_fill_completed_threshold: 0.0
+    cache:
+      max_open_read_retries: -1
+      open_read_retry_time: 10
+      open_write_fail_action: 0
+  reverse_proxy:
+    enabled: 1
+  url_remap:
+    remap_required: 1
