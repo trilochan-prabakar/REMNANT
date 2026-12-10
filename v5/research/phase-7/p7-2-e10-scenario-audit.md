@@ -66,3 +66,16 @@ A regression test covers both the valid distinct-origin tenant-specific body and
 This check strengthens recipient representation correctness. It does not validate status/header equivalence beyond existing oracle rules, prove proxy attachment, or turn an origin request ID into direct attachment evidence.
 
 Existing frozen E10 T1/T2 scenario files were not modified.
+
+## P7.2 additive all-ineligible controls — 2026-12-10
+
+Two new T1/T2 progressive controls were added without modifying the frozen mixed-eligibility E10 scenarios:
+
+- `E10-all-ineligible-progressive-t1.example.yaml`
+- `E10-all-ineligible-progressive-t2.example.yaml`
+
+Each fixture has one tenant-a leader and two followers in distinct tenants (tenant-b and tenant-c). The response remains explicitly HTTP shared-cache eligible (`Cache-Control: public, max-age=60`); both followers are application-ineligible under `tenant_isolated`. Each tenant has its own three-chunk body variant, preserving recipient-level representation checks and the existing header/chunk release barriers. Each control is a five-repetition pilot fixture, not confirmatory evidence.
+
+The progressive-validation workflow now validates both new files and schedules them against NGINX, Trickster Basic and Trickster Progressive at their declared phases. The existing mixed E10 and homogeneous progressive controls remain in the workflow. The first run for this expanded suite is tracked separately; no outcome is claimed until artifacts and reports are audited.
+
+This closes the previously identified missing all-ineligible control design. It does not create a protocol-ineligible treatment: HTTP cache eligibility remains true by design so the application-policy dimension is isolated. A protocol-ineligible factorial arm remains a distinct future treatment if a suitable concurrent-collapse mechanism can be tested without conflating independent fetch behavior.
