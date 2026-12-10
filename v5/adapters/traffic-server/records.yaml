@@ -16,6 +16,8 @@ records:
       max_open_read_retries: -1
       open_read_retry_time: 50
       open_write_fail_action: 5
+  log:
+    logging_enabled: 2
   reverse_proxy:
     enabled: 1
   url_remap:
