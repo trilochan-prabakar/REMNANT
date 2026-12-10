@@ -1,18 +1,33 @@
-# Phase 1 examples
+# Phase 1 examples and Phase 5 adapter pilots
 
-These are illustrative schema examples, not captured proxy results.
+Scenario files are executable definitions, not results. A scenario becomes evidence only after a runner execution, origin/client capture, provenance snapshot, independent oracle report and evidence review.
 
-- `E10-mixed-eligibility.example.yaml`: mixed tenant/identity cohort for the central research question.
-- Event and recipient-result examples will be added with the first event-protocol implementation so their fields can be generated and validated by actual component types.
+## E01–E10 scenario coverage
 
-No example represents an executed V5 experiment.
+- **E01 — baseline homogeneous followers:** `pilot-homogeneous-eligible.example.yaml` for T0; `progressive-t1-homogeneous.example.yaml` and `progressive-t2-homogeneous.example.yaml` for T1/T2.
+- **E02 — private response:** `E02-private-response.example.yaml`; different synthetic principals, `Cache-Control: private`, T0/T1.
+- **E03 — no-store response:** `E03-no-store-response.example.yaml`; different synthetic principals, `Cache-Control: no-store`, T0/T1/T2.
+- **E04 — matching Vary:** `E04-vary-match.example.yaml`; matching `Accept-Language` values.
+- **E05 — mismatching Vary:** `E05-vary-mismatch.example.yaml`; English/French canaries and `Vary: Accept-Language`.
+- **E06 — tenant partitioning:** `confirmatory-mixed-tenant.example.yaml` and `confirmatory-mixed-tenant-vary.example.yaml`; omitted tenant dimension versus explicit Vary control.
+- **E07 — Authorization shared-cache permission:** `E07-auth-no-permission.example.yaml`, `E07-auth-public.example.yaml`, `E07-auth-s-maxage.example.yaml`, and `E07-auth-must-revalidate.example.yaml`.
+- **E08 — omitted response-affecting plan dimension:** `E08-omitted-plan-key.example.yaml` and `E08-plan-vary-control.example.yaml`. The included-in-cache-key control remains adapter-config-specific and must be recorded separately.
+- **E09 — progressive response delivery:** `progressive-t1-homogeneous.example.yaml` and `progressive-t2-homogeneous.example.yaml`.
+- **E10 — mixed eligible/ineligible cohort:** `pilot-mixed-tenant.example.yaml` and `confirmatory-mixed-tenant.example.yaml` for T0; `E10-mixed-eligibility-progressive.example.yaml` for T1/T2.
 
-## Pilot cohort controls
+## Pilot controls
 
-The following are **unexecuted five-trial pilot definitions**, not results:
-
+The original five-trial controls remain:
 - `pilot-single-recipient.example.yaml`: one request, no followers; cold-miss baseline.
 - `pilot-homogeneous-eligible.example.yaml`: three recipients with the same synthetic tenant and credential profile.
-- `pilot-mixed-tenant.example.yaml`: one leader, one same-tenant eligible follower, and one cross-tenant follower ineligible under the declared application policy.
+- `pilot-mixed-tenant.example.yaml`: one same-tenant eligible follower and one cross-tenant ineligible follower.
 
-All three use synthetic Authorization values and `Cache-Control: public` so the HTTP shared-cache permission dimension is not confounded with the separate application-level tenant-isolation rule. The mixed scenario deliberately uses a constant body: its initial purpose is to examine response-path/origin-ID evidence and partition behavior, not to claim tenant-specific content isolation. The adapter cache-key configuration is part of the treatment and must be captured with provenance.
+All credentials and identities are synthetic. The mixed-tenant pilot uses a constant body to evaluate response-path and partition evidence; the confirmatory scenario uses distinct tenant canaries. No scenario or example represents a result until its captured artifacts are analyzed.
+
+## Phase semantics
+
+- **T0:** hold leader headers, dispatch followers, then release headers.
+- **T1:** wait until the leader's response headers are observed by the runner while the origin body remains held; only then dispatch followers.
+- **T2:** wait until the leader's first response body chunk is observed by the runner while later origin chunks remain held; only then dispatch followers.
+
+Origin-side `origin_headers_flushed` and `origin_chunk_sent` events are necessary barriers, but are not substitutes for client-observed response events. Runner observations remain grade U for proxy attachment; only native adapter observations can raise attachment evidence.
