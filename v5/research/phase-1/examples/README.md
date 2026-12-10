@@ -31,3 +31,8 @@ All credentials and identities are synthetic. The mixed-tenant pilot uses a cons
 - **T2:** wait until the leader's first response body chunk is observed by the runner while later origin chunks remain held; only then dispatch followers.
 
 Origin-side `origin_headers_flushed` and `origin_chunk_sent` events are necessary barriers, but are not substitutes for client-observed response events. Runner observations remain grade U for proxy attachment; only native adapter observations can raise attachment evidence.
+
+
+## Progressive canary variants
+
+For chunked T1/T2 scenarios, use `chunk_variants_by_context` to provide a recipient-specific variant for every configured chunk. This preserves chunk count and gate semantics while giving the oracle distinct full-response hashes. Do not use single-body `body_variants_by_context` together with chunked schedules; that mode intentionally replaces the sequence with one body. The Rust validator enforces this distinction.
