@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 7 Research Plan
 
-**Status:** Proposed execution plan; P7.1 planning artifact. No Phase 7 experiment result is implied by this document.
+**Status:** P7.1 scope freeze and P7.2 scenario audit complete; recipient representation-gate implementation committed, CI verification pending. No Phase 7 proxy experiment result is implied by this document.
 **Branch:** `research/v5-phase-6-advanced-proxies`
 **Baseline:** Phase 6 adapter integration and baseline campaign exit, commit `8b96da35775d2abf5c9858a36813179914216902`.
 
