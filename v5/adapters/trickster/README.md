@@ -10,7 +10,7 @@
 - Each instance has an isolated in-memory cache and an explicit cache-key header list.
 - `experiment_id` is explicitly included in `cache_key_params`; Trickster does not include arbitrary query parameters in the cache key by default. This prevents one trial's cached object from satisfying the next trial's cold-origin gate.
 - CI run [48073554118](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48073554118) passed on December 8, 2026. Both basic and progressive instances started and passed route smoke checks.
-- The workflow did not emit an image digest or artifact. The immutable platform-specific digest remains **not captured**; resolve it and place it in each campaign manifest before research runs.
+- The December 10 campaign manifests captured the tested amd64 digest: `ghcr.io/trickstercache/trickster@sha256:5ff59f5167e5ca1240d75f8c1973af277b1d950cdad415bffe271ce5947c4746`.
 
 Configuration syntax is based on the official Trickster v2.2.0 example and collapsed-forwarding documentation:
 - https://github.com/trickstercache/trickster/blob/v2.2.0/examples/conf/simple.reverseproxycache.yaml
@@ -83,4 +83,4 @@ This removes both Trickster containers and their ephemeral in-memory caches.
 
 ## Validation status
 
-Initial configuration and smoke test are committed. Trickster 2.2.0 basic and progressive CI integration smoke checks passed (run [48073554118](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48073554118)). Exact immutable image digest capture and E01–E10 research capability validation remain pending. The smoke result is not evidence that followers attached to an in-flight response.
+Phase 5 adapter integration is complete. The December 10 pilot artifact contains 100-repetition T0 confirmatory controls for Basic and Progressive; both partitioned cross-tenant recipients under their tenant-aware cache-key configuration. The separate instrumented Progressive T2 diagnostic passed 5/5 repetitions: 15/15 recipient rows valid, ten follower reuse outcomes, two follower-specific native AddClient registrations per trial on the same flight hash before later-chunk release, and five clean PCF copy completions. This is direct evidence of registration, not a blanket guarantee of full stream correctness. Basic remains a waitlist mode. T1 remains a pinned v2.2.0 PCF header-flush boundary. The extended E01–E10 matrix, especially mixed-eligibility E10 T1/T2, remains follow-on research.
