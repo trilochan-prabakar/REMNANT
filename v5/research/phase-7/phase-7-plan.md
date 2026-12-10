@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 7 Research Plan
 
-**Status:** P7.1 scope freeze complete; P7.2 audit and additive all-ineligible T1/T2 controls committed; expanded validation/experiment CI pending. P7.3–P7.8 remain open. No Phase 7 proxy experiment result is implied by this document.
+**Status:** P7.1–P7.8 bounded campaign closeout complete. Eight valid E10 cells (40 trials / 120 valid recipient rows) audited; Varnish T2 and observational-timeout cells remain explicitly unvalidated. See [Phase 7 closeout](phase-7-closeout-2026-12-10.md).
 **Branch:** `research/v5-phase-6-advanced-proxies`
 **Baseline:** Phase 6 adapter integration and baseline campaign exit, commit `8b96da35775d2abf5c9858a36813179914216902`.
 
@@ -125,3 +125,8 @@ Workflow success means the workflow completed; it does not mean every cell passe
 - [E10 progressive T2 scenario](../phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml)
 - [Testing and acceptance](../phase-1/05-testing-and-acceptance.md)
 - [Reproducibility and paper plan](../phase-1/06-reproducibility-and-paper.md)
+
+
+## 9. Phase 7 execution and closeout
+
+The bounded cross-proxy pilot, native Trickster registration feasibility diagnostic, invalid-cell accounting, registry audit and paper-contribution review are closed in [Phase 7 closeout](phase-7-closeout-2026-12-10.md). Phase 7 completion does not imply that every proxy/phase cell was executable or valid. All unresolved T2 and observational-timeout boundaries remain explicit; no confirmatory claim is made from five-repetition pilots.
