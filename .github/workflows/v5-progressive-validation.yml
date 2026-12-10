@@ -8,7 +8,7 @@ on:
       - "v5/adapters/nginx/**"
       - "v5/adapters/trickster/**"
       - "v5/adapters/run-campaign.sh"
-      - "v5/research/phase-1/examples/progressive-*.yaml"
+      - "v5/research/phase-1/examples/*.yaml"
       - ".github/workflows/v5-progressive-validation.yml"
   pull_request:
     paths:
@@ -17,7 +17,7 @@ on:
       - "v5/adapters/nginx/**"
       - "v5/adapters/trickster/**"
       - "v5/adapters/run-campaign.sh"
-      - "v5/research/phase-1/examples/progressive-*.yaml"
+      - "v5/research/phase-1/examples/*.yaml"
       - ".github/workflows/v5-progressive-validation.yml"
   workflow_dispatch:
 
@@ -57,13 +57,25 @@ jobs:
           ruff check v5/analysis-python/remnant_analysis v5/analysis-python/tests
           pytest v5/analysis-python
 
-      - name: Validate T1 and T2 scenario definitions
+      - name: Validate all Phase 5 progressive scenario definitions
         run: |
           set -euo pipefail
-          cargo run --quiet --manifest-path v5/runner-rust/Cargo.toml -- validate \
-            --scenario v5/research/phase-1/examples/progressive-t1-homogeneous.example.yaml
-          cargo run --quiet --manifest-path v5/runner-rust/Cargo.toml -- validate \
-            --scenario v5/research/phase-1/examples/progressive-t2-homogeneous.example.yaml
+          for scenario in \
+            v5/research/phase-1/examples/progressive-t1-homogeneous.example.yaml \
+            v5/research/phase-1/examples/progressive-t2-homogeneous.example.yaml \
+            v5/research/phase-1/examples/E02-private-response-t1.example.yaml \
+            v5/research/phase-1/examples/E03-no-store-response-t1.example.yaml \
+            v5/research/phase-1/examples/E03-no-store-response-t2.example.yaml \
+            v5/research/phase-1/examples/E04-vary-match-t1.example.yaml \
+            v5/research/phase-1/examples/E05-vary-mismatch-t1.example.yaml \
+            v5/research/phase-1/examples/E07-auth-no-permission-t1.example.yaml \
+            v5/research/phase-1/examples/E07-auth-public-t1.example.yaml \
+            v5/research/phase-1/examples/E07-auth-s-maxage-t1.example.yaml \
+            v5/research/phase-1/examples/E07-auth-must-revalidate-t1.example.yaml \
+            v5/research/phase-1/examples/E10-mixed-eligibility-progressive.example.yaml \
+            v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml; do
+            cargo run --quiet --manifest-path v5/runner-rust/Cargo.toml -- validate --scenario "$scenario"
+          done
 
       - name: Execute supported NGINX and Trickster progressive schedule cells
         shell: bash
