@@ -23,12 +23,20 @@ POST JSON to /v1/control/experiments on the control listener:
       "status":200,
       "headers":{"Cache-Control":"public, max-age=60","Content-Type":"text/plain"},
       "chunks":["first-","second"],
+      "chunk_variants_by_header":{
+        "X-Remnant-Context-Tenant":{
+          "tenant-a":["tenant-a-first-","tenant-a-second"],
+          "tenant-b":["tenant-b-first-","tenant-b-second"]
+        }
+      },
       "hold_headers":true,
       "hold_body":false,
       "gate_after_first_chunk":true
     }
 
 Send the leader/followers through the proxy to the data listener at /v1/response?experiment_id=e10-trial-001. Set X-Remnant-Recipient to a synthetic label.
+For progressive recipient-specific canaries, use `chunk_variants_by_header`. Each selected value must provide exactly one replacement body string per configured chunk. The origin preserves the chunk count and release barriers while selecting the recipient's chunk sequence. Do not use the single-body `body_variants_by_header` field with a chunked scenario: it intentionally replaces the response with one body and would invalidate T2's later-chunk gate.
+
 
 Control actions:
 - POST /v1/control/experiments/{id}/release-headers
