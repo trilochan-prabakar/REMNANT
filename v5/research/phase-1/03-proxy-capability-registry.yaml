@@ -1,5 +1,5 @@
 schema_version: "1.0.0"
-status: "phase-5-baseline-validated-with-explicit-capability-boundaries"
+status: "phase-5-baseline-validated; phase-6-advanced-integrations-in-progress"
 evidence_grades:
   A: "Direct proxy-internal or stable correlated native attachment event"
   B: "Multiple correlated observations support attachment but do not expose it directly"
@@ -38,6 +38,7 @@ proxies:
     v5_validation: "pilot-confirmatory-and-native-t2-diagnostic-passed; extended-e01-e10-matrix-open"
   varnish:
     release_priority: extended
+    target_version: "9.1.0 (LTS); runtime image digest pending"
     mechanism: "busy objects and waiting lists"
     phases: {T0: "documented-concept", T1: "candidate-while-object-busy", T2: "candidate-while-object-busy"}
     delivery_mode: "wait-for-object-availability"
@@ -48,6 +49,7 @@ proxies:
     v5_validation: pending
   apache_traffic_server:
     release_priority: extended
+    target_version: "10.2.1; runtime image digest pending"
     mechanism: "read-while-writer and open-read-retry"
     phases: {T0: "conditional", T1: "documented-conditional", T2: "documented-conditional"}
     delivery_mode: "progressive-from-partially-filled-cache-when-enabled"
