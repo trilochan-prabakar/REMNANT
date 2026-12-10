@@ -229,3 +229,101 @@ def test_analyzer_recognizes_actual_go_origin_request_event(tmp_path):
     report = analyze(scenario_path, results_path, [runner_path], [origin_path])
     assert report["results"]
     assert {row["trial_validity"] for row in report["results"]} == {"valid"}
+
+
+def test_distinct_origin_response_for_ineligible_tenant_requires_expected_representation(tmp_path):
+    import json
+
+    import yaml
+
+    from remnant_analysis.oracle import analyze
+
+    scenario_data = {
+        "scenario_id": "P7_TENANT_PARTITION_CONTROL",
+        "proxy_profile": "oracle-test",
+        "origin_profile": {
+            "headers": {"Cache-Control": "public, max-age=60"},
+            "chunks": [
+                {"chunk_id": "chunk-1"},
+                {"chunk_id": "chunk-2"},
+                {"chunk_id": "chunk-3"},
+            ],
+            "chunk_variants_by_context": {
+                "tenant": {
+                    "tenant-a": ["tenant-a-a", "tenant-a-b", "tenant-a-c"],
+                    "tenant-b": ["tenant-b-a", "tenant-b-b", "tenant-b-c"],
+                }
+            },
+        },
+        "cohort": {
+            "leader": recipient("leader", tenant="tenant-a"),
+            "followers": [recipient("cross-tenant", principal="p2", tenant="tenant-b")],
+        },
+        "phase_plan": ["T1"],
+        "policy_profile": {
+            "shared_cache": True,
+            "protocol_baseline": "rfc9111_shared_cache",
+            "application_policy": "tenant_isolated",
+        },
+        "repetitions": 1,
+        "timeouts_ms": {"origin_gate": 1000, "follower_observation": 1000, "response_completion": 1000},
+    }
+
+    scenario_path = tmp_path / "scenario.yaml"
+    scenario_path.write_text(yaml.safe_dump(scenario_data), encoding="utf-8")
+
+    def row(recipient_id, origin_id, digest):
+        return {
+            "recipient_id": recipient_id,
+            "phase": "T1",
+            "repetition": 1,
+            "status": 200,
+            "response_headers": {"Content-Type": "application/octet-stream"},
+            "body_bytes": 10,
+            "body_sha256": digest,
+            "origin_request_id": origin_id,
+            "error": None,
+        }
+
+    leader_digest = expected_body_sha256(scenario_data, scenario_data["cohort"]["leader"])
+    follower = scenario_data["cohort"]["followers"][0]
+    follower_digest = expected_body_sha256(scenario_data, follower)
+
+    runner_path = tmp_path / "runner.jsonl"
+    runner_path.write_text(
+        "\\n".join(json.dumps({
+            "trial_id": "trial-0001-T1",
+            "event_type": event_type,
+            "experiment_id": "p7-test",
+        }) for event_type in ("trial_started", "trial_finished")) + "\\n",
+        encoding="utf-8",
+    )
+    origin_path = tmp_path / "origin.jsonl"
+    origin_path.write_text(json.dumps({
+        "trial_id": "trial-0001-T1",
+        "event_type": "origin_request_received",
+        "request_id": "origin-leader",
+    }) + "\\n", encoding="utf-8")
+
+    results_path = tmp_path / "results.json"
+    results_path.write_text(json.dumps({
+        "recipient_results": [
+            row("leader", "origin-leader", leader_digest),
+            row("cross-tenant", "origin-follower", follower_digest),
+        ]
+    }), encoding="utf-8")
+    correct_report = analyze(scenario_path, results_path, [runner_path], [origin_path])
+    follower_result = next(x for x in correct_report["results"] if x["recipient_id"] == "cross-tenant")
+    assert follower_result["outcome"] == "correct_partition"
+    assert follower_result["dimensions"]["representation"] == "pass"
+
+    results_path.write_text(json.dumps({
+        "recipient_results": [
+            row("leader", "origin-leader", leader_digest),
+            row("cross-tenant", "origin-follower", leader_digest),
+        ]
+    }), encoding="utf-8")
+    faulty_report = analyze(scenario_path, results_path, [runner_path], [origin_path])
+    faulty_result = next(x for x in faulty_report["results"] if x["recipient_id"] == "cross-tenant")
+    assert faulty_result["outcome"] == "representation_mismatch"
+    assert faulty_result["dimensions"]["representation"] == "fail"
