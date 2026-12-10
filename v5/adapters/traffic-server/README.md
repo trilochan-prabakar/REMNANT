@@ -65,3 +65,8 @@ Synthetic principals, tenants and credential profiles only. Never log raw Author
 ## Host/remap routing note
 
 The Rust runner targets the loopback-published proxy URL directly and therefore sends the URL-derived Host header (`127.0.0.1:8083`). `remap.config` maps that exact host and port to the controlled origin. The route smoke test intentionally uses the same request shape as the experiment runner; a separate `remnant.test` Host override would mask a runner/proxy routing mismatch.
+
+
+### Remap behavior
+
+The isolated Phase 6 Compose topology uses the ATS path-only `map / http://origin:8088/` rule. ATS documents a path-only `/` map as a match-all rule; this is appropriate only in this dedicated single-origin test topology. The runner and smoke checks therefore use the proxy URL's normal Host header and do not inject `remnant.test`. See the [ATS 10.2 remap.config documentation](https://docs.trafficserver.apache.org/en/10.2.x/admin-guide/files/remap.config.en.html).
