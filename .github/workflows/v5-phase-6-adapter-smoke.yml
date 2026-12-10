@@ -30,6 +30,9 @@ jobs:
           docker compose -f v5/adapters/varnish/compose.yaml config --quiet
           docker compose -f v5/adapters/traffic-server/compose.yaml config --quiet
 
+      - name: Prepare evidence directory
+        run: mkdir -p v5/research/phase-6/artifacts/smoke/varnish v5/research/phase-6/artifacts/smoke/traffic-server
+
       - name: Start Varnish adapter
         run: docker compose -f v5/adapters/varnish/compose.yaml up --build -d
 
@@ -52,6 +55,16 @@ jobs:
             exit 1
           fi
           python smoke_test.py
+
+      - name: Capture Varnish logs and image provenance
+        if: always()
+        run: |
+          docker compose -f v5/adapters/varnish/compose.yaml ps > v5/research/phase-6/artifacts/smoke/varnish/compose-ps.txt || true
+          docker compose -f v5/adapters/varnish/compose.yaml logs --no-color > v5/research/phase-6/artifacts/smoke/varnish/docker-compose.log || true
+          docker compose -f v5/adapters/varnish/compose.yaml images > v5/research/phase-6/artifacts/smoke/varnish/images.txt || true
+          for image_id in $(docker compose -f v5/adapters/varnish/compose.yaml images -q | sort -u); do
+            docker image inspect "$image_id" --format '{{json .RepoDigests}} {{.Id}} {{.Os}}/{{.Architecture}}' >> v5/research/phase-6/artifacts/smoke/varnish/image-provenance.txt || true
+          done
 
       - name: Stop Varnish adapter
         if: always()
@@ -80,18 +93,22 @@ jobs:
           fi
           python smoke_test.py
 
-      - name: Capture ATS logs
+      - name: Capture ATS logs and image provenance
         if: always()
         run: |
-          mkdir -p v5/adapters/traffic-server/artifacts/smoke
-          docker compose -f v5/adapters/traffic-server/compose.yaml logs --no-color > v5/adapters/traffic-server/artifacts/smoke/docker-compose.log || true
+          docker compose -f v5/adapters/traffic-server/compose.yaml ps > v5/research/phase-6/artifacts/smoke/traffic-server/compose-ps.txt || true
+          docker compose -f v5/adapters/traffic-server/compose.yaml logs --no-color > v5/research/phase-6/artifacts/smoke/traffic-server/docker-compose.log || true
+          docker compose -f v5/adapters/traffic-server/compose.yaml images > v5/research/phase-6/artifacts/smoke/traffic-server/images.txt || true
+          for image_id in $(docker compose -f v5/adapters/traffic-server/compose.yaml images -q | sort -u); do
+            docker image inspect "$image_id" --format '{{json .RepoDigests}} {{.Id}} {{.Os}}/{{.Architecture}}' >> v5/research/phase-6/artifacts/smoke/traffic-server/image-provenance.txt || true
+          done
 
       - name: Upload Phase 6 smoke logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: remnant-v5-phase-6-adapter-smoke-logs
-          path: v5/adapters/traffic-server/artifacts/smoke/
+          path: v5/research/phase-6/artifacts/smoke/
           if-no-files-found: warn
           retention-days: 30
 
