@@ -93,7 +93,7 @@ jobs:
           ready=0
           for attempt in $(seq 1 90); do
             if curl --fail --silent http://127.0.0.1:8289/healthz >/dev/null && \
-               curl --fail --silent -H 'Host: remnant.test' http://127.0.0.1:8083/healthz >/dev/null; then
+               curl --fail --silent http://127.0.0.1:8083/healthz >/dev/null; then
               ready=1
               break
             fi
