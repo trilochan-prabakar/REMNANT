@@ -5,13 +5,15 @@
 - Initial target: **Varnish Cache 9.1.0 (LTS)**.
 - Mechanism under test: busy objects and per-object waiting lists.
 - Evidence sources: VSL transaction records, backend/origin events, Varnish counters, client response bytes and chunk timestamps.
-- Runtime image tag and immutable digest: pending first verified CI pull. Do not treat a mutable tag as provenance.
+- Pinned image: `varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff` (linux/amd64).
+- Runtime revision observed: `ffd36e9db9a1ec2bf6637deda180a87d40a13d0f`.
+- Controlled-origin local image ID is recorded separately in the [runtime provenance audit](../../research/phase-6/runtime-provenance-audit-2026-12-10.md).
 
 ## Mechanism notes
 
 Varnish creates a busy object during a cache miss; concurrent requests for that object may wait on its waiting list. The built-in VCL also records uncacheable decisions using Hit-For-Miss behavior to avoid putting uncacheable requests on a waiting list and serializing them. Requests with Authorization or Cookie headers are passed by the built-in VCL unless custom VCL changes that behavior.
 
-This adapter will begin with conservative built-in behavior and explicit cache policy. Any custom VCL treatment must be separate, named and captured as a distinct configuration. We will not strip Authorization/Cookie or force cacheability merely to create positive coalescing results.
+The adapter uses a documented, explicit VCL treatment for synthetic Authorization profiles: it records only a boolean marker, removes the synthetic Authorization value before forwarding, and permits shared storage only when the response explicitly carries `public`, `s-maxage`, or `must-revalidate`. This overrides Varnish's default request-side Authorization bypass so the backend response can be checked against RFC 9111 §3.5. It does not strip Cookie, override TTL, ignore `private`/`no-store`, or remove Vary. The treatment is a VCL-specific research configuration and is hashed in campaign provenance.
 
 ## Planned phase observations
 
@@ -47,4 +49,4 @@ Use synthetic identities and response canaries. Do not log raw credentials or co
 - https://www.varnish.org/docs/users-guide/vcl-grace/
 - https://www.varnish.org/releases/
 
-**Status:** Design recorded; runtime integration and validation pending.
+**Status:** Runtime smoke and immutable image provenance passed. The Phase 6 campaign now runs pilot/confirmatory recipient tests and captures VSL. Research validation remains pending artifact audit.
