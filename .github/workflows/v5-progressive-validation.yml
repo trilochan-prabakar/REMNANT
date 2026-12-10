@@ -175,7 +175,7 @@ jobs:
           scenario_path = Path("v5/research/phase-1/examples") / Path(sys.argv[1]).name
           scenario = yaml.safe_load(scenario_path.read_text(encoding="utf-8"))
           report = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-          expected = scenario["repetitions"] * (1 + len(scenario["cohort"]["followers"]))
+          expected = scenario["repetitions"] * len(scenario["phase_plan"]) * (1 + len(scenario["cohort"]["followers"]))
           summary = report["summary"]
           if summary["recipient_results"] != expected:
               raise SystemExit(f"expected {expected} recipient rows, got {summary['recipient_results']}")
@@ -207,6 +207,12 @@ jobs:
           run_cell v5/adapters/nginx http://127.0.0.1:8080 http://127.0.0.1:8089 \
             nginx:1.30.8-alpine v5/adapters/nginx/artifacts/progressive/nginx-t2 \
             v5/research/phase-1/examples/progressive-t2-homogeneous.example.yaml compose.yaml nginx.conf
+          run_cell v5/adapters/nginx http://127.0.0.1:8080 http://127.0.0.1:8089 \
+            nginx:1.30.8-alpine v5/adapters/nginx/artifacts/progressive/nginx-e10-t1 \
+            v5/research/phase-1/examples/E10-mixed-eligibility-progressive.example.yaml compose.yaml nginx.conf
+          run_cell v5/adapters/nginx http://127.0.0.1:8080 http://127.0.0.1:8089 \
+            nginx:1.30.8-alpine v5/adapters/nginx/artifacts/progressive/nginx-e10-t2 \
+            v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml compose.yaml nginx.conf
 
           docker compose -f v5/adapters/nginx/compose.yaml logs --no-color \
             > v5/adapters/nginx/artifacts/progressive/docker-compose.log
@@ -241,6 +247,19 @@ jobs:
             run_cell v5/adapters/trickster http://127.0.0.1:8482 http://127.0.0.1:8189 \
               ghcr.io/trickstercache/trickster:2.2.0 \
               "v5/adapters/trickster/artifacts/progressive/progressive-$phase" "$scenario" \
+              compose.yaml trickster-progressive.yaml
+            if [[ "$phase" == "t1" ]]; then
+              e10_scenario="v5/research/phase-1/examples/E10-mixed-eligibility-progressive.example.yaml"
+            else
+              e10_scenario="v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml"
+            fi
+            run_cell v5/adapters/trickster http://127.0.0.1:8480 http://127.0.0.1:8189 \
+              ghcr.io/trickstercache/trickster:2.2.0 \
+              "v5/adapters/trickster/artifacts/progressive/basic-e10-$phase" "$e10_scenario" \
+              compose.yaml trickster-basic.yaml
+            run_cell v5/adapters/trickster http://127.0.0.1:8482 http://127.0.0.1:8189 \
+              ghcr.io/trickstercache/trickster:2.2.0 \
+              "v5/adapters/trickster/artifacts/progressive/progressive-e10-$phase" "$e10_scenario" \
               compose.yaml trickster-progressive.yaml
           done
 
