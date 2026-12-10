@@ -68,9 +68,9 @@ def test_expected_body_sha256_preserves_progressive_chunk_canary_boundaries():
     }
     target = {"request_context": {"tenant": "tenant-b"}}
     body = (
-        b"REMNANT-V5:E10_MIXED_ELIGIBILITY_PROGRESSIVE_T2:chunk-1:tenant-b-a\\n"
-        b"REMNANT-V5:E10_MIXED_ELIGIBILITY_PROGRESSIVE_T2:chunk-2:tenant-b-b\\n"
-        b"REMNANT-V5:E10_MIXED_ELIGIBILITY_PROGRESSIVE_T2:chunk-3:tenant-b-c\\n"
+        b"REMNANT-V5:E10_MIXED_ELIGIBILITY_PROGRESSIVE_T2:chunk-1:tenant-b-a\n"
+        b"REMNANT-V5:E10_MIXED_ELIGIBILITY_PROGRESSIVE_T2:chunk-2:tenant-b-b\n"
+        b"REMNANT-V5:E10_MIXED_ELIGIBILITY_PROGRESSIVE_T2:chunk-3:tenant-b-c\n"
     )
     assert expected_body_sha256(scenario_data, target) == hashlib.sha256(body).hexdigest()
 
