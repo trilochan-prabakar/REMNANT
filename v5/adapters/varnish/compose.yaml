@@ -1,0 +1,27 @@
+services:
+  origin:
+    build:
+      context: ../../..
+      dockerfile: v5/adapters/nginx/Dockerfile.origin
+    command: ["-data-listen","0.0.0.0:8088","-control-listen","0.0.0.0:8089"]
+    expose: ["8088","8089"]
+    ports: ["127.0.0.1:8189:8089"]
+    networks: [remnant_backend, remnant_control]
+  varnish:
+    image: varnish:9.1.0
+    depends_on: [origin]
+    ports: ["127.0.0.1:8084:80"]
+    volumes:
+      - ./default.vcl:/etc/varnish/default.vcl:ro
+    environment:
+      VARNISH_SIZE: 128M
+    command: ["-p","default_keep=60"]
+    networks: [remnant_backend, remnant_frontend]
+networks:
+  remnant_backend:
+    driver: bridge
+    internal: true
+  remnant_control:
+    driver: bridge
+  remnant_frontend:
+    driver: bridge
