@@ -6,11 +6,12 @@ Adapters are version- and configuration-specific. A directory is not considered 
 
 Every adapter must provide a pinned version and, before a research campaign, a captured immutable image digest, reproducible configuration, startup/readiness/reset/stop procedures, explicit cache-key and directive behaviour, supported/unsupported phases, native evidence parser or explicit C/U limitation, controls, integration tests and regression fixtures.
 
-| Adapter | Mechanism | Integration CI | Research capability status | Attachment evidence |
+| Adapter | Mechanism | Integration CI | Evidence-backed research status | Attachment evidence |
 |---|---|---|---|---|
-| NGINX | proxy_cache_lock / single cache-element population | Passed | E01–E10 pilot matrix queued; strict T1/T2 client-observation validation pending | C/U only |
-| Squid | collapsed_forwarding | Passed | E01–E10 pilot matrix queued; T1/T2 outside documented collapse window | C/U pending native-log correlation |
-| Trickster | basic/progressive collapsed forwarding | Passed (run [48073554118](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48073554118)) | E01–E10 pilot matrix queued; strict progressive T1/T2 validation pending | Native PCF AddClient instrumentation in validation |
+| NGINX 1.30.8 | proxy_cache_lock / single cache-element population | Passed | T0 tenant-canary confirmatory treatment reproduced wrong-tenant reuse when tenant was omitted from key/Vary; explicit Vary control partitioned correctly. Strict T1/T2 schedule validation pending. | C/U only |
+| Squid 7.2 | collapsed_forwarding | Passed | T0 tenant-canary confirmatory treatment reproduced wrong-tenant reuse when tenant was omitted from key/Vary; explicit Vary and StoreID key-partition controls passed. T1/T2 are outside the documented collapse window. | C/U; native attachment not established |
+| Trickster 2.2.0 Basic | basic collapsed forwarding | Passed | T0 tenant-canary treatment and explicit Vary control partitioned correctly in the tested cache-key configuration. Strict T1/T2 matrix pending. | C/U; no native Basic attachment instrumentation |
+| Trickster 2.2.0 Progressive | progressive collapsed forwarding | Passed (smoke run [48073554118](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48073554118)) | T0 tenant-canary treatment partitioned correctly in the tested cache-key configuration. Strict T1/T2 schedule and native PCF acceptance pending fresh CI/artifact audit. | Direct AddClient call-site instrumentation implemented; strict evidence pending |
 
 All three adapter smoke workflows have passed, but the Phase 1 capability registry remains a design baseline until exact versions/configurations pass actual coalescing and eligibility experiments. Trickster's tag is version-pinned; its immutable platform-specific image digest is not yet recorded. Use synthetic data and isolated lab traffic only.
 
