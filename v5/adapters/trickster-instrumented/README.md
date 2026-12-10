@@ -19,6 +19,10 @@ From this directory:
 
 ```bash
 docker compose -f compose.yaml config --quiet
+docker pull golang:1.27.2
+docker pull gcr.io/distroless/static-debian12:nonroot
+docker pull golang:1.22-alpine
+docker pull alpine:3.21
 docker compose -f compose.yaml build --no-cache
 docker compose -f compose.yaml up -d
 curl --fail http://127.0.0.1:8484/healthz
