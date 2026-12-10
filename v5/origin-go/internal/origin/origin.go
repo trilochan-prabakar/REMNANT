@@ -26,6 +26,7 @@ type Config struct {
  Body string `json:"body,omitempty"`
  Chunks []string `json:"chunks,omitempty"`
  BodyVariantsByHeader map[string]map[string]string `json:"body_variants_by_header,omitempty"`
+ ChunkVariantsByHeader map[string]map[string][]string `json:"chunk_variants_by_header,omitempty"`
  HoldHeaders bool `json:"hold_headers"`
  HoldBody bool `json:"hold_body"`
  GateAfterFirstChunk bool `json:"gate_after_first_chunk"`
@@ -85,6 +86,14 @@ func(s *Service)create(c Config)(*Experiment,error){
  for k,v:=range c.Headers{if !validHeaderName(k)||hop(k)||strings.EqualFold(k,"Content-Length")||strings.EqualFold(k,"Transfer-Encoding"){return nil,fmt.Errorf("invalid or transport-owned header %q",k)};if !validHeaderValue(v){return nil,fmt.Errorf("invalid header value %q",k)}}
  if len(c.Chunks)==0{c.Chunks=[]string{c.Body}}else if c.Body!=""{return nil,errors.New("provide body or chunks, not both")}
  if len(c.Chunks)>128{return nil,errors.New("maximum 128 chunks")}
+ if len(c.BodyVariantsByHeader)>0 && len(c.ChunkVariantsByHeader)>0{return nil,errors.New("provide body variants or chunk variants, not both")}
+ for header,variants:=range c.ChunkVariantsByHeader{
+  if !validHeaderName(header)||len(variants)==0{return nil,fmt.Errorf("invalid chunk variant header %q",header)}
+  for value,chunks:=range variants{
+   if value==""||len(chunks)!=len(c.Chunks){return nil,fmt.Errorf("chunk variant for %s=%q must provide exactly %d chunks",header,value,len(c.Chunks))}
+   for _,chunk:=range chunks{if chunk==""{return nil,fmt.Errorf("chunk variant for %s=%q contains an empty chunk",header,value)}}
+  }
+ }
  size:=0;for _,v:=range c.Chunks{size+=len(v)};if size>4<<20{return nil,errors.New("body exceeds 4 MiB")}
  s.mu.Lock();defer s.mu.Unlock();if _,ok:=s.experiments[c.ExperimentID];ok{return nil,errors.New("experiment already exists")}
  e:=newExperiment(c);s.experiments[c.ExperimentID]=e;return e,nil
@@ -107,6 +116,7 @@ func(s *Service)response(w http.ResponseWriter,r *http.Request){
  if e.C.HoldHeaders{if err:=e.wait(e.headers,r.Context().Done());err!=nil{s.events.Emit(e.C,"origin_request_cancelled",req,recipient,map[string]any{"stage":"headers"});if r.Context().Err()==nil{http.Error(w,"experiment aborted",http.StatusServiceUnavailable)};return}}
  for k,v:=range e.C.Headers{w.Header().Set(k,v)}
  chunks:=e.C.Chunks
+ for header,variants:=range e.C.ChunkVariantsByHeader{if selected,ok:=variants[r.Header.Get(header)];ok{chunks=selected;break}}
  for header,variants:=range e.C.BodyVariantsByHeader{if body,ok:=variants[r.Header.Get(header)];ok{chunks=[]string{body};break}}
  total:=0;for _,v:=range chunks{total+=len(v)}
  w.Header().Set("Content-Length",strconv.Itoa(total));w.Header().Set("X-Remnant-Origin-Request",req);w.Header().Set("X-Remnant-Origin-Scenario",e.C.ScenarioID)
