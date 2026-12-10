@@ -1,0 +1,86 @@
+# REMNANT V5 — Audit of Strict Progressive Validation Run
+
+**Audit date:** 2026-12-10  
+**Workflow:** [REMNANT V5 Progressive Validation #58](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48548896425)  
+**Source revision:** `c0476a9854494057f9b689d664bfb0ab710444af`  
+**Artifact:** [remnant-v5-progressive-validation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48548896425/artifacts/16407878334)  
+**Artifact SHA-256:** `08ccd98441272eb5e5f4415b66d18e9a35d679227e89b2ecac3d9d37e503fbe8`
+
+## Executive result
+
+The GitHub Actions workflow completed with a successful CI conclusion, but **the strict progressive schedule campaign produced zero counted experimental trials**.
+
+The uploaded artifact contains 39 `schedule-status.json` records:
+
+| Adapter/mode | T1 schedule cells | T2 schedule cells | Total cells | Counted trials |
+|---|---:|---:|---:|---:|
+| NGINX | 10 | 3 | 13 | 0 |
+| Trickster Basic | 10 | 3 | 13 | 0 |
+| Trickster Progressive | 10 | 3 | 13 | 0 |
+| **Total** | **30** | **9** | **39** | **0** |
+
+Every status is `observational_schedule_timeout`. T1 cells timed out waiting for the leader's client-visible response headers before the body gate could be released. T2 cells timed out waiting for the required client-visible response headers and/or first body chunk before later chunks could be released. Every status records `trial_results_counted: 0`.
+
+Therefore, the green workflow means that the code/tests/scenario validation ran and the workflow successfully classified and preserved these observational timeouts. It does **not** mean that the 39 schedule cells passed, nor that the proxies failed a response-correctness assertion.
+
+## Direct artifact observations
+
+### T1
+
+For the inspected Trickster Progressive T1 trace:
+
+- The origin recorded `origin_headers_sent` and `origin_headers_flushed`.
+- The runner recorded leader `request_dispatched`.
+- The runner did not record `response_headers_observed` before the five-second observation deadline.
+- The runner then recorded `schedule_observation_failed`, aborted the experiment and cancelled the origin request.
+
+This proves that the origin-side header flush occurred, but the client-side header barrier was not reached in that run.
+
+### T2
+
+For the inspected Trickster Progressive T2 trace:
+
+- The origin recorded `origin_headers_flushed`.
+- The origin recorded `origin_chunk_sent` for chunk 1.
+- The runner did not record the leader's client-visible first response chunk before the five-second observation deadline.
+- The runner aborted and the origin recorded cancellation while waiting at the later-chunk gate.
+
+This proves that the origin emitted the first chunk, but does not prove that the proxy delivered that chunk to the client.
+
+### Proxy log effects
+
+The Trickster Progressive logs include `pcf upstream copy failed` with `unexpected EOF`, followed by an HTTP handler abort/panic trace. These occur at the same time as the runner's five-second timeout and cancellation. They are therefore consistent with a downstream cancellation interrupting the upstream copy. They must not be treated as independent evidence of a PCF defect without a run in which the runner does not cancel the request.
+
+## Interpretation by adapter
+
+- **NGINX:** Its adapter README explicitly describes the current configuration as buffered and makes no T1/T2 progressive follower-streaming claim. These timeout outcomes are consistent with the documented scope; NGINX should remain a T0/cache-lock candidate unless a separately justified streaming configuration is introduced and tested.
+- **Trickster Basic:** Its documented behavior is to waitlist followers until the cache object is populated. It is not a progressive stream control. T1/T2 client-visible early response barriers are not an appropriate positive capability expectation for Basic mode.
+- **Trickster Progressive:** This is the unresolved priority. Its configuration explicitly selects `collapsed_forwarding: progressive`, yet the strict T1/T2 runner did not observe client-visible headers/first chunk. The present artifact does not tell us whether this is a Trickster behavior/configuration issue, an origin/proxy interaction, a runner observation problem, or another experimental setup defect.
+
+## What this run does and does not establish
+
+**Established:**
+1. The scenario definitions and runner/oracle validation steps completed successfully in this workflow.
+2. The strict T1/T2 schedule gates were not reached for any of the 39 cells.
+3. The artifact preserved origin and runner event traces and schedule-timeout classifications.
+4. The runner cancellation can cause upstream-copy EOF errors in the proxy logs.
+
+**Not established:**
+1. Any T1/T2 recipient correctness outcome; no trial results were counted.
+2. Any positive or negative T1/T2 capability conclusion for any proxy mode.
+3. Whether Trickster Progressive can deliver headers/first chunk before the later origin gate under a corrected, non-cancelling diagnostic setup.
+4. Any native PCF follower-attachment claim from this uninstrumented workflow.
+
+## Required next actions
+
+1. **Do not increase the five-second timeout as the first fix.** The body/chunk gate is intentionally held until the client observation arrives; if the proxy buffers until that gate is released, a longer timeout only makes the deadlock last longer.
+2. Build a minimal, isolated Trickster Progressive diagnostic with one leader, one controlled origin response, and no follower dispatch. Verify client-visible header and first-chunk timing while the origin's later-chunk gate is held.
+3. Run a paired pass-through/no-cache control and a cache-enabled Progressive treatment. Keep the origin response, chunk sequence, image digest and runner identical. This isolates origin-to-proxy/client streaming from PCF follower attachment.
+4. Capture Trickster access/debug logs and native instrumentation events with request/experiment correlation. Do not infer PCF attachment from origin request counts or shared origin IDs.
+5. Only after the leader's client-visible first-chunk barrier is reproducible, add followers and require native `AddClient` registration before releasing the later-chunk gate.
+6. Keep NGINX and Trickster Basic outside the strict progressive acceptance set unless their tested configurations are explicitly changed to support the required client-visible barriers. Do not weaken the frozen T1/T2 acceptance criteria to make the workflow green.
+7. Update the capability registry and V5 README only after the diagnostic evidence is reviewed.
+
+## Status
+
+**Phase 5 remains in progress.** The December 10 workflow is a useful diagnostic artifact, not a successful T1/T2 experiment campaign. The next engineering target is the isolated Trickster Progressive leader-streaming diagnostic.
