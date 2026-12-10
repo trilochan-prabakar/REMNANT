@@ -94,7 +94,7 @@ jobs:
           docker compose -f "$compose" up --build -d
           ready=0
           for attempt in $(seq 1 90); do
-            if curl --fail --silent http://127.0.0.1:8289/healthz >/dev/null && curl --fail --silent -H 'Host: remnant.test' http://127.0.0.1:8083/healthz >/dev/null; then ready=1; break; fi
+            if curl --fail --silent http://127.0.0.1:8289/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8083/healthz >/dev/null; then ready=1; break; fi
             sleep 1
           done
           if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" ps; docker compose -f "$compose" logs; exit 1; fi
@@ -128,7 +128,17 @@ jobs:
             name="$(basename "$scenario" .example.yaml)"
             run_dir="../../research/phase-6/artifacts/traffic-server-open-read-retry/$name"
             bash ../run-campaign.sh --scenario "$scenario" --proxy-url http://127.0.0.1:8083 --origin-control-url http://127.0.0.1:8289 --proxy-image trafficserver/trafficserver:10.2.1@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220 --config compose.yaml --config compose.open-read-retry.yaml --config records-open-read-retry.yaml --config remap.config --output-dir "$run_dir"
-            remnant-analyze --scenario "$scenario" --results "$run_dir/recipient-results.json" --runner-events "$run_dir"/trial-*.jsonl --origin-events "$run_dir"/origin-trial-*.jsonl --output "$run_dir/analysis-report.json"
+            shopt -s nullglob
+            runner_files=("$run_dir"/trial-*.jsonl)
+            origin_files=("$run_dir"/origin-trial-*.jsonl)
+            if [[ ${#runner_files[@]} -eq 0 || ${#origin_files[@]} -eq 0 ]]; then
+              echo "missing runner/origin event files for $name" >&2
+              exit 1
+            fi
+            analysis_args=(--scenario "$scenario" --results "$run_dir/recipient-results.json" --output "$run_dir/analysis-report.json")
+            for event_file in "${runner_files[@]}"; do analysis_args+=(--runner-events "$event_file"); done
+            for event_file in "${origin_files[@]}"; do analysis_args+=(--origin-events "$event_file"); done
+            remnant-analyze "${analysis_args[@]}"
           done
           cd "$GITHUB_WORKSPACE"
           docker exec traffic-server-trafficserver-1 traffic_ctl metric match proxy.process > "$output/cache-metrics.txt" 2>&1 || true
