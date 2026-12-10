@@ -1,0 +1,25 @@
+services:
+  origin:
+    build:
+      context: ../../..
+      dockerfile: v5/adapters/nginx/Dockerfile.origin
+    command: ["-data-listen","0.0.0.0:8088","-control-listen","0.0.0.0:8089"]
+    expose: ["8088","8089"]
+    ports: ["127.0.0.1:8289:8089"]
+    networks: [remnant_backend, remnant_control]
+  trafficserver:
+    image: trafficserver/trafficserver:10.2.1
+    depends_on: [origin]
+    ports: ["127.0.0.1:8083:8080"]
+    volumes:
+      - ./records.yaml:/opt/etc/trafficserver/records.yaml:ro
+      - ./remap.config:/opt/etc/trafficserver/remap.config:ro
+    networks: [remnant_backend, remnant_frontend]
+networks:
+  remnant_backend:
+    driver: bridge
+    internal: true
+  remnant_control:
+    driver: bridge
+  remnant_frontend:
+    driver: bridge
