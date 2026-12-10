@@ -461,3 +461,20 @@ The first native verifier run failed because the leader's PCF session-created ev
 The artifact audit also found that the runner's earlier T1/T2 barriers were origin-side only: `client_header_visibility_required=false` and `client_first_chunk_visibility_required=false`. Those executions are useful schedule observations but do not satisfy the frozen Phase 1 definitions. The Rust runner now waits for the leader's actual `response_headers_observed` event before T1 follower dispatch and for the leader's actual `response_chunk_observed` first chunk before T2 follower dispatch, while later origin chunks remain gated. The PCF verifier now requires those client-observation barriers and verifies that follower dispatch and native AddClient registration occur afterward but before the relevant origin gate release. The progressive-validation workflow recognizes strict client-observation timeouts as observational schedule timeouts, not negative correctness results.
 
 The strict-barrier and stable-hash changes are pending their fresh CI campaign. The earlier 15/15 results must not be represented as strict T1/T2 validation; only a passing rerun with the new barriers and verifier can establish that claim.
+
+
+## 2026-12-10: progressive canary integrity correction
+
+A further audit of the strict T1/T2 scenario definitions found that the origin's existing `body_variants_by_header` behavior replaced a configured chunk sequence with a single body when a recipient-specific canary matched. That made a chunked T2 scenario appear to have later-chunk gates in YAML while the actual origin emitted only one chunk. Such a run cannot support a T2 claim.
+
+The origin and runner now support `chunk_variants_by_context` / `chunk_variants_by_header`. A selected recipient variant supplies one body fragment per configured chunk; chunk IDs, order, Content-Length calculation, and gate boundaries are retained. The Rust scenario validator rejects mismatched variant lengths and rejects using the single-body and chunk-variant mechanisms together. The Go origin validates the same count invariant. E03 no-store T0/T1/T2 examples now use principal-specific chunk sequences, and E10 mixed-tenant T1/T2 examples use distinct tenant-specific chunks.
+
+The deterministic Python oracle now computes expected body hashes from the concatenated, chunk-ID-qualified variant sequence. Tests were added in the Rust scenario validator, Go origin, and Python oracle for correct chunk preservation, tenant/principal canaries, and malformed variant lengths. These changes are committed on `main` through `ea9671f6f5da5c86ac74b572dddfad1bbe234079`. The V5 Go Origin, Rust Runner, Python Analysis, Pilot Campaign, Progressive Validation, and Trickster PCF workflows were triggered for this revision; at the time of this note the relevant GitHub Actions jobs are queued, so their pass/fail outcomes are not yet known.
+
+### Phase 5 acceptance status after this correction
+
+- T0 tenant-canary confirmatory findings remain the strongest completed evidence; see `confirmatory-findings-2026-12-08.md` and the independently inspected pilot artifacts.
+- Strict T1/T2 homogeneous Trickster Progressive attachment remains pending a fresh run with client-observed leader barriers, follower response-header barriers, native AddClient observations, stable flight-hash correlation, and the strengthened verifier.
+- T1/T2 E02–E07 and E10 schedule cells are defined in the progressive validation workflow. NGINX and Trickster are exercised there; Squid remains a T0 candidate because its documented collapse window is earlier than T1/T2.
+- The E10 T1/T2 canaries now distinguish tenant A and tenant B without collapsing the progressive body into one chunk.
+- Phase 5 is not marked complete until the queued validation workflows finish, the resulting artifacts are audited, unsupported schedule cells are classified without treating timeouts as correctness failures, and the final adapter capability matrix is reconciled against the evidence.
