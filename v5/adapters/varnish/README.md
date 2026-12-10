@@ -49,4 +49,4 @@ Use synthetic identities and response canaries. Do not log raw credentials or co
 - https://www.varnish.org/docs/users-guide/vcl-grace/
 - https://www.varnish.org/releases/
 
-**Status:** Runtime smoke and immutable image provenance passed. The Phase 6 campaign now runs pilot/confirmatory recipient tests and captures VSL. Research validation remains pending artifact audit.
+**Status:** Runtime smoke, immutable image provenance, five-repetition pilot matrix, 100-repetition T0 confirmatory controls and T1 schedule completed. T1 homogeneous schedule produced 10/10 follower `correct_reuse` classifications. T2 large-first-chunk runner exited nonzero and produced no analysis report; T2 remains unvalidated. VSL/origin correlation is not direct proof of waiter attachment. See the [Phase 6 campaign closeout audit](../../research/phase-6/phase-6-closeout-audit-2026-12-10.md).
