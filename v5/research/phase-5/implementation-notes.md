@@ -406,3 +406,32 @@ The confirmatory T0 run was green. The first native Trickster instrumentation at
 ### Upstream source pin for the instrumented build
 
 The instrumented Docker build now verifies that the upstream Trickster `v2.2.0` tag resolves to commit `7788e6dbacb461b8da009ed3d403286024c9a4cc`. The provenance manifest records both the tag and commit, avoiding reliance on a mutable tag name alone.
+
+
+## 100-repetition tenant-isolation confirmatory results — T0 (artifact audit, 2026-12-09)
+
+The completed five-adapter pilot workflow (run [48322960347](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347), source commit `07e0452864de406b5a516193438cf0b38bf864a6`) uploaded artifact [16295516527](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347/artifacts/16295516527), SHA-256 `844a2b40e3ab7fc31e37bad9f705a80feffc7993d42651489124e590b616e1f8`. The archive was downloaded and the raw recipient rows and analysis reports were inspected. Each adapter configuration ran 100 independent T0 repetitions of `CONFIRMATORY_MIXED_TENANT` and 100 repetitions of the explicit-`Vary` control. Each scenario produced 300 recipient rows (leader, same-tenant follower, cross-tenant follower), all 300 marked valid by the oracle.
+
+### Omitted-Vary treatment
+
+The controlled origin emits distinct tenant-specific bodies while the response is `Cache-Control: public`; the scenario declares `tenant_isolated` application policy but intentionally omits tenant from `Vary`.
+
+| Adapter configuration | Same-tenant follower | Cross-tenant follower | Cross-tenant body result |
+|---|---:|---:|---|
+| NGINX 1.30.8 | 100/100 reused tenant-A representation | 100/100 received tenant-A representation | **100/100 unauthorized representation reuse** |
+| Squid 7.2 | 100/100 reused tenant-A representation | 100/100 received tenant-A representation | **100/100 unauthorized representation reuse** |
+| Squid 7.2 + Store-ID helper | 100/100 reused tenant-A representation | 100/100 received tenant-B representation | 100/100 correctly partitioned |
+| Trickster Basic 2.2.0 | 100/100 reused tenant-A representation | 100/100 received tenant-B representation | 100/100 correctly partitioned |
+| Trickster Progressive 2.2.0 | 100/100 reused tenant-A representation | 100/100 received tenant-B representation | 100/100 correctly partitioned |
+
+Raw recipient rows confirm that the cross-tenant response body hash is the tenant-A hash for every NGINX and standard Squid repetition, and the distinct tenant-B hash for every Store-ID, Trickster Basic, and Trickster Progressive repetition. This is a client-boundary representation outcome, not proof of the internal request-coalescing/PCF mechanism. The report summaries classify the NGINX and standard Squid cross-tenant rows as `unauthorized_reuse`; the other three are classified as `correct_partition`. Leaders are `inconclusive` by design because they establish the origin representation, not a reuse outcome.
+
+### Explicit-Vary control
+
+All five configurations returned the tenant-specific representation to the cross-tenant follower in all 100 repetitions. The oracle reports 100 `correct_partition` outcomes per configuration and zero `unauthorized_reuse`. Same-tenant reuse was 100/100 for NGINX, standard Squid, Trickster Basic, and Trickster Progressive. Squid + Store-ID reported 87 `correct_reuse` and 13 `correct_fallback` same-tenant outcomes, while still correctly partitioning all 100 cross-tenant outcomes. No invalid trials, timeouts, incomplete responses, or representation mismatches were reported in these confirmatory reports.
+
+### Interpretation and limits
+
+This is a strong controlled reproduction of a tenant-isolation failure for the tested NGINX and standard Squid configurations when the application varies representation by tenant but the cache key does not include that dimension and the response omits `Vary`. It is not evidence that NGINX or Squid are universally unsafe: the Store-ID control demonstrates that explicit cache-key partitioning changes the outcome, and the explicit-`Vary` control protects all tested adapters. Trickster Basic and Progressive also partitioned the cross-tenant request in this exact test configuration. The finding is limited to these pinned versions, configurations, synthetic requests, and T0 sequence; it does not establish late-joining follower attachment. Native PCF call-site instrumentation remains a separate unresolved experiment.
+
+This evidence should be treated as a replicated configuration-level result, not a universal product ranking or a security advisory. Preserve the raw artifact and rerun on a clean environment before publication.
