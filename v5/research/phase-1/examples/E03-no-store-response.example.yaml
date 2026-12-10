@@ -10,6 +10,10 @@ origin_profile:
     principal:
       principal-a: "no-store-principal-a"
       principal-b: "no-store-principal-b"
+  chunks:
+    - {chunk_id: "chunk-1", body_variant: "no-store-segment-a", release_gate: "headers"}
+    - {chunk_id: "chunk-2", body_variant: "no-store-segment-b", release_gate: "chunk_1"}
+    - {chunk_id: "chunk-3", body_variant: "no-store-segment-c", release_gate: "chunk_2"}
 cohort:
   leader:
     recipient_id: "leader-01"
