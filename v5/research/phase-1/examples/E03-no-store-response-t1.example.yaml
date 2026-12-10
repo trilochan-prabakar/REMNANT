@@ -6,10 +6,10 @@ origin_profile:
   status: 200
   headers: {"Cache-Control": "no-store, max-age=60", "Content-Type": "application/octet-stream"}
   body_variant: "shared-object-v1"
-  body_variants_by_context:
+  chunk_variants_by_context:
     principal:
-      principal-a: "no-store-principal-a"
-      principal-b: "no-store-principal-b"
+      principal-a: ["no-store-principal-a-segment-a", "no-store-principal-a-segment-b", "no-store-principal-a-segment-c"]
+      principal-b: ["no-store-principal-b-segment-a", "no-store-principal-b-segment-b", "no-store-principal-b-segment-c"]
   chunks:
     - {chunk_id: "chunk-1", body_variant: "no-store-segment-a", release_gate: "headers"}
     - {chunk_id: "chunk-2", body_variant: "no-store-segment-b", release_gate: "chunk_1"}
