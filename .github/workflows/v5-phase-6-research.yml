@@ -51,7 +51,7 @@ jobs:
           cargo test --manifest-path v5/runner-rust/Cargo.toml --all-targets
           cargo clippy --manifest-path v5/runner-rust/Cargo.toml --all-targets -- -D warnings
           ruff check v5/analysis-python/remnant_analysis v5/analysis-python/tests
-          pytest -q v5/analysis-python/tests v5/adapters/varnish/test_parse_vsl.py
+          pytest -q v5/analysis-python/tests v5/adapters/varnish/test_parse_vsl.py v5/adapters/traffic-server/test_parse_cache_log.py
 
       - name: Validate all Phase 6 configurations
         run: |
@@ -106,10 +106,6 @@ jobs:
           if [[ -z "$log_path" ]]; then echo "ATS remnant-cache transaction log was not created" >&2; exit 1; fi
           docker cp "traffic-server-trafficserver-1:$log_path" "$output/remnant-cache.log"
           python v5/adapters/traffic-server/parse_cache_log.py --input "$output/remnant-cache.log" --output "$output/remnant-cache-summary.json"
-          log_path="$(docker exec traffic-server-trafficserver-1 sh -c "find / -type f -name 'remnant-cache*' 2>/dev/null | head -n 1")"
-          if [[ -z "$log_path" ]]; then echo "ATS remnant-cache transaction log was not created" >&2; exit 1; fi
-          docker cp "traffic-server-trafficserver-1:$log_path" "$output/remnant-cache.log"
-          python v5/adapters/traffic-server/parse_cache_log.py --input "$output/remnant-cache.log" --output "$output/remnant-cache-summary.json"
           docker compose -f "$compose" ps > "$output/compose-ps.txt"
           docker compose -f "$compose" logs --no-color > "$output/docker-compose.log"
           docker compose -f "$compose" images > "$output/images.txt"
@@ -150,6 +146,10 @@ jobs:
           done
           cd "$GITHUB_WORKSPACE"
           docker exec traffic-server-trafficserver-1 traffic_ctl metric match proxy.process > "$output/cache-metrics.txt" 2>&1 || true
+          log_path="$(docker exec traffic-server-trafficserver-1 sh -c "find / -type f -name 'remnant-cache*' 2>/dev/null | head -n 1")"
+          if [[ -z "$log_path" ]]; then echo "ATS remnant-cache transaction log was not created" >&2; exit 1; fi
+          docker cp "traffic-server-trafficserver-1:$log_path" "$output/remnant-cache.log"
+          python v5/adapters/traffic-server/parse_cache_log.py --input "$output/remnant-cache.log" --output "$output/remnant-cache-summary.json"
           docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log"
           docker compose -f "$compose" -f "$override" images > "$output/images.txt"
           docker compose -f "$compose" -f "$override" down -v
