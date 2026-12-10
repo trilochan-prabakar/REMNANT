@@ -20,7 +20,7 @@ services:
     ports: ["127.0.0.1:8083:8080"]
     volumes:
       - ./records.yaml:/opt/etc/trafficserver/records.yaml:ro
-      - ./remap.config:/opt/etc/trafficserver/remap.config:ro
+      - ./remap.config:/opt/etc/trafficserver/remap.config:ro\n      - ./logging.yaml:/opt/etc/trafficserver/logging.yaml:ro
     networks: [remnant_backend, remnant_frontend]
 networks:
   remnant_backend:
