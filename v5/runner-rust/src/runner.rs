@@ -562,13 +562,13 @@ fn spawn_followers(launch: FollowerLaunch<'_>) -> (Vec<JoinHandle<Result<Recipie
     (tasks, signals)
 }
 
-fn spawn_followers_with_headers(
-    launch: FollowerLaunch<'_>,
-) -> (
+type FollowersWithHeaders = (
     Vec<JoinHandle<Result<RecipientResult>>>,
     Vec<oneshot::Receiver<()>>,
     Vec<oneshot::Receiver<HeaderInfo>>,
-) {
+);
+
+fn spawn_followers_with_headers(launch: FollowerLaunch<'_>) -> FollowersWithHeaders {
     let mut tasks = Vec::new();
     let mut started_signals = Vec::new();
     let mut header_signals = Vec::new();
