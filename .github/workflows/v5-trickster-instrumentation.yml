@@ -55,8 +55,6 @@ jobs:
         run: |
           set -euo pipefail
           cargo fmt --manifest-path v5/runner-rust/Cargo.toml --all
-          # Match the dedicated Rust Runner workflow's formatting step.
-          cargo fmt --manifest-path v5/runner-rust/Cargo.toml --all
           cargo test --manifest-path v5/runner-rust/Cargo.toml --all-targets
           cargo clippy --manifest-path v5/runner-rust/Cargo.toml --all-targets -- -D warnings
           ruff check v5/analysis-python/remnant_analysis v5/analysis-python/tests
@@ -66,6 +64,12 @@ jobs:
         run: |
           set -euo pipefail
           docker compose -f v5/adapters/trickster-instrumented/compose.yaml config --quiet
+          # BuildKit may consume FROM images without retaining their tags in the local image store.
+          # Pull every pinned base explicitly so provenance can inspect immutable RepoDigests.
+          docker pull golang:1.27.2
+          docker pull gcr.io/distroless/static-debian12:nonroot
+          docker pull golang:1.22-alpine
+          docker pull alpine:3.21
           docker compose -f v5/adapters/trickster-instrumented/compose.yaml build --no-cache
           docker compose -f v5/adapters/trickster-instrumented/compose.yaml up -d
 
