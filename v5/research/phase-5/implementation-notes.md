@@ -478,3 +478,33 @@ The deterministic Python oracle now computes expected body hashes from the conca
 - T1/T2 E02–E07 and E10 schedule cells are defined in the progressive validation workflow. NGINX and Trickster are exercised there; Squid remains a T0 candidate because its documented collapse window is earlier than T1/T2.
 - The E10 T1/T2 canaries now distinguish tenant A and tenant B without collapsing the progressive body into one chunk.
 - Phase 5 is not marked complete until the queued validation workflows finish, the resulting artifacts are audited, unsupported schedule cells are classified without treating timeouts as correctness failures, and the final adapter capability matrix is reconciled against the evidence.
+
+
+## Phase 5 closeout — 2026-12-10
+
+The earlier acceptance note above was written before the strict-barrier and native-PCF diagnostic reruns completed. This section supersedes the earlier "not marked complete" status for the **adapter engineering/integration exit**; it does not erase or reinterpret any unsuccessful schedule cell.
+
+See [Phase 5 closeout report](phase-5-closeout-2026-12-10.md) for the full audited evidence, artifact digests, capability boundaries and CI run table.
+
+### Final audited evidence
+
+- Pilot workflow [48551784255](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784255), artifact [16408976947](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784255/artifacts/16408976947), SHA-256 a4c19605cc5e06650c982a5344d1a9cc47ddf324aab2a917eadce84e0ec27cb1: 75 reports, 3,775 recipient rows, all valid, across NGINX, Squid, Squid StoreID, Trickster Basic and Trickster Progressive.
+- Instrumented PCF workflow [48551784238](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784238), artifact [16409770077](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784238/artifacts/16409770077), SHA-256 0ce7d9d9e5bddee4aaf21280ac2741e01fb62211af4cee8fc87ee5acc458e41f: five valid homogeneous T2 trials, 15 valid recipient rows, ten follower correct_reuse outcomes, 15 native PCF client registrations (ten follower registrations), five PCF sessions and five clean copy completions. Both followers registered on the same flight hash as the leader before the later-chunk gate release in every trial.
+- General progressive workflow [48551784141](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784141), artifact [16408971597](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48551784141/artifacts/16408971597), SHA-256 951ae9afdf27f4fd81ffd88b6fe2f5e2e492b2770386436850cca774fc70e632: 39 schedule cells were observational_schedule_timeout, with zero counted trials. The green workflow indicates successful diagnostic execution and artifact preservation, not 39 passes.
+
+### CI closeout
+
+All eight pull-request workflows for revision a26c5071397ddc9295ec28aef45a73359f46e8aa completed successfully: general Tests, V3 Tests, V4 Tests, V5 Rust Runner, V5 Python Analysis, V5 Pilot Campaign, V5 Progressive Validation, and V5 Trickster PCF Instrumentation. The Progressive Validation job's 39 timeouts remain classified as observations, not correctness failures.
+
+### Capability reconciliation
+
+- NGINX: T0 recipient-boundary outcomes validated for the tested cache-key treatment and Vary control. Buffered; no progressive streaming or native cache-lock attachment claim.
+- Squid default and StoreID: T0 outcomes and cache-key partitioning controls validated. T1/T2 late-arrival collapsed-forwarding attachment remains outside the documented Squid window. No native waiter attachment claim.
+- Trickster Basic: T0 pilot/confirmatory outcomes validated; waitlist semantics, not progressive follower streaming.
+- Trickster Progressive: T0 outcomes validated. T2 homogeneous diagnostic has direct native AddClient registration evidence (grade A for registration only). T1 remains a pinned v2.2.0 boundary; mixed-eligibility E10 T1/T2 is not claimed as passed.
+
+The December 10 campaign manifests captured the amd64 proxy digests: NGINX nginx@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3, Squid ubuntu/squid@sha256:d8e75e1a8f5adec31a0a48876e7e00e73d5bc2da1d11b78b7ad12b4546498733, and Trickster ghcr.io/trickstercache/trickster@sha256:5ff59f5167e5ca1240d75f8c1973af277b1d950cdad415bffe271ce5947c4746. Instrumented Trickster is built from upstream v2.2.0 commit 7788e6dbacb461b8da009ed3d403286024c9a4cc and records local image/base-image provenance without claiming a registry digest.
+
+### Exit status and remaining research
+
+**Phase 5 adapter engineering/integration exit: complete.** The extended E01–E10 matrix is not represented as complete. Mixed-eligibility E10 under T1/T2, larger T2 repetition campaigns, and additional proxy families remain follow-on research tasks. No unexecuted cell is marked passed.
