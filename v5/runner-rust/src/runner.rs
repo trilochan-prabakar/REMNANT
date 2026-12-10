@@ -244,10 +244,17 @@ pub async fn execute(
                     if let Err(error) = wait_origin_event(&client, control_url, token, &experiment_id, "origin_headers_flushed", scenario.timeouts_ms.origin_gate).await {
                         return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await;
                     }
-                    events.emit("t1_origin_header_barrier_observed", Some(&leader_id), None, json!({
-                        "barrier":"origin_headers_flushed",
+                    let header_info = match wait_signal(header_rx, scenario.timeouts_ms.follower_observation, "leader client response headers before T1 followers").await {
+                        Ok(value) => value,
+                        Err(error) => return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await,
+                    };
+                    events.emit("leader_headers_observed", Some(&leader_id), None, json!({"status":header_info.status}))?;
+                    events.emit("t1_client_header_barrier_observed", Some(&leader_id), None, json!({
+                        "barrier":"response_headers_observed",
+                        "origin_headers_flushed":true,
                         "body_held":true,
-                        "client_header_visibility_required":false
+                        "client_header_visibility_required":true,
+                        "status":header_info.status
                     }))?;
                     let (follower_tasks, follower_started) = spawn_followers(FollowerLaunch {
                         client: &client,
@@ -266,11 +273,6 @@ pub async fn execute(
                         return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await;
                     }
                     events.emit("phase_transition", None, None, json!({"phase":"T1","action":"body_released"}))?;
-                    let header_info = match wait_signal(header_rx, scenario.timeouts_ms.follower_observation, "leader response headers after T1 release").await {
-                        Ok(value) => value,
-                        Err(error) => return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await,
-                    };
-                    events.emit("leader_headers_observed", Some(&leader_id), None, json!({"status":header_info.status}))?;
                     let leader_result = await_task(leader_task, completion_ms).await?;
                     let follower_results = collect_tasks(follower_tasks, completion_ms).await;
                     all_results.push(leader_result);
@@ -280,10 +282,22 @@ pub async fn execute(
                     if let Err(error) = wait_origin_event(&client, control_url, token, &experiment_id, "origin_chunk_sent", scenario.timeouts_ms.origin_gate).await {
                         return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await;
                     }
-                    events.emit("t2_origin_first_chunk_barrier_observed", Some(&leader_id), None, json!({
-                        "barrier":"origin_chunk_sent",
+                    let header_info = match wait_signal(header_rx, scenario.timeouts_ms.follower_observation, "leader client response headers before T2 followers").await {
+                        Ok(value) => value,
+                        Err(error) => return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await,
+                    };
+                    events.emit("leader_headers_observed", Some(&leader_id), None, json!({"status":header_info.status}))?;
+                    let first_info = match wait_signal(first_rx, scenario.timeouts_ms.follower_observation, "leader client first body chunk before T2 followers").await {
+                        Ok(value) => value,
+                        Err(error) => return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await,
+                    };
+                    events.emit("leader_first_chunk_observed", Some(&leader_id), None, json!({"bytes":first_info.bytes}))?;
+                    events.emit("t2_client_first_chunk_barrier_observed", Some(&leader_id), None, json!({
+                        "barrier":"response_chunk_observed",
+                        "origin_first_chunk_sent":true,
                         "later_chunks_held":true,
-                        "client_first_chunk_visibility_required":false
+                        "client_first_chunk_visibility_required":true,
+                        "bytes":first_info.bytes
                     }))?;
                     let (follower_tasks, follower_started) = spawn_followers(FollowerLaunch {
                         client: &client,
@@ -304,17 +318,7 @@ pub async fn execute(
                             return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await;
                         }
                     }
-                    events.emit("phase_transition", None, None, json!({"phase":"T2","action":"chunk_barrier_released","release_count":later_chunks}))?;
-                    let header_info = match wait_signal(header_rx, scenario.timeouts_ms.follower_observation, "leader response headers after T2 release").await {
-                        Ok(value) => value,
-                        Err(error) => return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await,
-                    };
-                    events.emit("leader_headers_observed", Some(&leader_id), None, json!({"status":header_info.status}))?;
-                    let first_info = match wait_signal(first_rx, scenario.timeouts_ms.follower_observation, "leader first body chunk after T2 release").await {
-                        Ok(value) => value,
-                        Err(error) => return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await,
-                    };
-                    events.emit("leader_first_chunk_observed", Some(&leader_id), None, json!({"bytes":first_info.bytes}))?;
+                    events.emit("phase_transition", None, None, json!({"phase":"T2","action":"later_chunks_released","release_count":later_chunks}))?;
                     let leader_result = await_task(leader_task, completion_ms).await?;
                     let follower_results = collect_tasks(follower_tasks, completion_ms).await;
                     all_results.push(leader_result);
@@ -594,14 +598,17 @@ async fn capture_request(
     while let Some(item) = stream.next().await {
         match item {
             Ok(bytes) => {
-                if first_chunk_ms.is_none() {
+                let is_first_chunk = first_chunk_ms.is_none();
+                if is_first_chunk {
                     first_chunk_ms = Some(start.elapsed().as_millis());
-                    if let Some(tx) = first_tx.take() { let _ = tx.send(FirstChunkInfo{bytes:bytes.len()}); }
                 }
                 if body.len().saturating_add(bytes.len()) > 8 * 1024 * 1024 { stream_error = Some("response exceeds 8 MiB runner capture limit".into()); break; }
                 body.extend_from_slice(&bytes);
                 let _ = events.emit("response_chunk_observed", Some(&recipient.recipient_id), Some(&request_id),
                     json!({"bytes":bytes.len(),"cumulative_bytes":body.len()}));
+                if is_first_chunk {
+                    if let Some(tx) = first_tx.take() { let _ = tx.send(FirstChunkInfo{bytes:bytes.len()}); }
+                }
             }
             Err(e) => { stream_error = Some(safe_error(&e)); break; }
         }
