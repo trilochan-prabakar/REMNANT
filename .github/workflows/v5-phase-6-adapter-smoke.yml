@@ -1,0 +1,100 @@
+name: REMNANT V5 Phase 6 Adapter Smoke
+
+on:
+  pull_request:
+    paths:
+      - "v5/adapters/varnish/**"
+      - "v5/adapters/traffic-server/**"
+      - "v5/adapters/nginx/Dockerfile.origin"
+      - ".github/workflows/v5-phase-6-adapter-smoke.yml"
+  push:
+    paths:
+      - "v5/adapters/varnish/**"
+      - "v5/adapters/traffic-server/**"
+      - "v5/adapters/nginx/Dockerfile.origin"
+      - ".github/workflows/v5-phase-6-adapter-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adapter-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Compose configurations
+        run: |
+          docker compose -f v5/adapters/varnish/compose.yaml config --quiet
+          docker compose -f v5/adapters/traffic-server/compose.yaml config --quiet
+
+      - name: Start Varnish adapter
+        run: docker compose -f v5/adapters/varnish/compose.yaml up --build -d
+
+      - name: Wait for Varnish and run route smoke test
+        working-directory: v5/adapters/varnish
+        run: |
+          set -euo pipefail
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && \
+               curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f compose.yaml ps
+            docker compose -f compose.yaml logs
+            exit 1
+          fi
+          python smoke_test.py
+
+      - name: Stop Varnish adapter
+        if: always()
+        run: docker compose -f v5/adapters/varnish/compose.yaml down -v
+
+      - name: Start ATS adapter
+        run: docker compose -f v5/adapters/traffic-server/compose.yaml up --build -d
+
+      - name: Wait for ATS and run route smoke test
+        working-directory: v5/adapters/traffic-server
+        run: |
+          set -euo pipefail
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8289/healthz >/dev/null && \
+               curl --fail --silent -H 'Host: remnant.test' http://127.0.0.1:8083/healthz >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f compose.yaml ps
+            docker compose -f compose.yaml logs
+            exit 1
+          fi
+          python smoke_test.py
+
+      - name: Capture ATS logs
+        if: always()
+        run: |
+          mkdir -p v5/adapters/traffic-server/artifacts/smoke
+          docker compose -f v5/adapters/traffic-server/compose.yaml logs --no-color > v5/adapters/traffic-server/artifacts/smoke/docker-compose.log || true
+
+      - name: Upload Phase 6 smoke logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v5-phase-6-adapter-smoke-logs
+          path: v5/adapters/traffic-server/artifacts/smoke/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop ATS adapter
+        if: always()
+        run: docker compose -f v5/adapters/traffic-server/compose.yaml down -v
