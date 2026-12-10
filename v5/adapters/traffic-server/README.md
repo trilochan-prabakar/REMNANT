@@ -59,7 +59,7 @@ Synthetic principals, tenants and credential profiles only. Never log raw Author
 - https://docs.trafficserver.apache.org/developer-guide/plugins/hooks-and-transactions/adding-hooks.en.html
 - https://apache.googlesource.com/trafficserver/
 
-**Status:** Runtime smoke and immutable image provenance passed. Five-repetition pilot and 100-repetition T0 confirmatory campaigns are wired for the read-while-writer configuration; open-read-retry is a separate treatment. T1/T2 schedule evidence and final artifact audit remain pending.
+**Status:** Runtime smoke, immutable image provenance, 13 pilot reports / 155 valid rows, 100-repetition T0 mixed-tenant and Vary confirmatory controls, T1/T2 schedules, and the isolated open-read-retry pilot completed. ATS T1 and T2 each classified all 10 follower rows as `correct_fallback` in the tested homogeneous schedules; progressive reuse was not observed. The open-read-retry treatment produced four five-repetition pilot cells / 50 valid recipient rows. ATS metrics and origin correlation do not prove internal attachment. See the [Phase 6 campaign closeout audit](../../research/phase-6/phase-6-closeout-audit-2026-12-10.md).
 
 
 ## Host/remap routing note
