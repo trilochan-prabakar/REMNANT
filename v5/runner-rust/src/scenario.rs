@@ -2,6 +2,8 @@ use anyhow::{bail, Context, Result};
 use serde::Deserialize;
 use std::{collections::BTreeMap, fs, path::Path};
 
+const MAX_CONTEXT_CHUNK_VARIANT_BYTES: usize = 64 * 1024;
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scenario {
@@ -126,7 +128,7 @@ pub fn validate(s: &Scenario) -> Result<()> {
             }
             for (value, chunks) in variants {
                 if value.trim().is_empty() || chunks.len() != s.origin_profile.chunks.len()
-                    || chunks.iter().any(|chunk| chunk.trim().is_empty() || chunk.len() > 1024) {
+                    || chunks.iter().any(|chunk| chunk.trim().is_empty() || chunk.len() > MAX_CONTEXT_CHUNK_VARIANT_BYTES) {
                     bail!("chunk variant for {context}={value} must provide one non-empty value per configured chunk");
                 }
             }
@@ -195,6 +197,8 @@ mod tests {
             include_str!("../../research/phase-1/examples/E03-no-store-response-t2.example.yaml"),
             include_str!("../../research/phase-1/examples/E10-mixed-eligibility-progressive.example.yaml"),
             include_str!("../../research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml"),
+            include_str!("../../research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml"),
+            include_str!("../../research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml"),
         ];
         for raw in scenarios {
             let scenario: Scenario = serde_yaml::from_str(raw).expect("progressive YAML parses");
@@ -205,6 +209,25 @@ mod tests {
                 scenario.origin_profile.chunks.len()
             );
         }
+    }
+
+    #[test]
+    fn large_chunk_variants_are_accepted_for_t2_visibility_controls() {
+        let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml");
+        let scenario: Scenario = serde_yaml::from_str(raw).expect("large T2 YAML parses");
+        validate(&scenario).expect("8 KiB tenant-specific chunk variants validate");
+        let first_chunk = &scenario.origin_profile.chunk_variants_by_context["tenant"]["tenant-a"][0];
+        assert_eq!(first_chunk.len(), 8192);
+    }
+
+    #[test]
+    fn oversized_chunk_variant_is_rejected() {
+        let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml");
+        let mut scenario: Scenario = serde_yaml::from_str(raw).unwrap();
+        scenario.origin_profile.chunk_variants_by_context
+            .get_mut("tenant").unwrap()
+            .get_mut("tenant-a").unwrap()[0] = "X".repeat(MAX_CONTEXT_CHUNK_VARIANT_BYTES + 1);
+        assert!(validate(&scenario).is_err());
     }
 
     #[test]

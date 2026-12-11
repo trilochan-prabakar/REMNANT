@@ -1,0 +1,222 @@
+name: REMNANT V5 Phase 6 Research Campaign
+
+on:
+  pull_request:
+    paths:
+      - "v5/adapters/varnish/**"
+      - "v5/adapters/traffic-server/**"
+      - "v5/adapters/run-*.sh"
+      - "v5/runner-rust/**"
+      - "v5/analysis-python/**"
+      - "v5/research/phase-1/examples/**"
+      - "v5/research/phase-6/**"
+      - ".github/workflows/v5-phase-6-research.yml"
+  push:
+    paths:
+      - "v5/adapters/varnish/**"
+      - "v5/adapters/traffic-server/**"
+      - "v5/adapters/run-*.sh"
+      - "v5/runner-rust/**"
+      - "v5/analysis-python/**"
+      - "v5/research/phase-1/examples/**"
+      - "v5/research/phase-6/**"
+      - ".github/workflows/v5-phase-6-research.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  phase-6-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: v5/analysis-python/pyproject.toml
+
+      - name: Install analysis CLI and test components
+        run: |
+          python -m pip install -e "v5/analysis-python[dev]"
+          cargo fmt --all --manifest-path v5/runner-rust/Cargo.toml
+          cargo fmt --all --manifest-path v5/runner-rust/Cargo.toml -- --check
+          cargo test --manifest-path v5/runner-rust/Cargo.toml --all-targets
+          cargo clippy --manifest-path v5/runner-rust/Cargo.toml --all-targets -- -D warnings
+          ruff check v5/analysis-python/remnant_analysis v5/analysis-python/tests
+          pytest -q v5/analysis-python/tests v5/adapters/varnish/test_parse_vsl.py v5/adapters/traffic-server/test_parse_cache_log.py
+
+      - name: Validate all Phase 6 configurations
+        run: |
+          docker compose -f v5/adapters/varnish/compose.yaml config --quiet
+          docker compose -f v5/adapters/traffic-server/compose.yaml config --quiet
+          docker compose -f v5/adapters/traffic-server/compose.yaml -f v5/adapters/traffic-server/compose.open-read-retry.yaml config --quiet
+
+      - name: Run Varnish pilot and confirmatory campaigns
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose="v5/adapters/varnish/compose.yaml"
+          output="v5/research/phase-6/artifacts/varnish"
+          mkdir -p "$output"
+          docker compose -f "$compose" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" ps; docker compose -f "$compose" logs; exit 1; fi
+          bash v5/adapters/run-pilot-campaign.sh --adapter-dir v5/adapters/varnish --proxy-url http://127.0.0.1:8084 --origin-control-url http://127.0.0.1:8189 --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff --output-root "$output/pilot" --config compose.yaml --config default.vcl
+          bash v5/adapters/run-confirmatory-campaign.sh --adapter-dir v5/adapters/varnish --proxy-url http://127.0.0.1:8084 --origin-control-url http://127.0.0.1:8189 --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff --output-root "$output/confirmatory" --config compose.yaml --config default.vcl
+          bash v5/adapters/run-phase6-schedule.sh --adapter-dir v5/adapters/varnish --proxy-url http://127.0.0.1:8084 --origin-control-url http://127.0.0.1:8189 --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff --output-root "$output/schedule" --scenario v5/research/phase-6/phase6-progressive-t1-homogeneous.example.yaml --scenario v5/research/phase-1/examples/progressive-t2-large-first-chunk.example.yaml --config compose.yaml --config default.vcl
+          docker exec varnish-varnish-1 varnishlog -d -g request -i Begin,Link,ReqURL,ReqMethod,VCL_call,VCL_return,RespStatus,BereqURL,BerespStatus > "$output/varnish.vsl" 2>&1 || true
+          python v5/adapters/varnish/parse_vsl.py --input "$output/varnish.vsl" --output "$output/vsl-summary.json"
+          docker compose -f "$compose" ps > "$output/compose-ps.txt"
+          docker compose -f "$compose" logs --no-color > "$output/docker-compose.log"
+          docker compose -f "$compose" images > "$output/images.txt"
+          for image_id in $(docker compose -f "$compose" images -q | sort -u); do docker image inspect "$image_id" --format '{{json .RepoDigests}} {{.Id}} {{.Os}}/{{.Architecture}}' >> "$output/image-provenance.txt"; done
+          docker compose -f "$compose" down -v
+
+      - name: Run ATS read-while-writer pilot and confirmatory campaigns
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose="v5/adapters/traffic-server/compose.yaml"
+          output="v5/research/phase-6/artifacts/traffic-server-rww"
+          mkdir -p "$output"
+          docker compose -f "$compose" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8289/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8083/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" ps; docker compose -f "$compose" logs; exit 1; fi
+          # ATS documents traffic_ctl config reload as the activation step for
+          # custom logging.yaml changes. Reload explicitly after the container
+          # is healthy so the test does not depend on startup loading behavior.
+          docker exec traffic-server-trafficserver-1 traffic_ctl config reload -m
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir
+          docker exec traffic-server-trafficserver-1 sh -c 'test -r /opt/etc/trafficserver/logging.yaml && echo "custom logging.yaml is mounted and readable"'
+          mkdir -p "$output"
+          for spec in proxy.config.cache.enable_read_while_writer=1 proxy.config.http.cache.max_open_read_retries=-1 proxy.config.http.cache.open_read_retry_time=50 proxy.config.http.cache.open_write_fail_action=5; do
+            record="${spec%%=*}"
+            expected="${spec#*=}"
+            actual="$(docker exec traffic-server-trafficserver-1 traffic_ctl config get "$record" | awk -F': ' '{print $NF}')"
+            echo "$record=$actual" | tee -a "$output/effective-records.txt"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "effective ATS record mismatch: $record expected $expected got $actual" >&2
+              exit 1
+            fi
+          done
+          bash v5/adapters/run-pilot-campaign.sh --adapter-dir v5/adapters/traffic-server --proxy-url http://127.0.0.1:8083 --origin-control-url http://127.0.0.1:8289 --proxy-image trafficserver/trafficserver:10.2.1@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220 --output-root "$output/pilot" --config compose.yaml --config records.yaml --config remap.config
+          bash v5/adapters/run-confirmatory-campaign.sh --adapter-dir v5/adapters/traffic-server --proxy-url http://127.0.0.1:8083 --origin-control-url http://127.0.0.1:8289 --proxy-image trafficserver/trafficserver:10.2.1@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220 --output-root "$output/confirmatory" --config compose.yaml --config records.yaml --config remap.config
+          bash v5/adapters/run-phase6-schedule.sh --adapter-dir v5/adapters/traffic-server --proxy-url http://127.0.0.1:8083 --origin-control-url http://127.0.0.1:8289 --proxy-image trafficserver/trafficserver:10.2.1@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220 --output-root "$output/schedule" --scenario v5/research/phase-6/phase6-progressive-t1-homogeneous.example.yaml --scenario v5/research/phase-1/examples/progressive-t2-large-first-chunk.example.yaml --config compose.yaml --config records.yaml --config remap.config
+          docker exec traffic-server-trafficserver-1 traffic_ctl metric match proxy.process > "$output/cache-metrics.txt" 2>&1 || true
+          log_path="$(docker exec traffic-server-trafficserver-1 sh -c "find / -type f -name 'remnant-cache*' 2>/dev/null | head -n 1")"
+          if [[ -z "$log_path" ]]; then
+            echo "ATS remnant-cache transaction log was not created" >&2
+            echo "=== ATS logging configuration ===" >&2
+            docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled >&2 || true
+            docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir >&2 || true
+            docker exec traffic-server-trafficserver-1 sh -c 'ls -la /opt/etc/trafficserver/logging.yaml /opt/var/log/trafficserver /var/log/trafficserver 2>&1; echo "=== ATS diagnostics log ==="; cat /opt/var/log/trafficserver/diags.log 2>&1; echo "=== Matching files ==="; find /opt -type f \( -name "*remnant*" -o -name "diags.log" \) 2>/dev/null | head -n 40' >&2 || true
+            echo "=== ATS container stdout/stderr ===" >&2
+            docker logs traffic-server-trafficserver-1 >&2 || true
+            exit 1
+          fi
+          docker cp "traffic-server-trafficserver-1:$log_path" "$output/remnant-cache.log"
+          python v5/adapters/traffic-server/parse_cache_log.py --input "$output/remnant-cache.log" --output "$output/remnant-cache-summary.json"
+          docker compose -f "$compose" ps > "$output/compose-ps.txt"
+          docker compose -f "$compose" logs --no-color > "$output/docker-compose.log"
+          docker compose -f "$compose" images > "$output/images.txt"
+          for image_id in $(docker compose -f "$compose" images -q | sort -u); do docker image inspect "$image_id" --format '{{json .RepoDigests}} {{.Id}} {{.Os}}/{{.Architecture}}' >> "$output/image-provenance.txt"; done
+          docker compose -f "$compose" down -v
+
+      - name: Run isolated ATS open-read-retry treatment
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose="v5/adapters/traffic-server/compose.yaml"
+          override="v5/adapters/traffic-server/compose.open-read-retry.yaml"
+          output="v5/research/phase-6/artifacts/traffic-server-open-read-retry"
+          mkdir -p "$output"
+          docker compose -f "$compose" -f "$override" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8289/healthz >/dev/null && curl --fail --silent -H 'Host: remnant.test' http://127.0.0.1:8083/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" -f "$override" ps; docker compose -f "$compose" -f "$override" logs; exit 1; fi
+          # The isolated treatment is a fresh ATS process: reload the mounted
+          # custom logging.yaml here as well as in the RWW treatment.
+          docker exec traffic-server-trafficserver-1 traffic_ctl config reload -m
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir
+          docker exec traffic-server-trafficserver-1 sh -c 'test -r /opt/etc/trafficserver/logging.yaml && echo "custom logging.yaml is mounted and readable"'
+          mkdir -p "$output"
+          for spec in proxy.config.cache.enable_read_while_writer=0 proxy.config.http.cache.max_open_read_retries=5 proxy.config.http.cache.open_read_retry_time=50 proxy.config.http.cache.open_write_fail_action=0; do
+            record="${spec%%=*}"
+            expected="${spec#*=}"
+            actual="$(docker exec traffic-server-trafficserver-1 traffic_ctl config get "$record" | awk -F': ' '{print $NF}')"
+            echo "$record=$actual" | tee -a "$output/effective-records.txt"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "effective ATS record mismatch: $record expected $expected got $actual" >&2
+              exit 1
+            fi
+          done
+          cd v5/adapters/traffic-server
+          for scenario in ../../research/phase-1/examples/pilot-homogeneous-eligible.example.yaml ../../research/phase-1/examples/pilot-mixed-tenant.example.yaml ../../research/phase-1/examples/E07-auth-no-permission.example.yaml ../../research/phase-1/examples/E07-auth-public.example.yaml; do
+            name="$(basename "$scenario" .example.yaml)"
+            run_dir="../../research/phase-6/artifacts/traffic-server-open-read-retry/$name"
+            bash ../run-campaign.sh --scenario "$scenario" --proxy-url http://127.0.0.1:8083 --origin-control-url http://127.0.0.1:8289 --proxy-image trafficserver/trafficserver:10.2.1@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220 --config compose.yaml --config compose.open-read-retry.yaml --config records-open-read-retry.yaml --config remap.config --output-dir "$run_dir"
+            shopt -s nullglob
+            runner_files=("$run_dir"/trial-*.jsonl)
+            origin_files=("$run_dir"/origin-trial-*.jsonl)
+            if [[ ${#runner_files[@]} -eq 0 || ${#origin_files[@]} -eq 0 ]]; then
+              echo "missing runner/origin event files for $name" >&2
+              exit 1
+            fi
+            analysis_args=(--scenario "$scenario" --results "$run_dir/recipient-results.json" --output "$run_dir/analysis-report.json")
+            for event_file in "${runner_files[@]}"; do analysis_args+=(--runner-events "$event_file"); done
+            for event_file in "${origin_files[@]}"; do analysis_args+=(--origin-events "$event_file"); done
+            remnant-analyze "${analysis_args[@]}"
+          done
+          cd "$GITHUB_WORKSPACE"
+          docker exec traffic-server-trafficserver-1 traffic_ctl metric match proxy.process > "$output/cache-metrics.txt" 2>&1 || true
+          # This isolated four-scenario treatment can finish before ATS's
+          # transaction-log buffer is flushed. Record the configured interval
+          # and allow it to flush before searching for the native log.
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.max_secs_per_buffer
+          sleep 10
+          log_path="$(docker exec traffic-server-trafficserver-1 sh -c "find / -type f -name 'remnant-cache*' 2>/dev/null | head -n 1")"
+          if [[ -z "$log_path" ]]; then
+            echo "ATS remnant-cache transaction log was not created" >&2
+            echo "=== ATS logging configuration ===" >&2
+            docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled >&2 || true
+            docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir >&2 || true
+            docker exec traffic-server-trafficserver-1 sh -c 'ls -la /opt/etc/trafficserver/logging.yaml /opt/var/log/trafficserver /var/log/trafficserver 2>&1; echo "=== ATS diagnostics log ==="; cat /opt/var/log/trafficserver/diags.log 2>&1; echo "=== Matching files ==="; find /opt -type f \( -name "*remnant*" -o -name "diags.log" \) 2>/dev/null | head -n 40' >&2 || true
+            echo "=== ATS container stdout/stderr ===" >&2
+            docker logs traffic-server-trafficserver-1 >&2 || true
+            exit 1
+          fi
+          docker cp "traffic-server-trafficserver-1:$log_path" "$output/remnant-cache.log"
+          python v5/adapters/traffic-server/parse_cache_log.py --input "$output/remnant-cache.log" --output "$output/remnant-cache-summary.json"
+          docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log"
+          docker compose -f "$compose" -f "$override" images > "$output/images.txt"
+          docker compose -f "$compose" -f "$override" down -v
+
+      - name: Upload Phase 6 research evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v5-phase-6-research-evidence
+          path: v5/research/phase-6/artifacts/
+          if-no-files-found: warn
+          retention-days: 30

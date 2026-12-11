@@ -1,0 +1,13 @@
+# Isolated ATS open-read-retry treatment.
+# Read-while-writer is disabled so this experiment measures the retry window
+# independently rather than conflating it with partial-object delivery.
+records:
+  cache:
+    enable_read_while_writer: 0
+  http:
+    background_fill_active_timeout: 0
+    background_fill_completed_threshold: 0.0
+    cache:
+      max_open_read_retries: 5
+      open_read_retry_time: 50
+      open_write_fail_action: 0

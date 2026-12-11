@@ -1,5 +1,5 @@
 schema_version: "1.0.0"
-status: "phase-5-baseline-validated-with-explicit-capability-boundaries"
+status: "phase-7-bounded-cross-proxy-pilot-varnish-t1-confirmatory-and-additive-t2-diagnostic-pilots-audited; t2-root-cause-and-confirmatory-matrix-open"
 evidence_grades:
   A: "Direct proxy-internal or stable correlated native attachment event"
   B: "Multiple correlated observations support attachment but do not expose it directly"
@@ -35,24 +35,26 @@ proxies:
     attachment_evidence: "A-for-native-PCF-AddClient-registration-only; C-for-response-correlation; no general E10 claim"
     observations: ["Trickster access logs and cache status", "origin IDs/counts", "client first-byte/chunk observations"]
     caveats: ["conservative refusal conditions are release-specific", "Vary headers must be included in cache_key_headers", "never infer attachment from simultaneous dispatch", "T2 result is five homogeneous repetitions with 8 KiB first chunk; do not generalize to E10 mixed eligibility", "T1 header-before-body remains a pinned v2.2.0 PCF boundary", "tested image digest: ghcr.io/trickstercache/trickster@sha256:5ff59f5167e5ca1240d75f8c1973af277b1d950cdad415bffe271ce5947c4746"]
-    v5_validation: "pilot-confirmatory-and-native-t2-diagnostic-passed; extended-e01-e10-matrix-open"
+    v5_validation: "phase7-e10-progressive-large-first-chunk-t2-mixed-and-all-ineligible-five-trial-cells-valid; mixed-same-tenant-follower-correct-reuse-and-cross-tenant-follower-correct-partition; all-ineligible-followers-correct-partition; homogeneous-instrumented-uninstrumented-t2-outcome-equivalence-passed-five-trials-per-arm; 10-pcf-client-registrations-before-gate-release; latency-only-descriptive-delta; registration-not-delivery-proof; standard-e10-t1-t2-schedules-observational-timeout"
   varnish:
     release_priority: extended
+    target_version: "9.1.0 (LTS); linux/amd64 digest pinned: varnish@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff"
     mechanism: "busy objects and waiting lists"
-    phases: {T0: "documented-concept", T1: "candidate-while-object-busy", T2: "candidate-while-object-busy"}
+    phases: {T0: "documented-concept", T1: "candidate-while-object-busy", T2: "original-8KiB-client-first-chunk-intermittently-times-out; additive-16/24/32KiB-five-trial-diagnostic-cells-valid"}
     delivery_mode: "wait-for-object-availability"
     progressive_delivery: false
-    attachment_evidence: "C-or-U-until-correlated-VSL-or-instrumentation"
-    observations: ["VSL transactions", "backend request counts", "client response capture"]
-    caveats: ["VCL changes behaviour", "waiting list is not progressive streaming"]
-    v5_validation: pending
+    attachment_evidence: "C-only for request/backend VSL response-path correlation; no direct waiter-attachment evidence"
+    observations: ["VSL request/backend transaction links", "backend request counts", "client response capture", "deterministic recipient oracle"]
+    caveats: ["custom VCL explicitly enforces RFC 9111 Authorization shared-cache directives for synthetic credentials", "the confirmatory baseline test VCL omits tenant from vcl_hash; the mitigation variant adds X-Remnant-Context-Tenant while retaining host and URL inputs", "the result is configuration-specific, not a universal Varnish vulnerability or product-default claim", "Hit-For-Miss and pass paths are negative controls, not successful reuse", "waiting-list backend links do not prove which followers attached", "T1/T2 schedule results are recorded independently from follower progressive delivery", "8KiB T2 client-first-chunk barrier remains intermittent; 4KiB fetch_chunksize override did not resolve it; VSL FetchError insufficient-bytes follows runner timeout cleanup", "16/24/32KiB additive T2 diagnostic variants produced five valid trials each in run 74, but earlier 16/24KiB attempts also timed out; do not infer a deterministic payload-size threshold or resolved root cause"]
+    v5_validation: "phase6-baseline-audited; phase7-e10-t1-mixed-and-all-ineligible-five-trial-pilots-valid; 100-trial-t1-confirmatory-baseline-vcl-unauthorized-cross-tenant-reuse-100-of-100-trials; tenant-partitioned-vcl-zero-unauthorized-reuse-in-100-of-100-trials-and-correct-partition-100-of-100; same-tenant-eligible-reuse-preserved; original-8KiB-t2-mixed-and-all-ineligible-intermittently-invalid-client-first-chunk-barrier-timeout; fetch_chunksize-4KiB-override-no-resolution; additive-16/24/32KiB-t2-diagnostic-five-cells-valid-five-trials-each-in-final-run; mixed-same-tenant-correct-reuse-and-cross-tenant-unauthorized-reuse; all-ineligible-followers-unauthorized-reuse; VSL-length-stream-and-cleanup-insufficient-bytes; root-cause-unresolved; broader-t2-confirmatory-matrix-open"
   apache_traffic_server:
     release_priority: extended
+    target_version: "10.2.1; linux/amd64 digest pinned: trafficserver/trafficserver@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220"
     mechanism: "read-while-writer and open-read-retry"
-    phases: {T0: "conditional", T1: "documented-conditional", T2: "documented-conditional"}
+    phases: {T0: "candidate-under-test", T1: "five-trial-schedule-probe-wired", T2: "five-trial-large-first-chunk-schedule-probe-wired"}
     delivery_mode: "progressive-from-partially-filled-cache-when-enabled"
     progressive_delivery: "documented-but-v5-unverified"
-    attachment_evidence: "B-or-C-pending-plugin-or-correlated-native-observation"
-    observations: ["ATS transaction logs/statistics", "origin IDs/counts", "client chunk observations", "optional plugin"]
-    caveats: ["Set cache/read-while-writer/background-fill settings explicitly", "not identical to Squid collapsed forwarding"]
-    v5_validation: pending
+    attachment_evidence: "C/U; transaction metrics and client/origin correlation only; no native follower-registration claim"
+    observations: ["ATS cache metrics", "origin IDs/counts", "client chunk observations", "recipient oracle reports"]
+    caveats: ["RWW treatment sets open_write_fail_action=5 with read-while-writer", "open-read-retry isolated with RWW disabled, five retries and 50 ms interval", "ATS does not expose read-while-writer until response headers and cacheability are determined", "not identical to Squid collapsed forwarding"]
+    v5_validation: "phase6-baseline-audited; phase7-e10-mixed-and-all-ineligible-t1-t2-five-trial-cells-valid; mixed-eligible-follower-correct-fallback-and-cross-tenant-follower-correct-partition; all-ineligible-followers-correct-partition; no-direct-attachment-event"

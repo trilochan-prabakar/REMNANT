@@ -1,0 +1,131 @@
+name: REMNANT V5 Phase 6 Adapter Smoke
+
+on:
+  pull_request:
+    paths:
+      - "v5/adapters/varnish/**"
+      - "v5/adapters/traffic-server/**"
+      - "v5/adapters/nginx/Dockerfile.origin"
+      - ".github/workflows/v5-phase-6-adapter-smoke.yml"
+  push:
+    paths:
+      - "v5/adapters/varnish/**"
+      - "v5/adapters/traffic-server/**"
+      - "v5/adapters/nginx/Dockerfile.origin"
+      - ".github/workflows/v5-phase-6-adapter-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adapter-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install adapter test dependencies
+        run: python -m pip install pytest
+
+      - name: Validate Varnish parser and Compose configurations
+        run: |
+          python -m pytest -q v5/adapters/varnish/test_parse_vsl.py
+          docker compose -f v5/adapters/varnish/compose.yaml config --quiet
+          docker compose -f v5/adapters/traffic-server/compose.yaml config --quiet
+          docker compose -f v5/adapters/traffic-server/compose.yaml -f v5/adapters/traffic-server/compose.open-read-retry.yaml config --quiet
+
+      - name: Prepare evidence directory
+        run: mkdir -p v5/research/phase-6/artifacts/smoke/varnish v5/research/phase-6/artifacts/smoke/traffic-server
+
+      - name: Start Varnish adapter
+        run: docker compose -f v5/adapters/varnish/compose.yaml up --build -d
+
+      - name: Wait for Varnish and run route smoke test
+        working-directory: v5/adapters/varnish
+        run: |
+          set -euo pipefail
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && \
+               curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f compose.yaml ps
+            docker compose -f compose.yaml logs
+            exit 1
+          fi
+          python smoke_test.py
+
+      - name: Capture Varnish logs and image provenance
+        if: always()
+        run: |
+          docker compose -f v5/adapters/varnish/compose.yaml ps > v5/research/phase-6/artifacts/smoke/varnish/compose-ps.txt || true
+          docker compose -f v5/adapters/varnish/compose.yaml logs --no-color > v5/research/phase-6/artifacts/smoke/varnish/docker-compose.log || true
+          docker compose -f v5/adapters/varnish/compose.yaml images > v5/research/phase-6/artifacts/smoke/varnish/images.txt || true
+          for image_id in $(docker compose -f v5/adapters/varnish/compose.yaml images -q | sort -u); do
+            docker image inspect "$image_id" --format '{{json .RepoDigests}} {{.Id}} {{.Os}}/{{.Architecture}}' >> v5/research/phase-6/artifacts/smoke/varnish/image-provenance.txt || true
+          done
+
+      - name: Capture Varnish VSL and stop adapter
+        if: always()
+        run: |
+          mkdir -p v5/research/phase-6/artifacts/smoke/varnish
+          docker exec varnish-varnish-1 varnishlog -d -g request -i Begin,Link,ReqURL,ReqMethod,VCL_call,VCL_return,RespStatus,BereqURL,BerespStatus > v5/research/phase-6/artifacts/smoke/varnish/varnish.vsl 2>&1 || true
+          python v5/adapters/varnish/parse_vsl.py --input v5/research/phase-6/artifacts/smoke/varnish/varnish.vsl --output v5/research/phase-6/artifacts/smoke/varnish/vsl-summary.json || true
+          docker compose -f v5/adapters/varnish/compose.yaml down -v
+
+      - name: Start ATS adapter
+        run: docker compose -f v5/adapters/traffic-server/compose.yaml up --build -d
+
+      - name: Wait for ATS and run route smoke test
+        working-directory: v5/adapters/traffic-server
+        run: |
+          set -euo pipefail
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8289/healthz >/dev/null && \
+               curl --fail --silent http://127.0.0.1:8083/healthz >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f compose.yaml ps
+            docker compose -f compose.yaml logs
+            exit 1
+          fi
+          python smoke_test.py
+
+      - name: Capture ATS logs and image provenance
+        if: always()
+        run: |
+          docker compose -f v5/adapters/traffic-server/compose.yaml ps > v5/research/phase-6/artifacts/smoke/traffic-server/compose-ps.txt || true
+          docker compose -f v5/adapters/traffic-server/compose.yaml logs --no-color > v5/research/phase-6/artifacts/smoke/traffic-server/docker-compose.log || true
+          docker compose -f v5/adapters/traffic-server/compose.yaml images > v5/research/phase-6/artifacts/smoke/traffic-server/images.txt || true
+          docker exec traffic-server-trafficserver-1 traffic_ctl metric match proxy.process > v5/research/phase-6/artifacts/smoke/traffic-server/cache-metrics.txt 2>&1 || true
+          for image_id in $(docker compose -f v5/adapters/traffic-server/compose.yaml images -q | sort -u); do
+            docker image inspect "$image_id" --format '{{json .RepoDigests}} {{.Id}} {{.Os}}/{{.Architecture}}' >> v5/research/phase-6/artifacts/smoke/traffic-server/image-provenance.txt || true
+          done
+
+      - name: Upload Phase 6 smoke logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v5-phase-6-adapter-smoke-logs
+          path: v5/research/phase-6/artifacts/smoke/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop ATS adapter
+        if: always()
+        run: docker compose -f v5/adapters/traffic-server/compose.yaml down -v
