@@ -143,6 +143,12 @@ jobs:
             sleep 1
           done
           if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" -f "$override" ps; docker compose -f "$compose" -f "$override" logs; exit 1; fi
+          # The isolated treatment is a fresh ATS process: reload the mounted
+          # custom logging.yaml here as well as in the RWW treatment.
+          docker exec traffic-server-trafficserver-1 traffic_ctl config reload
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir
+          docker exec traffic-server-trafficserver-1 sh -c 'test -r /opt/etc/trafficserver/logging.yaml && echo "custom logging.yaml is mounted and readable"'
           cd v5/adapters/traffic-server
           for scenario in ../../research/phase-1/examples/pilot-homogeneous-eligible.example.yaml ../../research/phase-1/examples/pilot-mixed-tenant.example.yaml ../../research/phase-1/examples/E07-auth-no-permission.example.yaml ../../research/phase-1/examples/E07-auth-public.example.yaml; do
             name="$(basename "$scenario" .example.yaml)"
@@ -168,7 +174,7 @@ jobs:
             echo "=== ATS logging configuration ===" >&2
             docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled >&2 || true
             docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir >&2 || true
-            docker exec traffic-server-trafficserver-1 sh -c 'ls -la /opt/etc/trafficserver/logging.yaml /opt/var/log/trafficserver /var/log/trafficserver 2>&1; find /opt -type f -name "*remnant*" -o -name "diags.log" 2>/dev/null | head -n 40' >&2 || true
+            docker exec traffic-server-trafficserver-1 sh -c 'ls -la /opt/etc/trafficserver/logging.yaml /opt/var/log/trafficserver /var/log/trafficserver 2>&1; echo "=== ATS diagnostics log ==="; cat /opt/var/log/trafficserver/diags.log 2>&1; echo "=== Matching files ==="; find /opt -type f \( -name "*remnant*" -o -name "diags.log" \) 2>/dev/null | head -n 40' >&2 || true
             echo "=== ATS container stdout/stderr ===" >&2
             docker logs traffic-server-trafficserver-1 >&2 || true
             exit 1
