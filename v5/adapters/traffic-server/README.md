@@ -87,3 +87,17 @@ No Authorization, Cookie, or raw tenant credential headers are included. The par
 The Phase 6 workflow archives the raw ATS log and parsed JSON summary for both read-while-writer and isolated open-read-retry runs. These are native transaction-level indicators, not direct follower-registration callbacks. In particular, `cccs=1` means ATS reports a collapse attempt followed by a cache hit on a subsequent read; it does not independently identify a leader/follower pair or prove application-level authorization.
 
 The first runtime attempt (workflow run `48612395396`) completed the ATS recipient campaigns but failed because the custom `remnant-cache` transaction log was not found; the open-read-retry stage was consequently skipped. The uploaded artifact was inspected and contains the experiment reports but no raw ATS transaction log or parsed summary. This is an instrumentation collection failure, not a correctness failure. Commit `6842af10aedff286f49de5ed5370971cca66970c` adds an explicit `traffic_ctl config reload` after readiness and diagnostic capture for the next run. The addition remains **implemented but not yet runtime-validated**.
+
+
+### Native cache logging — final runtime validation (2026-12-11)
+
+The logging integration is now runtime-validated. Phase 6 Research Campaign [run #127](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48710407020) completed all ten steps successfully. Its artifact (`16486521016`, SHA-256 `5d0f6a249220f68beda696bfe8d5e2e1d1e05a98e9ba660c504fb4be644dd41e`) contains both raw ATS logs and parsed summaries.
+
+- Read-while-writer: 777 raw transaction rows, all 12 columns; `HIT_RWW=347`, `HIT_RAM=8`, `MISS=417`, `MISS_HTTP_NON_CACHE=5`.
+- Isolated open-read-retry: 51 raw transaction rows, all 12 columns; `HIT_RAM=25`, `MISS=26`.
+- Parsed summary record counts match the raw log row counts in both treatments.
+- Runtime effective records matched the intended independent configurations: RWW (`enable_read_while_writer=1`, `max_open_read_retries=-1`, `open_write_fail_action=5`) and open-read-retry (`enable_read_while_writer=0`, `max_open_read_retries=5`, `open_write_fail_action=0`); both used a 50 ms retry interval.
+
+No `cccs=1` records were observed. The `HIT_RWW` values are ATS-native cache-state indicators, not direct follower-registration proof or evidence of recipient authorization. Recipient correctness continues to be determined by the application-level oracle.
+
+**Status:** native logging implementation and runtime validation complete; raw evidence and parsed summaries archived in Phase 6 run #127.
