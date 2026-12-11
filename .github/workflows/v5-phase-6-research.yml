@@ -115,7 +115,7 @@ jobs:
             echo "=== ATS logging configuration ===" >&2
             docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled >&2 || true
             docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir >&2 || true
-            docker exec traffic-server-trafficserver-1 sh -c 'ls -la /opt/etc/trafficserver/logging.yaml /opt/var/log/trafficserver /var/log/trafficserver 2>&1; find /opt -type f -name "*remnant*" -o -name "diags.log" 2>/dev/null | head -n 40' >&2 || true
+            docker exec traffic-server-trafficserver-1 sh -c 'ls -la /opt/etc/trafficserver/logging.yaml /opt/var/log/trafficserver /var/log/trafficserver 2>&1; echo "=== ATS diagnostics log ==="; cat /opt/var/log/trafficserver/diags.log 2>&1; echo "=== Matching files ==="; find /opt -type f \( -name "*remnant*" -o -name "diags.log" \) 2>/dev/null | head -n 40' >&2 || true
             echo "=== ATS container stdout/stderr ===" >&2
             docker logs traffic-server-trafficserver-1 >&2 || true
             exit 1
