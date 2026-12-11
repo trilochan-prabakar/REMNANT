@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 7 Research Plan
 
-**Status:** P7.1–P7.8 bounded campaign closeout complete. Eight valid five-trial E10 pilot cells plus four 100-trial Varnish T1 baseline/mitigation cells are audited; the homogeneous Trickster T2 instrumentation equivalence control also passed. Varnish T2 and other observational-timeout cells remain explicitly unvalidated; broader T2 confirmation remains open. See [Phase 7 closeout](phase-7-closeout-2026-12-10.md).
+**Status:** P7.1–P7.8 bounded campaign closeout complete. Eight original valid five-trial E10 pilot cells plus four 100-trial Varnish T1 baseline/mitigation cells are audited. A 2026-12-11 Varnish T2 diagnostic added five valid five-trial size-variant cells (16/24/32 KiB; 25 trials/75 rows). The original 8 KiB T2 scenarios still intermittently fail the client first-chunk barrier; the underlying root cause and broader T2 confirmation remain open. See [Phase 7 closeout](phase-7-closeout-2026-12-10.md) and [Varnish T2 diagnostic](varnish-t2-diagnostic-2026-12-11.md).
 **Branch:** `research/v5-phase-6-advanced-proxies`
 **Baseline:** Phase 6 adapter integration and baseline campaign exit, commit `8b96da35775d2abf5c9858a36813179914216902`.
 
@@ -44,10 +44,11 @@ These are hypotheses, not findings.
 - Require validation tests for scenario parsing, unique identities, context mapping, chunk counts and policy labels.
 
 ### P7.3 — Varnish T2 diagnosis
-- Reproduce the historical failure against the exact pinned image/configuration and retain the runner exit/log/partial output.
-- Identify whether failure is a phase-gate timeout, origin/runner contract issue, proxy behavior or analysis validity issue.
-- Only count a rerun when a complete runner result and deterministic analysis report exist.
-- Do not lower timeouts or relax acceptance just to turn the cell green; change a parameter only with an explicit diagnosis and record it.
+- Reproduce the historical failure against the exact pinned image/configuration and retain the runner exit/log/partial output. **Done:** the original 8 KiB E10 T2 cells still intermittently time out.
+- Capture origin events and Varnish VSL to separate origin writes, backend fetch state and client-visible delivery. **Done:** VSL confirms `length stream`; the `insufficient bytes` fetch error follows runner cleanup/abort and is not the initial cause.
+- Compare additive 16/24/32 KiB first-chunk diagnostic scenarios and a 4 KiB `fetch_chunksize` override. **Done:** five size-variant cells passed five trials each in run #74; 16/24 KiB also failed in earlier independent attempts, and the 4 KiB override did not remove 8 KiB failures.
+- The root cause remains unresolved; do not claim a deterministic size threshold. Only count a rerun when a complete runner result and deterministic analysis report exist.
+- Do not lower timeouts or relax acceptance just to turn the cell green; every diagnostic parameter change is versioned and recorded.
 
 ### P7.4 — Native attachment instrumentation feasibility
 - Start with existing Trickster Progressive PCF AddClient evidence as the positive control.
@@ -112,6 +113,7 @@ Workflow success means the workflow completed; it does not mean every cell passe
 4. Diagnose Varnish T2 with retained failure evidence.
 5. Run a five-repetition E10 pilot on the strongest supported progressive target.
 6. Expand only after pilot validity and observability are independently confirmed.
+7. For Varnish T2, retain the original 8 KiB timeout cells and the five valid 16/24/32 KiB diagnostic cells as separate strata; pursue root-cause instrumentation before confirmatory expansion.
 
 ## 8. Source records
 
@@ -119,6 +121,7 @@ Workflow success means the workflow completed; it does not mean every cell passe
 - [Phase 6 closeout audit](phase-6-closeout-audit-2026-12-10.md)
 - [Phase 7.4 native attachment feasibility](p7-4-native-attachment-feasibility.md)
 - [Phase 7 closeout and evidence audit](phase-7-closeout-2026-12-10.md)
+- [Varnish T2 client-first-chunk diagnostic — 2026-12-11](varnish-t2-diagnostic-2026-12-11.md)
 - [Phase 6 plan](phase-6-plan.md)
 - [Phase 1 research specification](../phase-1/02-research-specification.md)
 - [Frozen E01–E10 matrix](../phase-1/04-experiment-matrix.yaml)
@@ -131,4 +134,4 @@ Workflow success means the workflow completed; it does not mean every cell passe
 
 ## 9. Phase 7 execution and closeout
 
-The bounded cross-proxy pilot, Varnish T1 100-repetition baseline/mitigation confirmation, homogeneous Trickster T2 instrumentation-equivalence control, invalid-cell accounting, registry audit and paper-contribution review are closed in [Phase 7 closeout](phase-7-closeout-2026-12-10.md). Phase 7 completion does not imply that every proxy/phase cell was executable or valid. Varnish T2 and other observational-timeout boundaries remain explicit; no confirmatory claim is made for those cells.
+The bounded cross-proxy pilot, Varnish T1 100-repetition baseline/mitigation confirmation, homogeneous Trickster T2 instrumentation-equivalence control, and five additive Varnish T2 size-diagnostic pilot cells are recorded in [Phase 7 closeout](phase-7-closeout-2026-12-10.md). Phase 7 completion does not imply that every proxy/phase cell was executable or valid. The original 8 KiB Varnish T2 cells remain intermittent/invalid, the root cause is unresolved, and broader T2 confirmation remains open.
