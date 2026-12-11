@@ -88,3 +88,40 @@ The failure is an instrumentation-collection failure, not an ATS correctness fai
 A follow-up diagnostic change was committed as `6842af10aedff286f49de5ed5370971cca66970c`. It explicitly runs `traffic_ctl config reload` after ATS readiness, records the active logging settings, verifies the mounted configuration, and dumps ATS configuration, filesystem and container diagnostics if the custom log is still absent. This follows ATS 10.2 documentation, which specifies `traffic_ctl config reload` to apply custom `logging.yaml` changes. The follow-up workflow has not yet been executed; runtime validation remains pending.
 
 **Current status: implemented; first runtime attempt failed at log discovery; diagnostic fix committed; not yet runtime-validated.**
+
+
+## Final runtime validation — 2026-12-11
+
+The corrected instrumentation was exercised in Phase 6 Research Campaign [run #127](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48710407020), on branch `research/v5-phase-6-advanced-proxies`, source revision `735a1d1f2aa3d32e8d8e3bd86113681878ded626`. All ten workflow steps completed successfully, including Varnish campaigns, ATS read-while-writer campaigns, isolated ATS open-read-retry, and evidence upload.
+
+The final artifact is `remnant-v5-phase-6-research-evidence`, artifact ID `16486521016`, 2,201,495 bytes, 1,343 archived files, SHA-256 `5d0f6a249220f68beda696bfe8d5e2e1d1e05a98e9ba660c504fb4be644dd41e`.
+
+### Raw native-log validation
+
+Both ATS treatments contain a nonempty `remnant-cache.log`, an `effective-records.txt`, and a parsed `remnant-cache-summary.json`.
+
+| Validation | Read-while-writer | Open-read-retry |
+|---|---:|---:|
+| Effective `enable_read_while_writer` | 1 | 0 |
+| Effective `max_open_read_retries` | -1 | 5 |
+| Effective `open_read_retry_time` | 50 | 50 |
+| Effective `open_write_fail_action` | 5 | 0 |
+| Parsed native transaction records | 777 | 51 |
+| Raw log data rows | 777 | 51 |
+| Columns per row (including header) | 12 | 12 |
+| `pssc=200` rows | 777 | 51 |
+| `cccs=1` rows | 0 | 0 |
+
+The parser summary record counts exactly match the raw log data-row counts. The effective runtime record checks matched all eight expected treatment values.
+
+Cache-mode distributions:
+- Read-while-writer: `HIT_RWW=347`, `HIT_RAM=8`, `MISS=417`, `MISS_HTTP_NON_CACHE=5`.
+- Open-read-retry: `HIT_RAM=25`, `MISS=26`.
+
+The native log therefore provides direct ATS-reported `HIT_RWW` transaction classifications in the RWW treatment. It does **not** provide positive `cccs=1` collapse-success observations in either treatment. Do not claim native proof of collapse/follower attachment from this run. `HIT_RWW` remains a proxy-native cache-state indicator and does not prove application authorization or representation correctness; those remain recipient-oracle questions.
+
+### Final acceptance result
+
+All six runtime acceptance conditions are met for the logging integration: ATS loaded the custom configuration; raw files were created; the expected 12-column schema was present; parser summaries matched raw row counts; the two independent treatments produced nonempty native evidence; and the artifact was uploaded with a verified SHA-256 digest. The campaign is a logging integration and treatment-validation run, not a randomized measurement of instrumentation overhead.
+
+**Final status: implemented, runtime-validated, and archived.** This closes the Phase 6 ATS native logging instrumentation task. It does not upgrade the broader REMNANT novelty claim or close the remaining Phase 5/Phase 7 research questions.
