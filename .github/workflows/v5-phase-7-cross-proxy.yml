@@ -64,7 +64,8 @@ jobs:
             v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-32k-first-chunk.example.yaml \
             v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-16k-first-chunk.example.yaml \
             v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-24k-first-chunk.example.yaml \
-            v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-24k-first-chunk.example.yaml; do
+            v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-24k-first-chunk.example.yaml \
+            v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-32k-first-chunk.example.yaml; do
             cargo run --quiet --manifest-path v5/runner-rust/Cargo.toml -- validate --scenario "$scenario"
           done
 
@@ -187,6 +188,7 @@ jobs:
             --scenario v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-16k-first-chunk.example.yaml \
             --scenario v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-24k-first-chunk.example.yaml \
             --scenario v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-24k-first-chunk.example.yaml \
+            --scenario v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-32k-first-chunk.example.yaml \
             --config compose.yaml --config default.vcl
           kill "$vsl_pid" 2>/dev/null || true
           wait "$vsl_pid" 2>/dev/null || true
