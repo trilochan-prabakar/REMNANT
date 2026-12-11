@@ -196,6 +196,43 @@ jobs:
           test -s "$output/varnishlog.raw.txt"
           docker compose -f "$compose" ps > "$output/compose-ps.txt"
 
+      - name: Run direct-origin T2 control (bypass Varnish)
+        shell: bash
+        run: |
+          set -uo pipefail
+          compose="v5/adapters/varnish/compose.yaml"
+          override="v5/adapters/varnish/compose.t2-origin-direct.yaml"
+          output="v5/research/phase-7/artifacts/varnish-t2-origin-direct-control"
+          mkdir -p "$output"
+          cleanup() {
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" -f "$override" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" -f "$override" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" -f "$override" config --quiet
+          docker compose -f "$compose" -f "$override" up --build -d origin
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8088/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          bash v5/adapters/run-phase6-schedule.sh \
+            --adapter-dir v5/adapters/varnish \
+            --proxy-url http://127.0.0.1:8088 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image origin-go-direct-control-no-proxy \
+            --output-root "$output" \
+            --scenario v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --config compose.yaml --config compose.t2-origin-direct.yaml
+          docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+
       - name: Run Apache Traffic Server 10.2.1 E10 controls
         shell: bash
         run: |
