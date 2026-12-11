@@ -73,13 +73,6 @@ jobs:
             sleep 1
           done
           if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" ps; docker compose -f "$compose" logs; exit 1; fi
-          # ATS documents traffic_ctl config reload as the activation step for
-          # custom logging.yaml changes. Reload explicitly after the container
-          # is healthy so the test does not depend on startup loading behavior.
-          docker exec traffic-server-trafficserver-1 traffic_ctl config reload
-          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled
-          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir
-          docker exec traffic-server-trafficserver-1 sh -c 'test -r /opt/etc/trafficserver/logging.yaml && echo "custom logging.yaml is mounted and readable"'
           bash v5/adapters/run-pilot-campaign.sh --adapter-dir v5/adapters/varnish --proxy-url http://127.0.0.1:8084 --origin-control-url http://127.0.0.1:8189 --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff --output-root "$output/pilot" --config compose.yaml --config default.vcl
           bash v5/adapters/run-confirmatory-campaign.sh --adapter-dir v5/adapters/varnish --proxy-url http://127.0.0.1:8084 --origin-control-url http://127.0.0.1:8189 --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff --output-root "$output/confirmatory" --config compose.yaml --config default.vcl
           bash v5/adapters/run-phase6-schedule.sh --adapter-dir v5/adapters/varnish --proxy-url http://127.0.0.1:8084 --origin-control-url http://127.0.0.1:8189 --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff --output-root "$output/schedule" --scenario v5/research/phase-6/phase6-progressive-t1-homogeneous.example.yaml --scenario v5/research/phase-1/examples/progressive-t2-large-first-chunk.example.yaml --config compose.yaml --config default.vcl
