@@ -76,3 +76,19 @@ This closeout does not claim that every progressive schedule works, that every p
 ## Final status
 
 Phase 6 is closed for **advanced adapter integration, pinned runtime reproducibility, T0 pilot/confirmatory validation, and ATS open-read-retry pilot execution**. Varnish T2 remains unvalidated; ATS progressive T1/T2 reuse was not observed in the tested configuration. No pull request merge is performed by this closeout.
+
+
+## Final ATS native logging closeout addendum — 2026-12-11
+
+The later Phase 6 native logging integration issue is resolved and runtime-validated. Phase 6 Research Campaign [run #127](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48710407020) passed all ten workflow steps on revision `735a1d1f2aa3d32e8d8e3bd86113681878ded626`.
+
+Final evidence artifact:
+- Artifact ID: `16486521016`
+- Size: 2,201,495 bytes (1,343 files)
+- SHA-256: `5d0f6a249220f68beda696bfe8d5e2e1d1e05a98e9ba660c504fb4be644dd41e`
+
+The archive contains nonempty raw ATS native transaction logs and parsed summaries for both treatments. RWW has 777 12-column transaction rows (`HIT_RWW=347`, `HIT_RAM=8`, `MISS=417`, `MISS_HTTP_NON_CACHE=5)); isolated open-read-retry has 51 12-column rows (`HIT_RAM=25`, `MISS=26`). In each case the parser summary count matches the raw data-row count. Runtime effective configuration assertions passed for all four treatment records in both containers.
+
+No `cccs=1` rows were observed, so this run does not establish positive native collapse-success/follower-attachment evidence. The `HIT_RWW` values establish ATS-reported RWW cache classifications only; recipient-level authorization and representation correctness remain determined by the oracle.
+
+**Updated Phase 6 decision:** complete for the planned adapter integration, pinned runtime reproducibility, campaign validation, ATS RWW/open-read-retry execution, and native transaction-log instrumentation/runtime validation. Existing capability limits remain unchanged: Varnish T2 remains unvalidated in the earlier campaign; ATS progressive T1/T2 reuse was not observed in the tested schedules; and this closeout does not close the separate Phase 5/Phase 7 research matrix or assert universal proxy behavior.
