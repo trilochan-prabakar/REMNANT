@@ -168,6 +168,11 @@ jobs:
           done
           cd "$GITHUB_WORKSPACE"
           docker exec traffic-server-trafficserver-1 traffic_ctl metric match proxy.process > "$output/cache-metrics.txt" 2>&1 || true
+          # This isolated four-scenario treatment can finish before ATS's
+          # transaction-log buffer is flushed. Record the configured interval
+          # and allow it to flush before searching for the native log.
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.max_secs_per_buffer
+          sleep 10
           log_path="$(docker exec traffic-server-trafficserver-1 sh -c "find / -type f -name 'remnant-cache*' 2>/dev/null | head -n 1")"
           if [[ -z "$log_path" ]]; then
             echo "ATS remnant-cache transaction log was not created" >&2
