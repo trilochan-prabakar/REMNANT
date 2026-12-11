@@ -26,6 +26,8 @@
 
 The five valid additive diagnostic cells comprise **25 valid independent trials and 75 valid recipient rows**. All 75 rows were classified valid by the deterministic oracle. The 25 leader rows are intentionally inconclusive and are not follower pass/fail outcomes.
 
+A separate earlier workflow, [run #62](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48734073708), also completed the mixed 32 KiB T2 cell in 5/5 valid trials (15 valid recipient rows). This is an independent replication of the mixed 32 KiB result; it is not included in the 25-trial/75-row count for the five cells in run #74. Including that replication, the additive diagnostic evidence comprises 30 valid trials and 90 valid recipient rows.
+
 ## What the traces establish
 
 1. In failed 8 KiB attempts, the origin event log records `origin_headers_flushed` followed almost immediately by `origin_chunk_sent`. The runner records response headers but no client-visible first body chunk before its five-second barrier expires.
