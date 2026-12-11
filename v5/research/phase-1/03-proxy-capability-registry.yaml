@@ -1,5 +1,5 @@
 schema_version: "1.0.0"
-status: "phase-7-bounded-cross-proxy-pilot-and-varnish-t1-confirmatory-audited; t2-confirmatory-matrix-open"
+status: "phase-7-bounded-cross-proxy-pilot-varnish-t1-confirmatory-and-additive-t2-diagnostic-pilots-audited; t2-root-cause-and-confirmatory-matrix-open"
 evidence_grades:
   A: "Direct proxy-internal or stable correlated native attachment event"
   B: "Multiple correlated observations support attachment but do not expose it directly"
@@ -40,13 +40,13 @@ proxies:
     release_priority: extended
     target_version: "9.1.0 (LTS); linux/amd64 digest pinned: varnish@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff"
     mechanism: "busy objects and waiting lists"
-    phases: {T0: "documented-concept", T1: "candidate-while-object-busy", T2: "candidate-while-object-busy"}
+    phases: {T0: "documented-concept", T1: "candidate-while-object-busy", T2: "original-8KiB-client-first-chunk-intermittently-times-out; additive-16/24/32KiB-five-trial-diagnostic-cells-valid"}
     delivery_mode: "wait-for-object-availability"
     progressive_delivery: false
     attachment_evidence: "C-only for request/backend VSL response-path correlation; no direct waiter-attachment evidence"
     observations: ["VSL request/backend transaction links", "backend request counts", "client response capture", "deterministic recipient oracle"]
-    caveats: ["custom VCL explicitly enforces RFC 9111 Authorization shared-cache directives for synthetic credentials", "the confirmatory baseline test VCL omits tenant from vcl_hash; the mitigation variant adds X-Remnant-Context-Tenant while retaining host and URL inputs", "the result is configuration-specific, not a universal Varnish vulnerability or product-default claim", "Hit-For-Miss and pass paths are negative controls, not successful reuse", "waiting-list backend links do not prove which followers attached", "T1/T2 schedule results are recorded independently from follower progressive delivery"]
-    v5_validation: "phase6-baseline-audited; phase7-e10-t1-mixed-and-all-ineligible-five-trial-pilots-valid; 100-trial-t1-confirmatory-baseline-vcl-unauthorized-cross-tenant-reuse-100-of-100-trials; tenant-partitioned-vcl-zero-unauthorized-reuse-in-100-of-100-trials-and-correct-partition-100-of-100; same-tenant-eligible-reuse-preserved; t2-mixed-and-all-ineligible-invalid-client-first-chunk-barrier-timeout-no-analysis-report; t2-root-cause-unresolved"
+    caveats: ["custom VCL explicitly enforces RFC 9111 Authorization shared-cache directives for synthetic credentials", "the confirmatory baseline test VCL omits tenant from vcl_hash; the mitigation variant adds X-Remnant-Context-Tenant while retaining host and URL inputs", "the result is configuration-specific, not a universal Varnish vulnerability or product-default claim", "Hit-For-Miss and pass paths are negative controls, not successful reuse", "waiting-list backend links do not prove which followers attached", "T1/T2 schedule results are recorded independently from follower progressive delivery", "8KiB T2 client-first-chunk barrier remains intermittent; 4KiB fetch_chunksize override did not resolve it; VSL FetchError insufficient-bytes follows runner timeout cleanup", "16/24/32KiB additive T2 diagnostic variants produced five valid trials each in run 74, but earlier 16/24KiB attempts also timed out; do not infer a deterministic payload-size threshold or resolved root cause"]
+    v5_validation: "phase6-baseline-audited; phase7-e10-t1-mixed-and-all-ineligible-five-trial-pilots-valid; 100-trial-t1-confirmatory-baseline-vcl-unauthorized-cross-tenant-reuse-100-of-100-trials; tenant-partitioned-vcl-zero-unauthorized-reuse-in-100-of-100-trials-and-correct-partition-100-of-100; same-tenant-eligible-reuse-preserved; original-8KiB-t2-mixed-and-all-ineligible-intermittently-invalid-client-first-chunk-barrier-timeout; fetch_chunksize-4KiB-override-no-resolution; additive-16/24/32KiB-t2-diagnostic-five-cells-valid-five-trials-each-in-final-run; mixed-same-tenant-correct-reuse-and-cross-tenant-unauthorized-reuse; all-ineligible-followers-unauthorized-reuse; VSL-length-stream-and-cleanup-insufficient-bytes; root-cause-unresolved; broader-t2-confirmatory-matrix-open"
   apache_traffic_server:
     release_priority: extended
     target_version: "10.2.1; linux/amd64 digest pinned: trafficserver/trafficserver@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220"
