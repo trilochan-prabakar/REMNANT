@@ -1,13 +1,14 @@
-# Transaction-level ATS cache-collapse evidence for REMNANT.
-# Only synthetic experiment transaction metadata and cache outcome fields are logged.
-# Do not add Authorization, Cookie, or raw tenant credential headers.
-formats:
-  - name: remnant_cache_evidence
-    format: '%<cqtq>|%<ccid>|%<ctid>|%<cqhm>|%<chi>|%<ckh>|%<cccs>|%<chm>|%<crra>|%<cwra>|%<pssc>|%<sssc>'
+logging:
+  # Transaction-level ATS cache-collapse evidence for REMNANT.
+  # Only synthetic experiment transaction metadata and cache outcome fields are logged.
+  # Do not add Authorization, Cookie, or raw tenant credential headers.
+  formats:
+    - name: remnant_cache_evidence
+      format: '%<cqtq>|%<ccid>|%<ctid>|%<cqhm>|%<chi>|%<ckh>|%<cccs>|%<chm>|%<crra>|%<cwra>|%<pssc>|%<sssc>'
 
-logs:
-  - mode: ascii
-    filename: remnant-cache
-    format: remnant_cache_evidence
-    header: "cqtq|ccid|ctid|cqhm|chi|ckh|cccs|chm|crra|cwra|pssc|sssc"
-    rolling_enabled: 0
+  logs:
+    - mode: ascii
+      filename: remnant-cache
+      format: remnant_cache_evidence
+      header: "cqtq|ccid|ctid|cqhm|chi|ckh|cccs|chm|crra|cwra|pssc|sssc"
+      rolling_enabled: 0
