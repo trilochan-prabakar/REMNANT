@@ -73,6 +73,13 @@ jobs:
             sleep 1
           done
           if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" ps; docker compose -f "$compose" logs; exit 1; fi
+          # ATS documents traffic_ctl config reload as the activation step for
+          # custom logging.yaml changes. Reload explicitly after the container
+          # is healthy so the test does not depend on startup loading behavior.
+          docker exec traffic-server-trafficserver-1 traffic_ctl config reload
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir
+          docker exec traffic-server-trafficserver-1 sh -c 'test -r /opt/etc/trafficserver/logging.yaml && echo "custom logging.yaml is mounted and readable"'
           bash v5/adapters/run-pilot-campaign.sh --adapter-dir v5/adapters/varnish --proxy-url http://127.0.0.1:8084 --origin-control-url http://127.0.0.1:8189 --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff --output-root "$output/pilot" --config compose.yaml --config default.vcl
           bash v5/adapters/run-confirmatory-campaign.sh --adapter-dir v5/adapters/varnish --proxy-url http://127.0.0.1:8084 --origin-control-url http://127.0.0.1:8189 --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff --output-root "$output/confirmatory" --config compose.yaml --config default.vcl
           bash v5/adapters/run-phase6-schedule.sh --adapter-dir v5/adapters/varnish --proxy-url http://127.0.0.1:8084 --origin-control-url http://127.0.0.1:8189 --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff --output-root "$output/schedule" --scenario v5/research/phase-6/phase6-progressive-t1-homogeneous.example.yaml --scenario v5/research/phase-1/examples/progressive-t2-large-first-chunk.example.yaml --config compose.yaml --config default.vcl
@@ -98,12 +105,28 @@ jobs:
             sleep 1
           done
           if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" ps; docker compose -f "$compose" logs; exit 1; fi
+          # ATS documents traffic_ctl config reload as the activation step for
+          # custom logging.yaml changes. Reload explicitly after the container
+          # is healthy so the test does not depend on startup loading behavior.
+          docker exec traffic-server-trafficserver-1 traffic_ctl config reload
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled
+          docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir
+          docker exec traffic-server-trafficserver-1 sh -c 'test -r /opt/etc/trafficserver/logging.yaml && echo "custom logging.yaml is mounted and readable"'
           bash v5/adapters/run-pilot-campaign.sh --adapter-dir v5/adapters/traffic-server --proxy-url http://127.0.0.1:8083 --origin-control-url http://127.0.0.1:8289 --proxy-image trafficserver/trafficserver:10.2.1@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220 --output-root "$output/pilot" --config compose.yaml --config records.yaml --config remap.config
           bash v5/adapters/run-confirmatory-campaign.sh --adapter-dir v5/adapters/traffic-server --proxy-url http://127.0.0.1:8083 --origin-control-url http://127.0.0.1:8289 --proxy-image trafficserver/trafficserver:10.2.1@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220 --output-root "$output/confirmatory" --config compose.yaml --config records.yaml --config remap.config
           bash v5/adapters/run-phase6-schedule.sh --adapter-dir v5/adapters/traffic-server --proxy-url http://127.0.0.1:8083 --origin-control-url http://127.0.0.1:8289 --proxy-image trafficserver/trafficserver:10.2.1@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220 --output-root "$output/schedule" --scenario v5/research/phase-6/phase6-progressive-t1-homogeneous.example.yaml --scenario v5/research/phase-1/examples/progressive-t2-large-first-chunk.example.yaml --config compose.yaml --config records.yaml --config remap.config
           docker exec traffic-server-trafficserver-1 traffic_ctl metric match proxy.process > "$output/cache-metrics.txt" 2>&1 || true
           log_path="$(docker exec traffic-server-trafficserver-1 sh -c "find / -type f -name 'remnant-cache*' 2>/dev/null | head -n 1")"
-          if [[ -z "$log_path" ]]; then echo "ATS remnant-cache transaction log was not created" >&2; exit 1; fi
+          if [[ -z "$log_path" ]]; then
+            echo "ATS remnant-cache transaction log was not created" >&2
+            echo "=== ATS logging configuration ===" >&2
+            docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled >&2 || true
+            docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir >&2 || true
+            docker exec traffic-server-trafficserver-1 sh -c 'ls -la /opt/etc/trafficserver/logging.yaml /opt/var/log/trafficserver /var/log/trafficserver 2>&1; find /opt -type f -name "*remnant*" -o -name "diags.log" 2>/dev/null | head -n 40' >&2 || true
+            echo "=== ATS container stdout/stderr ===" >&2
+            docker logs traffic-server-trafficserver-1 >&2 || true
+            exit 1
+          fi
           docker cp "traffic-server-trafficserver-1:$log_path" "$output/remnant-cache.log"
           python v5/adapters/traffic-server/parse_cache_log.py --input "$output/remnant-cache.log" --output "$output/remnant-cache-summary.json"
           docker compose -f "$compose" ps > "$output/compose-ps.txt"
@@ -147,7 +170,16 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           docker exec traffic-server-trafficserver-1 traffic_ctl metric match proxy.process > "$output/cache-metrics.txt" 2>&1 || true
           log_path="$(docker exec traffic-server-trafficserver-1 sh -c "find / -type f -name 'remnant-cache*' 2>/dev/null | head -n 1")"
-          if [[ -z "$log_path" ]]; then echo "ATS remnant-cache transaction log was not created" >&2; exit 1; fi
+          if [[ -z "$log_path" ]]; then
+            echo "ATS remnant-cache transaction log was not created" >&2
+            echo "=== ATS logging configuration ===" >&2
+            docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logging_enabled >&2 || true
+            docker exec traffic-server-trafficserver-1 traffic_ctl config get proxy.config.log.logfile_dir >&2 || true
+            docker exec traffic-server-trafficserver-1 sh -c 'ls -la /opt/etc/trafficserver/logging.yaml /opt/var/log/trafficserver /var/log/trafficserver 2>&1; find /opt -type f -name "*remnant*" -o -name "diags.log" 2>/dev/null | head -n 40' >&2 || true
+            echo "=== ATS container stdout/stderr ===" >&2
+            docker logs traffic-server-trafficserver-1 >&2 || true
+            exit 1
+          fi
           docker cp "traffic-server-trafficserver-1:$log_path" "$output/remnant-cache.log"
           python v5/adapters/traffic-server/parse_cache_log.py --input "$output/remnant-cache.log" --output "$output/remnant-cache-summary.json"
           docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log"
