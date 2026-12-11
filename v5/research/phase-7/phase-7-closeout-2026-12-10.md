@@ -7,7 +7,7 @@
 
 ## Executive disposition
 
-**Phase 7 engineering, bounded cross-proxy pilot, Varnish T1 confirmatory/mitigation experiment, instrumentation equivalence control, evidence audit and research closeout are complete for the executed scope.** This is not a claim that every planned proxy/phase cell executed successfully. Varnish T2 and other observational-timeout cells remain explicitly unvalidated; the Varnish T2 root cause remains unresolved.
+**Phase 7 engineering, bounded cross-proxy pilot, Varnish T1 confirmatory/mitigation experiment, instrumentation equivalence control, Varnish T2 diagnostic pilot, evidence audit and research closeout are complete for the executed scope.** This is not a claim that every planned proxy/phase cell executed successfully. The original 8 KiB Varnish T2 scenarios remain intermittently invalid; five additive 16/24/32 KiB diagnostic cells and an independent 32 KiB mixed-cell replication produced valid five-trial reports. The Varnish T2 root cause and broader confirmatory matrix remain open.
 
 The campaign establishes a recipient-level comparison for supported E10 T1/T2 cells across Varnish 9.1.0, Apache Traffic Server 10.2.1 and Trickster Progressive 2.2.0. It also preserves the evidence boundary between client-visible response behavior and internal follower registration.
 
@@ -17,10 +17,10 @@ The campaign establishes a recipient-level comparison for supported E10 T1/T2 ce
 |---|---|---|
 | P7.1 Scope and baseline freeze | Complete | Frozen Phase 5/6 baseline, hypotheses, gates and non-goals retained in the Phase 7 plan. |
 | P7.2 E10 scenario/control suite | Complete | Existing mixed E10 T1/T2 retained; additive all-ineligible T1/T2 controls; recipient-specific chunks; oracle representation gate; regression tests. |
-| P7.3 Varnish T2 diagnosis | Complete with unresolved root cause | Historical homogeneous T2 failure not reproduced in the retained Phase 6 schedule; Phase 7 mixed/all-ineligible E10 T2 again failed the client first-chunk barrier in partial trials. No complete analysis report; no root cause asserted. |
+| P7.3 Varnish T2 diagnosis | Bounded diagnosis complete; root cause unresolved | Original 8 KiB mixed/all-ineligible cells still intermittently fail the client first-chunk barrier. Five additive 16/24/32 KiB size-variant cells produced valid five-trial reports in run #74; a separate run #62 independently repeated mixed 32 KiB T2 5/5. VSL and origin logs narrow the failure but do not identify a deterministic root cause. |
 | P7.4 Native attachment feasibility | Complete for bounded positive control | Trickster PCF AddClient registration directly observed. A five-trial homogeneous T2 instrumented/uninstrumented comparison had identical oracle outcomes; latency deltas are descriptive only. No CPU/memory or randomized paired benchmark; Varnish/ATS attachment evidence remains indirect. |
-| P7.5 Cross-proxy E10 execution | Complete for bounded pilot plus Varnish T1 confirmation | Eight valid five-trial E10 pilot cells plus four 100-trial Varnish T1 baseline/mitigation cells. Varnish T2 invalid; NGINX and selected Trickster schedules observationally timed out. |
-| P7.6 Statistical/comparative analysis | Complete for executed scope | Five-repetition cross-proxy pilot cells plus 100-repetition Varnish T1 confirmatory cells; trial is the independent unit and Wilson intervals are reported below. No confirmatory claim is made for unresolved T2 cells. |
+| P7.5 Cross-proxy E10 execution | Complete for bounded pilot plus Varnish T1 confirmation and additive T2 diagnostics | Eight original valid five-trial E10 pilot cells; five additive Varnish T2 size-diagnostic cells (25 trials/75 rows) plus one independent mixed 32 KiB replication (5 trials/15 rows); four 100-trial Varnish T1 baseline/mitigation cells. Original 8 KiB Varnish T2 remains invalid; NGINX and selected Trickster schedules observationally timed out. |
+| P7.6 Statistical/comparative analysis | Complete for executed scope | Five-repetition cross-proxy pilot cells and additive Varnish T2 diagnostics plus 100-repetition Varnish T1 confirmatory cells; trial is the independent unit and Wilson intervals are reported below. No confirmatory claim is made for T2. |
 | P7.7 Registry/evidence audit | Complete | Capability registry updated to reflect Phase 7 observations and unresolved cells; artifacts, run IDs, hashes and claim limits linked here. |
 | P7.8 Closeout/paper review | Complete | Paper-ready bounded results, limitations and threat-to-validity review included. |
 
@@ -126,7 +126,7 @@ The instrumentation was designed as observational. A matched homogeneous large-f
 1. Per-recipient outcomes diverged within the same logical mixed cohort. In the tested baseline Varnish T1 VCL, the same-tenant follower reused correctly while the cross-tenant follower was classified `unauthorized_reuse`; the 100-trial tenant-partitioned VCL control eliminated that unauthorized reuse while preserving same-tenant reuse. ATS and Trickster Progressive T2 instead separated eligible reuse/fallback from ineligible partitioning.
 2. ATS T1/T2 produced independent, representation-correct paths for the ineligible recipients in all four valid cells.
 3. Trickster Progressive's large-first-chunk T2 control demonstrated recipient-level reuse/partition divergence, while direct PCF registration evidence remains limited to the separate homogeneous instrumented diagnostic.
-4. Varnish E10 T2 did not produce a valid Phase 7 analysis report. Its partial logs show a client-visible first-chunk barrier timeout. The root cause remains unresolved.
+4. The original 8 KiB Varnish E10 T2 scenarios still fail intermittently at the client-visible first-chunk barrier. Additive 16/24/32 KiB T2 size variants produced valid five-trial reports in run #74, and mixed 32 KiB T2 was independently repeated 5/5 in run #62. The root cause remains unresolved; no deterministic payload-size threshold is inferred.
 5. NGINX and Trickster standard E10 schedules did not reach the declared observation barriers in this run. No unsupported capability conclusion is inferred from timeout alone.
 6. No valid Phase 7 cell produced an oracle `representation_mismatch`, `header_mismatch`, `incomplete_response`, `timeout_or_hang` or other invalid recipient outcome. This statement applies only to the 120 valid recipient rows; invalid schedule cells are excluded.
 
@@ -155,7 +155,7 @@ This is a methodological contribution candidate, not a claim of first-ever reque
 - Origin request identifiers and client timing do not prove internal follower attachment.
 - Direct Trickster AddClient registration does not prove complete downstream delivery.
 - Instrumentation latency was compared in a five-repetition homogeneous T2 positive control; CPU/memory and randomized paired overhead were not measured.
-- Varnish T2 partial failures and timeout-classified cells remain unresolved and must be retained in any paper.
+- Original 8 KiB Varnish T2 partial failures and timeout-classified cells remain unresolved and must be retained in any paper. The additive size-variant pilots are separate strata, not confirmatory evidence.
 - No AI/ML model is used as a correctness oracle.
 
 ## 9. Reproduction
@@ -171,6 +171,43 @@ This is a methodological contribution candidate, not a claim of first-ever reque
 
 ## Final status
 
-**Phase 7 closeout is complete for the executed bounded scope: cross-proxy E10 pilot, Varnish T1 100-trial baseline/mitigation confirmation, and a homogeneous Trickster T2 instrumentation-equivalence control.** The project has audited recipient-level outcomes, explicit invalid/timeout accounting, configuration-specific mitigation evidence, a native Trickster registration diagnostic and a paper-ready closeout. Varnish T2 and other observational-timeout cells remain unvalidated; the broader T2 confirmatory matrix is still open.
+**Phase 7 closeout is complete for the executed bounded scope: cross-proxy E10 pilot, Varnish T1 100-trial baseline/mitigation confirmation, homogeneous Trickster T2 instrumentation-equivalence control, and additive Varnish T2 size-diagnostic pilots.** The project has audited recipient-level outcomes, explicit invalid/timeout accounting, configuration-specific mitigation evidence, a native Trickster registration diagnostic and a paper-ready closeout. The original 8 KiB Varnish T2 cells remain intermittently invalid; the T2 root cause and broader confirmatory matrix remain open.
 
 PR #18 remains open, draft and unmerged. No merge to the base branch is performed.
+
+
+## 10. Varnish T2 diagnostic addendum — 2026-12-11
+
+The detailed evidence record is [Varnish T2 Client-First-Chunk Diagnostic](varnish-t2-diagnostic-2026-12-11.md). This addendum supersedes any implication above that *all* Varnish E10 T2 size variants remain unvalidated; it does not supersede the invalid status of the original 8 KiB scenarios.
+
+### Final diagnostic workflow and artifact
+
+- Workflow: [Phase 7 Cross-Proxy E10 run #74](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48736433949) — all workflow steps completed and evidence uploaded.
+- Source revision: `2d6c23d73cf091c79cb9d1b0e22d5b0f51701649`.
+- Artifact ID: `16496971793`; size 434,771 bytes.
+- SHA-256: `07f1a4c681005509c32d438174a0baf9f1f5183a3b1b2f5a4d53212d74a26b61`.
+- The archive includes Varnish VSL, origin/runner JSONL, scenario snapshots, provenance manifests, analysis reports, Compose logs and pinned image references.
+
+### Five additive size-diagnostic cells in run #74
+
+| Varnish T2 cell | Trials | Recipient outcomes |
+|---|---:|---|
+| Mixed, 16 KiB first chunk | 5/5 valid | 5/5 same-tenant `correct_reuse`; 5/5 cross-tenant `unauthorized_reuse`; leaders inconclusive. |
+| Mixed, 24 KiB first chunk | 5/5 valid | Same pattern. |
+| All-ineligible, 24 KiB first chunk | 5/5 valid | 10/10 ineligible follower rows `unauthorized_reuse`; leaders inconclusive. |
+| Mixed, 32 KiB first chunk | 5/5 valid | Same mixed-cohort pattern. |
+| All-ineligible, 32 KiB first chunk | 5/5 valid | 10/10 ineligible follower rows `unauthorized_reuse`; leaders inconclusive. |
+
+These five cells contribute **25 valid independent trials and 75 valid recipient rows**. A separate earlier run #62 also completed the mixed 32 KiB T2 cell in 5/5 trials (15 additional valid recipient rows), providing one independent replication of that size/cohort. Across the original eight pilot cells, these six additional valid diagnostic cell-runs, and the four 100-trial Varnish T1 confirmatory cells, the audited valid E10 evidence now comprises **470 trials and 1,410 recipient rows**. The original eight-cell count and the T1 confirmatory results in Sections 2–3 remain unchanged as their own campaign strata.
+
+### Failure mechanism: what is and is not established
+
+- The original 8 KiB mixed and all-ineligible T2 scenarios still exited nonzero in run #74 with no analysis report.
+- An explicit `fetch_chunksize=4k` Varnish override did not remove the 8 KiB first-chunk barrier failures.
+- The 16 and 24 KiB variants have both timed out in earlier independent attempts and completed in run #74. The 24 KiB all-ineligible cell is an example: it failed on its first trial in run #71, then passed five of five in run #74. This is evidence of intermittency, not a deterministic minimum-size threshold.
+- Origin logs show the origin flushed headers and wrote the first chunk. VSL records `Fetch_Body 3 length stream`. In failed attempts, `FetchError straight insufficient bytes` appears after the five-second runner timeout and origin abort, with only the first chunk received; this fetch error is a consequence of cleanup and does not explain the initial client-delivery stall.
+- The available VSL trace does not expose a definitive cause for why the client-visible first-chunk event is delayed in only some transactions.
+
+**Interpretation:** the 32 KiB mixed and all-ineligible cells completed five of five trials each, and 16/24 KiB variants also completed in run #74. These are valid diagnostic pilot observations for the pinned Varnish 9.1.0 image and test VCL. They do not establish a fixed chunk-size threshold, eliminate the original 8 KiB failure, prove internal waiter attachment, or support a universal product defect claim. The T2 root cause and broader confirmatory matrix remain open.
+
+**Updated evidence totals:** 13 valid five-trial pilot cell-runs across the original and diagnostic campaigns (65 trials/195 rows), plus four 100-trial Varnish T1 confirmatory cells (400 trials/1,200 rows), for 465? No: including the separate run #62 mixed 32 KiB replication, the total is **470 trials and 1,410 recipient rows**. Partial/invalid original 8 KiB trials remain excluded.
