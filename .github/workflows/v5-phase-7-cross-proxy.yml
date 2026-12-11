@@ -138,6 +138,54 @@ jobs:
             --config compose.yaml --config compose.t2-fetch-chunksize-4k.yaml --config default.vcl
           docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
 
+      - name: Capture Varnish VSL for T2 delivery diagnosis
+        shell: bash
+        run: |
+          set -uo pipefail
+          compose="v5/adapters/varnish/compose.yaml"
+          output="v5/research/phase-7/artifacts/varnish-t2-vsl-diagnostic"
+          mkdir -p "$output"
+          vsl_pid=""
+          cleanup() {
+            if [[ -n "$vsl_pid" ]]; then
+              kill "$vsl_pid" 2>/dev/null || true
+              wait "$vsl_pid" 2>/dev/null || true
+            fi
+            docker compose -f "$compose" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" config --quiet
+          docker compose -f "$compose" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          docker compose -f "$compose" exec -T varnish varnishlog -g raw > "$output/varnishlog.raw.txt" 2>&1 &
+          vsl_pid=$!
+          sleep 1
+          bash v5/adapters/run-phase6-schedule.sh \
+            --adapter-dir v5/adapters/varnish \
+            --proxy-url http://127.0.0.1:8084 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+            --output-root "$output" \
+            --scenario v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --config compose.yaml --config default.vcl
+          kill "$vsl_pid" 2>/dev/null || true
+          wait "$vsl_pid" 2>/dev/null || true
+          vsl_pid=""
+          test -s "$output/varnishlog.raw.txt"
+          docker compose -f "$compose" ps > "$output/compose-ps.txt"
+
       - name: Run Apache Traffic Server 10.2.1 E10 controls
         shell: bash
         run: |
