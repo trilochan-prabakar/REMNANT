@@ -110,7 +110,7 @@ jobs:
             record="${spec%%=*}"
             expected="${spec#*=}"
             actual="$(docker exec traffic-server-trafficserver-1 traffic_ctl config get "$record" | awk -F': ' '{print $NF}')"
-            printf '%s=%s\\n' "$record" "$actual" | tee -a "$output/effective-records.txt"
+            echo "$record=$actual" | tee -a "$output/effective-records.txt"
             if [[ "$actual" != "$expected" ]]; then
               echo "effective ATS record mismatch: $record expected $expected got $actual" >&2
               exit 1
@@ -165,7 +165,7 @@ jobs:
             record="${spec%%=*}"
             expected="${spec#*=}"
             actual="$(docker exec traffic-server-trafficserver-1 traffic_ctl config get "$record" | awk -F': ' '{print $NF}')"
-            printf '%s=%s\\n' "$record" "$actual" | tee -a "$output/effective-records.txt"
+            echo "$record=$actual" | tee -a "$output/effective-records.txt"
             if [[ "$actual" != "$expected" ]]; then
               echo "effective ATS record mismatch: $record expected $expected got $actual" >&2
               exit 1
