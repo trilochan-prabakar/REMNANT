@@ -68,3 +68,23 @@ A defensible candidate method could emerge from combining:
 Some components are established techniques. Our contribution, if supported after broader prior-art screening, would be the specific integrated evaluation method and evidence discipline—not the invention of request collapsing, cache logging, or tenant partitioning.
 
 We will continue searching. If an exact prior-art match is not found after a documented search, we may pursue the candidate, but must describe it as a contribution supported by our evidence and avoid claiming absolute firstness without adequate coverage.
+
+
+## First runtime validation attempt — 2026-12-10
+
+The first post-instrumentation Phase 6 Research Campaign was run as GitHub Actions run [48612395396](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48612395396), job `149387976531`, on source revision `08d02beef5b05e656a3850b891b28a558020f283`.
+
+Observed workflow outcomes:
+- Phase 6 configuration validation: passed.
+- Varnish pilot and confirmatory campaigns: passed.
+- ATS read-while-writer pilot, confirmatory and schedule campaigns: recipient analysis completed, but the step failed at the native-log collection gate.
+- Isolated ATS open-read-retry: skipped because the preceding ATS step failed.
+- Evidence upload: passed.
+
+The workflow emitted `ATS remnant-cache transaction log was not created`. The uploaded artifact is ID `16438060396`, SHA-256 `3f50287202743839f493562021f776072b07a4797c17940a098f4101c5a2a65d` (2,103,571 bytes; 1,281 archived files). Inspection found the ATS experiment reports and recipient evidence, but no `remnant-cache.log` or parsed native-cache summary. Therefore no runtime native-log row counts, 12-column schema checks, or native field distributions can be claimed from this run.
+
+The failure is an instrumentation-collection failure, not an ATS correctness failure. The campaign's recipient-level reports remain separate evidence. No inference about ATS collapse or authorization behavior is drawn from the missing log.
+
+A follow-up diagnostic change was committed as `6842af10aedff286f49de5ed5370971cca66970c`. It explicitly runs `traffic_ctl config reload` after ATS readiness, records the active logging settings, verifies the mounted configuration, and dumps ATS configuration, filesystem and container diagnostics if the custom log is still absent. This follows ATS 10.2 documentation, which specifies `traffic_ctl config reload` to apply custom `logging.yaml` changes. The follow-up workflow has not yet been executed; runtime validation remains pending.
+
+**Current status: implemented; first runtime attempt failed at log discovery; diagnostic fix committed; not yet runtime-validated.**
