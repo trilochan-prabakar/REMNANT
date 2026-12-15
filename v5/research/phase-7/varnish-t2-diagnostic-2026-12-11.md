@@ -202,3 +202,23 @@ The earlier 535-trial figure omitted eight valid five-trial reports from run #84
 Every row counted above came from a completed deterministic analysis report and was marked valid. Partial/invalid schedule attempts are excluded. Repeated runs are counted as independent run evidence and remain stratified by proxy, scenario, and diagnostic arm; the total is not a claim of 840 unique parameter combinations.
 
 **Current diagnosis:** the intermittent first-body delivery gap is inside the Varnish forwarding/delivery path under this gated workload: origin writes the first chunk, Varnish receives it, Varnish marks the response streaming, but on some transactions no response body bytes are written to the client before timeout. The exact internal mechanism remains unresolved. No product defect or universal buffering threshold is asserted.
+
+
+## Pass-through (cache-bypass) streaming control — 2026-12-15
+
+**Workflow:** [Phase 7 Cross-Proxy E10 run #141](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49482154790)  
+**Source revision:** `432c290bcd60e13a53d43f228d7c0d4c64717d7f`  
+**Artifact:** ID `16852079253`, 675,350 bytes; SHA-256 `f59b2f8997aac479eba2deb18ff98dbb293052b7f7535c424da7a91daa6af699`.  
+**Pass-through TCP capture:** `varnish-t2-pass-through/host-traffic.pcap`, SHA-256 `97cf94393920557d7523f082f6f3988dc5968ab08acafae8e21f36e856e23762`.  
+**Pass-through VSL:** `varnish-t2-pass-through/varnishlog.raw.txt`, SHA-256 `76c44f159e0a51db92bf826133b26bf98738a8c65e5446dc20ec0a26ee95273f`.
+
+This diagnostic VCL removes Authorization after recording only a boolean marker, then unconditionally returns `pass` from `vcl_recv`. It bypasses cache lookup/object storage and request collapsing while retaining the Varnish backend fetch and client-delivery path. VSL confirms `VCL_return pass`, transient storage, and `Fetch_Body ... length stream`.
+
+- Mixed 8 KiB T2 trial 1 timed out at the first-client-chunk barrier. Runner observed HTTP 200 headers, then 8,267 bytes only after the five-second deadline. VSL records `FetchError straight insufficient bytes`, `BereqAcct` body bytes 8,267 against Content-Length 8,453, and a client `Resp` timestamp of about 5.016 seconds.
+- All-ineligible 8 KiB T2 trial 1 passed the first-chunk barrier and completed all recipients; trial 2 then timed out with 8,264 bytes arriving after the five-second deadline. The schedule therefore remained partial and has no valid analysis report.
+- No pass-through analysis report is counted. The ordinary Varnish, backend-close, client-close and other independent reports in this workflow produced nine valid five-trial reports (45 trials/135 rows).
+- The workflow later failed in the isolated `varnishtest` step because its test process could not locate `varnishd`; the pass-through evidence was already archived. The varnishtest environment failure is not a proxy experiment result.
+
+**Interpretation:** the same first-chunk stall reproduces with Varnish in explicit pass-through mode, where cache lookup, object storage and collapsed-request waiting are bypassed. This narrows the cause below the cache object/coalescing path, to Varnish's backend-response/client-delivery path or its interaction with the origin gate. The successful all-ineligible trial demonstrates that the pass-through path can stream; the intermittent mixed/all-ineligible failures show it is not deterministic. This is not a claim of a Varnish product defect.
+
+The curated cumulative ledger increases from 800 to **845 valid trials and 2,535 valid recipient rows** using only the nine valid reports from run #141. Partial pass-through T2 schedules are excluded.
