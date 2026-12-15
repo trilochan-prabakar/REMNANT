@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 7 Research Plan
 
-**Status:** P7.1–P7.8 bounded campaign closeout complete. Eight original valid five-trial E10 pilot cells plus four 100-trial Varnish T1 baseline/mitigation cells are audited. A 2026-12-11 Varnish T2 diagnostic added five valid five-trial size-variant cells (16/24/32 KiB; 25 trials/75 rows). A 2026-12-15 direct-origin bypass control completed both original 8 KiB T2 scenarios (10 trials/30 rows, all first chunks 0–1 ms), narrowing the timeout to the Varnish path or its interaction with the harness. Run #94 also confirms Varnish reports delivery-time streaming enabled (`resp.is_streaming=true` on 26 captured responses) while the original 8 KiB T2 still times out. The remaining gap is between Varnish streaming state and client-observed first-body delivery; exact mechanism and broader T2 confirmation remain open. See [Phase 7 closeout](phase-7-closeout-2026-12-10.md) and [Varnish T2 diagnostic](varnish-t2-diagnostic-2026-12-11.md).
+**Status:** P7.1–P7.8 bounded campaign closeout complete. Eight original valid five-trial E10 pilot cells plus four 100-trial Varnish T1 baseline/mitigation cells are audited. A 2026-12-11 Varnish T2 diagnostic added five valid five-trial size-variant cells (16/24/32 KiB; 25 trials/75 rows). Runs #84 and #94 direct-origin bypass controls completed both original 8 KiB T2 scenarios 5/5 each per run (60 valid rows across both runs, first chunks 0–1 ms), narrowing the timeout to the Varnish path or its interaction with the harness. Run #94 observed delivery-time `resp.is_streaming=true` on 26 responses. Run #99 TCP capture shows one mixed 8 KiB trial forwarded its first chunk immediately, while the next trial received only response headers before timeout even though Varnish had received the origin's first chunk. Runs #110/#121 show backend/client `Connection: close` are not reliable fixes. The original 8 KiB behavior is intermittent; exact mechanism and broader T2 confirmation remain open. The corrected curated ledger is 840 valid trials/2,520 recipient rows across 92 valid analysis reports. See [Phase 7 closeout](phase-7-closeout-2026-12-10.md) and [Varnish T2 diagnostic](varnish-t2-diagnostic-2026-12-11.md).
 **Branch:** `research/v5-phase-6-advanced-proxies`
 **Baseline:** Phase 6 adapter integration and baseline campaign exit, commit `8b96da35775d2abf5c9858a36813179914216902`.
 
@@ -44,7 +44,7 @@ These are hypotheses, not findings.
 - Require validation tests for scenario parsing, unique identities, context mapping, chunk counts and policy labels.
 
 ### P7.3 — Varnish T2 diagnosis
-- Reproduce the historical failure against the exact pinned image/configuration and retain the runner exit/log/partial output. **Done:** the original 8 KiB E10 T2 cells still intermittently time out.
+- Reproduce the historical failure against the exact pinned image/configuration and retain the runner exit/log/partial output. **Done:** original 8 KiB E10 T2 is intermittent; some runs produce complete five-trial reports and others fail at the client first-chunk barrier.
 - Capture origin events and Varnish VSL to separate origin writes, backend fetch state and client-visible delivery. **Done:** VSL confirms `length stream`; the `insufficient bytes` fetch error follows runner cleanup/abort and is not the initial cause.
 - Compare additive 16/24/32 KiB first-chunk diagnostic scenarios and a 4 KiB `fetch_chunksize` override. **Done:** five size-variant cells passed five trials each in run #74; 16/24 KiB also failed in earlier independent attempts, and the 4 KiB override did not remove 8 KiB failures.
 - The root cause remains unresolved; do not claim a deterministic size threshold. Only count a rerun when a complete runner result and deterministic analysis report exist.
@@ -113,7 +113,7 @@ Workflow success means the workflow completed; it does not mean every cell passe
 4. Diagnose Varnish T2 with retained failure evidence.
 5. Run a five-repetition E10 pilot on the strongest supported progressive target.
 6. Expand only after pilot validity and observability are independently confirmed.
-7. For Varnish T2, retain the original 8 KiB timeout cells, five valid 16/24/32 KiB diagnostic cells, and two direct-origin bypass controls as separate strata. The direct-origin controls show the runner/origin pair passes the first-chunk barrier without Varnish; pursue Varnish delivery buffering/socket-write/flush instrumentation before confirmatory expansion; delivery-time `resp.is_streaming=true` is already observed, so do not treat disabled streaming as the cause.
+7. For Varnish T2, retain each original 8 KiB run, the 16/24/32 KiB diagnostics, direct-origin bypass controls, and backend/client connection-close arms as separate strata. Packet capture shows Varnish can receive the origin's first chunk but sometimes forwards no client body before the barrier, while `resp.is_streaming=true` is reported. Connection-close controls do not reliably resolve it. Pursue Varnish delivery/flush internals before confirmatory expansion.
 
 ## 8. Source records
 
@@ -134,7 +134,7 @@ Workflow success means the workflow completed; it does not mean every cell passe
 
 ## 9. Phase 7 execution and closeout
 
-The bounded cross-proxy pilot, Varnish T1 100-repetition baseline/mitigation confirmation, homogeneous Trickster T2 instrumentation-equivalence control, and five additive Varnish T2 size-diagnostic pilot cells are recorded in [Phase 7 closeout](phase-7-closeout-2026-12-10.md). Phase 7 completion does not imply that every proxy/phase cell was executable or valid. The original 8 KiB Varnish T2 cells remain intermittent/invalid. Direct-origin bypass controls pass both schedules 5/5 with 30/30 valid rows. Run #99 TCP capture further localizes a failed mixed 8 KiB T2 transaction: the origin sends and Varnish acknowledges 8,267 body bytes, but the corresponding client TCP flow receives only a 433-byte response segment and no body payload before timeout. This localizes the stall to Varnish-side backend-response-to-client delivery; the internal Varnish state/mechanism and broader T2 confirmation remain open.
+The bounded cross-proxy pilot, Varnish T1 100-repetition baseline/mitigation confirmation, homogeneous Trickster T2 instrumentation-equivalence control, and five additive Varnish T2 size-diagnostic pilot cells are recorded in [Phase 7 closeout](phase-7-closeout-2026-12-10.md). Phase 7 completion does not imply that every proxy/phase cell was executable or valid. The original 8 KiB Varnish T2 cells are intermittent: some complete reports exist and some runs fail at the client first-chunk barrier. Direct-origin bypass controls pass both schedules 5/5 with 30/30 valid rows. Run #99 TCP capture further localizes a failed mixed 8 KiB T2 transaction: the origin sends and Varnish acknowledges 8,267 body bytes, but the corresponding client TCP flow receives only a 433-byte response segment and no body payload before timeout. This localizes the stall to Varnish-side backend-response-to-client delivery; the internal Varnish state/mechanism and broader T2 confirmation remain open.
 
 
 ### Run #99 TCP delivery evidence
@@ -144,7 +144,7 @@ See [Varnish T2 diagnostic](varnish-t2-diagnostic-2026-12-11.md) and [Phase 7 cl
 
 ### Run #110 backend-connection-close diagnostic
 
-Run #110 correlated VSL and TCP while forcing a fresh backend connection per fetch. Mixed 8 KiB and 32 KiB T2 each passed 5/5 in the backend-close arm; the ordinary mixed 8 KiB cell also passed 5/5. All-ineligible 8 KiB T2 still failed trial 3: the origin sent its 8,264-byte first segment immediately, but the client received it only at the five-second timeout boundary; VSL recorded an incomplete backend fetch after cancellation. Backend close is therefore not established as the fix. Continue isolating the Varnish/origin-gate interaction, especially why the all-ineligible first segment is not flushed to the client within the gate.
+Run #110 correlated VSL and TCP while forcing a fresh backend connection per fetch. Mixed 8 KiB passed 5/5 in that run, but all-ineligible 8 KiB failed trial 3 and its 8,264-byte first segment reached the client only at approximately 5.021 seconds, after the barrier. Run #121 did not reproduce the mixed 8 KiB success under either backend-close or client-close; all-ineligible 8 KiB passed 5/5 in both arms, while mixed 32 KiB passed 5/5. Neither connection-close variant is a reliable fix. The packet-level evidence localizes the intermittent gap to Varnish's backend-response-to-client delivery path, but the internal cause remains unresolved.
 
 
 ### Run #121 client-connection-close diagnostic
