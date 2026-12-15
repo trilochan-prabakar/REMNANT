@@ -108,3 +108,23 @@ This is materially stronger than the earlier inference from the VSL and streamin
 **Revised working diagnosis:** in the failed 8 KiB mixed T2 transaction, the backend response body reaches Varnish and is TCP-acknowledged, while Varnish sends response headers but no body payload to the client before the runner timeout. The precise internal Varnish cause is still not identified (for example, the capture alone cannot distinguish a Varnish transaction/state issue from a delivery/flush/buffering path issue). Do not claim a Varnish product defect or a proven root cause. Next diagnostic should correlate the exact backend transaction and client transaction IDs in VSL with the packet-capture 5-tuple and response byte counts, then isolate the VCL/transaction state responsible.
 
 Run #99 contains 16 valid analysis reports (80 five-recipient trials/240 rows) across the separately tracked Varnish, direct-origin, diagnostic and ATS strata. The failed mixed 8 KiB T2 trial is partial and remains excluded from the valid-trial ledger. The curated cumulative ledger therefore increases from 535 to **615 valid trials and 1,845 valid recipient rows**. This total counts only the 16 valid reports in run #99 as additions; the partial mixed 8 KiB trial is not counted.
+
+
+## Backend-connection-close diagnostic with correlated VSL/TCP — 2026-12-15
+
+**Workflow:** [Phase 7 Cross-Proxy E10 run #110](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49478035806)  
+**Source revision:** `7ab490e09b5eec47521427cc82f335fe6e922ca2`  
+**Artifact:** ID `16848899531`, 808,069 bytes; SHA-256 `90de43612adb5becd2645d2c77142ec5ce92843ad07ada502b60e866696aab8f`.  
+**Backend-close packet capture:** `varnish-t2-backend-close/host-traffic.pcap`, SHA-256 `6acb303eec7468edd1f0ab927c36df1d61a25164e7535211c39b1efcd91efec0`.  
+**Correlated VSL:** `varnish-t2-backend-close/varnishlog.raw.txt`, SHA-256 `7501d4571bcd33e817ac11b9b29246f99db20b5ba00aeaf7f2f8b667ab23d83e`.
+
+The diagnostic VCL adds `Connection: close` to each backend fetch, forcing a fresh origin TCP connection. VSL confirms `BackendOpen ... connect`, the request header `Connection: close`, `Fetch_Body ... length stream`, and `BackendClose ... close RESP_CLOSE`.
+
+- **Mixed 8 KiB T2:** 5/5 valid trials, 15/15 recipient rows. Each leader crossed the client first-chunk barrier in roughly 1–2 ms; same-tenant and cross-tenant followers completed. VSL request IDs correlate to runner events and show separate backend connections closed after each response.
+- **Mixed 32 KiB T2:** 5/5 valid trials, 15/15 recipient rows.
+- **All-ineligible 8 KiB T2:** trials 1–2 completed, but trial 3 failed the first-chunk barrier. Runner trial 3 recorded HTTP 200 headers at `06:20:59.370063Z`, no body before the five-second gate, then 8,264 body bytes only at `06:21:04.388885Z`, after the timeout. The origin event log shows it sent the 8,264-byte first chunk at `06:20:59.369650Z` and waited for the next chunk gate. The same VSL transaction records `Fetch_Body ... length stream`, then `FetchError straight insufficient bytes` and `BereqAcct ... 8264`; the packet capture shows those 8,264 bytes arriving at the client only at the timeout boundary.
+- The ordinary Varnish E10 mixed 8 KiB T2 cell in the same run also passed 5/5, confirming that the original intermittent result can pass on a repeat without the backend-close override.
+
+**Interpretation:** forcing backend connection close coincided with a clean 5/5 mixed 8 KiB T2 result, but it did not eliminate the all-ineligible stall. The same run's ordinary mixed cell also passed, so the result does not isolate backend keep-alive as the cause. The all-ineligible trial 3 reproduces the more informative sequence: origin emits the gated first segment; Varnish reports streaming mode; the client receives no body until after the runner's five-second deadline; VSL reports an incomplete backend fetch after cancellation. The precise Varnish/origin-gate interaction remains unresolved.
+
+Run #110 contains 17 valid analysis reports (85 trials/255 recipient rows) across separately tracked strata. The partial all-ineligible 8 KiB backend-close cell is excluded. The curated cumulative ledger increases from 615 to **700 valid trials and 2,100 valid recipient rows**.
