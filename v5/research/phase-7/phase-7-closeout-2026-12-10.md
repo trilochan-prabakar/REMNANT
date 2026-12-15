@@ -332,6 +332,6 @@ Workflow [run #141](https://github.com/trilochan-prabakar/REMNANT/actions/runs/4
 - Mixed 8 KiB T2 trial 1 timed out at the first-chunk barrier; 8,267 bytes arrived only after the five-second deadline. VSL records `VCL_return pass`, `Fetch_Body ... length stream`, `FetchError straight insufficient bytes`, and a client response duration of about 5.016 seconds.
 - All-ineligible 8 KiB T2 trial 1 crossed the first-chunk barrier and completed; trial 2 timed out with 8,264 bytes arriving after the deadline. The pass-through T2 schedules are partial and excluded from valid trial counts.
 - The workflow later failed in the separate varnishtest step because the test environment could not locate `varnishd`. The pass-through evidence had already been archived.
-- Nine other valid reports in run #141 add 45 trials/135 rows, bringing the curated ledger from 800 to **845 valid trials/2,535 valid recipient rows**.
+- Nine other valid reports in run #141 add 45 trials/135 rows to the corrected pre-run #141 ledger of 840 valid trials/2,520 rows, bringing the cumulative ledger to **885 valid trials/2,655 valid recipient rows across 101 valid analysis reports**.
 
 **Interpretation:** the same intermittent first-chunk stall occurs when Varnish is explicitly in pass-through mode, with cache lookup/object storage and request collapsing bypassed. This narrows the observed issue below the cache object/coalescing path, to Varnish backend-response/client-delivery or its interaction with the origin gate. It does not establish a product defect or exact internal mechanism.
