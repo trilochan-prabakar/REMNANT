@@ -28,7 +28,7 @@ policy_profile:
   shared_cache: true
   protocol_baseline: "rfc9111_shared_cache"
   application_policy: "tenant_isolated"
-repetitions: 5
+repetitions: 1
 timeouts_ms: {origin_gate: 5000, follower_observation: 5000, response_completion: 15000}
 seed: 72122
 notes:
