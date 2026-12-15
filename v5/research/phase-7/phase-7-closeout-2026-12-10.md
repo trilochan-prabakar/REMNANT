@@ -323,3 +323,15 @@ The earlier 535-trial subtotal omitted eight valid run #84 reports. The complete
 Only completed deterministic analysis reports with all recipient rows marked valid are included. Partial/invalid schedule attempts remain excluded. Repeated workflow runs are independent repetitions, kept in separate proxy/scenario/diagnostic strata.
 
 **Updated conclusion:** the intermittent first-body delivery gap occurs between Varnish's receipt of the origin's first chunk and its delivery of body bytes to the client. Varnish reports streaming enabled, the direct-origin control passes, and connection-close controls do not reliably fix it. The exact Varnish internal mechanism remains unresolved; no universal product defect or fixed chunk-size threshold is claimed.
+
+
+## 16. Pass-through (cache-bypass) streaming control — 2026-12-15
+
+Workflow [run #141](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49482154790) added a Varnish VCL arm that records only an Authorization-present marker, removes the credential, and unconditionally returns `pass`. This bypasses cache lookup/object storage and request collapsing while preserving Varnish's backend fetch and client delivery. Artifact ID `16852079253`, 675,350 bytes, SHA-256 `f59b2f8997aac479eba2deb18ff98dbb293052b7f7535c424da7a91daa6af699`.
+
+- Mixed 8 KiB T2 trial 1 timed out at the first-chunk barrier; 8,267 bytes arrived only after the five-second deadline. VSL records `VCL_return pass`, `Fetch_Body ... length stream`, `FetchError straight insufficient bytes`, and a client response duration of about 5.016 seconds.
+- All-ineligible 8 KiB T2 trial 1 crossed the first-chunk barrier and completed; trial 2 timed out with 8,264 bytes arriving after the deadline. The pass-through T2 schedules are partial and excluded from valid trial counts.
+- The workflow later failed in the separate varnishtest step because the test environment could not locate `varnishd`. The pass-through evidence had already been archived.
+- Nine other valid reports in run #141 add 45 trials/135 rows, bringing the curated ledger from 800 to **845 valid trials/2,535 valid recipient rows**.
+
+**Interpretation:** the same intermittent first-chunk stall occurs when Varnish is explicitly in pass-through mode, with cache lookup/object storage and request collapsing bypassed. This narrows the observed issue below the cache object/coalescing path, to Varnish backend-response/client-delivery or its interaction with the origin gate. It does not establish a product defect or exact internal mechanism.
