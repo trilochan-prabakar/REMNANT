@@ -17,9 +17,9 @@ The campaign establishes a recipient-level comparison for supported E10 T1/T2 ce
 |---|---|---|
 | P7.1 Scope and baseline freeze | Complete | Frozen Phase 5/6 baseline, hypotheses, gates and non-goals retained in the Phase 7 plan. |
 | P7.2 E10 scenario/control suite | Complete | Existing mixed E10 T1/T2 retained; additive all-ineligible T1/T2 controls; recipient-specific chunks; oracle representation gate; regression tests. |
-| P7.3 Varnish T2 diagnosis | Bounded diagnosis complete; root cause unresolved | Original 8 KiB mixed/all-ineligible cells still intermittently fail the client first-chunk barrier. Five additive 16/24/32 KiB size-variant cells produced valid five-trial reports in run #74; a separate run #62 independently repeated mixed 32 KiB T2 5/5. Run #84 and #94 direct-origin bypass controls completed both original 8 KiB T2 scenarios 5/5 each per run (60 valid rows across both runs, 0–1 ms first chunks), narrowing the issue to the Varnish path or its interaction with the harness. Run #94 also observed delivery-time `resp.is_streaming=true` on all 26 captured response instances while the original 8 KiB cells still timed out. Exact mechanism remains unresolved. |
+| P7.3 Varnish T2 diagnosis | Bounded diagnosis complete; root cause unresolved | Original 8 KiB mixed/all-ineligible cells are intermittent: some complete five-trial reports exist, while other runs fail at the client first-chunk barrier. Five additive 16/24/32 KiB size-variant cells produced valid five-trial reports in run #74; a separate run #62 independently repeated mixed 32 KiB T2 5/5. Run #84, #94, #99, #110 and #121 contain repeated direct-origin controls and additional T2 pilot reports. TCP packet capture in run #99 shows a passing 8 KiB trial forwarded its first body chunk to the client, while a later failed trial received the same-sized first chunk at Varnish but sent only response headers to the client. This narrows the intermittent failure to Varnish's forwarding/delivery path. Run #94 also observed delivery-time `resp.is_streaming=true` on all 26 captured response instances while the original 8 KiB cells still timed out. Exact mechanism remains unresolved. |
 | P7.4 Native attachment feasibility | Complete for bounded positive control | Trickster PCF AddClient registration directly observed. A five-trial homogeneous T2 instrumented/uninstrumented comparison had identical oracle outcomes; latency deltas are descriptive only. No CPU/memory or randomized paired benchmark; Varnish/ATS attachment evidence remains indirect. |
-| P7.5 Cross-proxy E10 execution | Complete for bounded pilot plus Varnish T1 confirmation and additive T2 diagnostics | Eight original valid five-trial E10 pilot cells; five additive Varnish T2 size-diagnostic cells (25 trials/75 rows) plus one independent mixed 32 KiB replication (5 trials/15 rows); four 100-trial Varnish T1 baseline/mitigation cells. Original 8 KiB Varnish T2 remains invalid; direct-origin 8 KiB T2 bypass controls are valid (10 trials/30 rows) and are tracked separately; NGINX and selected Trickster schedules observationally timed out. |
+| P7.5 Cross-proxy E10 execution | Complete for bounded pilot plus Varnish T1 confirmation and additive T2 diagnostics | Eight original valid five-trial E10 pilot cells; five additive Varnish T2 size-diagnostic cells (25 trials/75 rows) plus one independent mixed 32 KiB replication (5 trials/15 rows); four 100-trial Varnish T1 baseline/mitigation cells. Original 8 KiB Varnish T2 is intermittent (some complete reports, some barrier failures); direct-origin 8 KiB T2 bypass controls are valid and tracked separately; NGINX and selected Trickster schedules observationally timed out. |
 | P7.6 Statistical/comparative analysis | Complete for executed scope | Five-repetition cross-proxy pilot cells and additive Varnish T2 diagnostics plus 100-repetition Varnish T1 confirmatory cells; trial is the independent unit and Wilson intervals are reported below. No confirmatory claim is made for T2. |
 | P7.7 Registry/evidence audit | Complete | Capability registry updated to reflect Phase 7 observations and unresolved cells; artifacts, run IDs, hashes and claim limits linked here. |
 | P7.8 Closeout/paper review | Complete | Paper-ready bounded results, limitations and threat-to-validity review included. |
@@ -210,7 +210,7 @@ These five cells contribute **25 valid independent trials and 75 valid recipient
 
 **Interpretation:** the 32 KiB mixed and all-ineligible cells completed five of five trials each, and 16/24 KiB variants also completed in run #74. These are valid diagnostic pilot observations for the pinned Varnish 9.1.0 image and test VCL. They do not establish a fixed chunk-size threshold, eliminate the original 8 KiB failure, prove internal waiter attachment, or support a universal product defect claim. The T2 root cause and broader confirmatory matrix remain open.
 
-**Updated evidence totals before direct-origin control:** 14 valid five-trial proxy pilot cell-runs (70 trials/210 rows), plus four 100-trial Varnish T1 confirmatory cells (400 trials/1,200 rows), for 470 trials/1,410 rows. Run #84 adds two valid five-trial direct-origin bypass controls (10 trials/30 rows), yielding 480 valid trials/1,440 rows. Run #94 adds 11 valid five-trial analysis reports (55 trials/165 rows) across Varnish T1, Varnish T2 32 KiB diagnostics, direct-origin bypass controls, and ATS T1/T2, bringing the curated cumulative ledger to **535 valid trials and 1,605 recipient rows** across distinct strata. Partial/invalid Varnish T2 trials remain excluded.
+**Updated evidence totals before direct-origin control:** 14 valid five-trial proxy pilot cell-runs (70 trials/210 rows), plus four 100-trial Varnish T1 confirmatory cells (400 trials/1,200 rows), for 470 trials/1,410 rows. Run #84 adds two valid five-trial direct-origin bypass controls (10 trials/30 rows), yielding 480 valid trials/1,440 rows. Run #94 adds 11 valid reports (55 trials/165 rows); run #99 adds 16 (80/240); run #110 adds 17 (85/255); and run #121 adds 20 (100/300). Correcting the eight valid run #84 reports omitted in the earlier subtotal, the curated cumulative ledger is **840 valid trials and 2,520 recipient rows across 92 valid analysis reports**. Partial/invalid Varnish T2 trials remain excluded.
 
 
 ## 11. Direct-origin bypass control — 2026-12-15
@@ -288,3 +288,38 @@ Workflow [run #121](https://github.com/trilochan-prabakar/REMNANT/actions/runs/4
 **Interpretation:** disabling client keep-alive does not resolve the underlying timing-sensitive behavior. It allowed the all-ineligible schedule to complete, but the resulting follower behavior was unauthorized cross-tenant reuse. Mixed 8 KiB still stalled in the client-close arm. No safe cache fix or root cause is claimed.
 
 Run #121 adds 20 valid reports (100 trials/300 rows), bringing the curated ledger from 700 to **800 valid trials and 2,400 valid recipient rows**. The partial mixed 8 KiB client-close trial is excluded.
+
+
+## 13. Packet-level T2 delivery and connection-reuse isolation — 2026-12-15
+
+The detailed evidence and per-run artifact digests are in [Varnish T2 diagnostic](varnish-t2-diagnostic-2026-12-11.md).
+
+### Packet-level result
+
+Run #99 captured both backend TCP/8088 and client-facing TCP/8084. In mixed 8 KiB T2 trial 1, the origin's 8,267-byte first chunk reached Varnish and Varnish forwarded the body to the client within approximately 0.28 ms. In trial 2, the origin again sent the 8,267-byte first chunk to Varnish, but Varnish sent only 433 bytes of response headers to the client and no body bytes before the five-second runner timeout. The runner recorded zero body bytes. This is direct packet evidence of the intermittent delivery gap.
+
+### Connection-reuse controls
+
+- Run #110 forced backend `Connection: close`: mixed 8 KiB completed 5/5, but all-ineligible 8 KiB failed on trial 3.
+- Run #121 repeated backend-close and separately forced client `Connection: close`: mixed 8 KiB did not produce a complete report in either arm; all-ineligible 8 KiB completed 5/5 in both arms.
+- The 32 KiB controls completed 5/5 in the tested connection-close arms.
+
+The inconsistent outcomes mean neither backend nor client connection reuse is established as the root cause or a reliable fix. The original 8 KiB scenarios must be described as intermittent, not uniformly invalid.
+
+### Corrected cumulative evidence totals
+
+The earlier 535-trial subtotal omitted eight valid run #84 reports. The complete curated ledger across archived analysis reports is now **92 valid reports, 840 valid trials and 2,520 valid recipient rows**:
+
+| Tranche | Reports | Trials | Rows |
+|---|---:|---:|---:|
+| Initial audited pilot + four 100-trial Varnish T1 confirmatory cells | 18 | 470 | 1,410 |
+| Run #84 | 10 | 50 | 150 |
+| Run #94 | 11 | 55 | 165 |
+| Run #99 | 16 | 80 | 240 |
+| Run #110 | 17 | 85 | 255 |
+| Run #121 | 20 | 100 | 300 |
+| **Total** | **92** | **840** | **2,520** |
+
+Only completed deterministic analysis reports with all recipient rows marked valid are included. Partial/invalid schedule attempts remain excluded. Repeated workflow runs are independent repetitions, kept in separate proxy/scenario/diagnostic strata.
+
+**Updated conclusion:** the intermittent first-body delivery gap occurs between Varnish's receipt of the origin's first chunk and its delivery of body bytes to the client. Varnish reports streaming enabled, the direct-origin control passes, and connection-close controls do not reliably fix it. The exact Varnish internal mechanism remains unresolved; no universal product defect or fixed chunk-size threshold is claimed.
