@@ -335,3 +335,16 @@ Workflow [run #141](https://github.com/trilochan-prabakar/REMNANT/actions/runs/4
 - Nine other valid reports in run #141 add 45 trials/135 rows to the corrected pre-run #141 ledger of 840 valid trials/2,520 rows, bringing the cumulative ledger to **885 valid trials/2,655 valid recipient rows across 101 valid analysis reports**.
 
 **Interpretation:** the same intermittent first-chunk stall occurs when Varnish is explicitly in pass-through mode, with cache lookup/object storage and request collapsing bypassed. This narrows the observed issue below the cache object/coalescing path, to Varnish backend-response/client-delivery or its interaction with the origin gate. It does not establish a product defect or exact internal mechanism.
+
+
+## 13. Keep-alive isolation and full-first-chunk VTC control — 2026-12-15
+
+Run #150 ([workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49483322742), artifact `16851904268`, SHA-256 `1ce647d6606ba5000dd86ca3b5848fceb6da9f9fae1edbdcc15ee0c41495a18d`) added backend-close, client-close, pass-through and an isolated VTC reproducer. It produced 15 valid five-trial reports (75 trials/225 rows). Backend-close mixed 8 KiB T2 passed 5/5 while all-ineligible remained partial; client-close and pass-through 8 KiB schedules remained partial. The initial VTC passed but only asserted one byte before releasing the rest, so it was not a faithful 8 KiB first-chunk barrier.
+
+Run #153 ([workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49504688460), artifact `16861718236`, SHA-256 `0d36f7526ac79dad359ebe5138928a82b2f02ee46ef44398d7327adb4b956a10`) strengthened the VTC to require `recv 8267` before releasing the remaining 186 bytes, then repeated the same condition over the reused backend/client keep-alive connections. Varnish 9.1.0 `varnishtest` passed in 1.113 seconds. This confirms that a minimal sequential Varnish/backend setup can deliver the full 8,267-byte first segment on a reused backend connection; it does not model the concurrent multi-tenant REMNANT schedule and does not resolve the full-harness issue.
+
+Run #153 produced 18 valid five-trial reports (90 trials/270 rows). The backend-close arm completed both original 8 KiB T2 schedules 5/5, but its oracle still found 5 `unauthorized_reuse` mixed-eligibility rows and 10 `unauthorized_reuse` all-ineligible rows (leaders inconclusive). Therefore, delivery success under backend-close is not a correctness fix. Ordinary Varnish 8 KiB and client-close/pass-through 8 KiB schedules remained partial; direct-origin and ATS controls completed.
+
+**Current disposition:** keep-alive toggles are not established fixes. The full-chunk VTC does not reproduce the failure, suggesting a workload interaction involving concurrent followers, authorization/eligibility, origin gating, or the integrated runner/topology. Keep first-chunk delivery validity and tenant-isolation correctness as separate dimensions. Do not claim a product defect or root cause.
+
+The ledger before run #150 was 885 valid trials/2,655 rows across 101 reports. Runs #150 and #153 add 165 valid trials/495 rows across 33 reports, bringing the cumulative curated ledger to **1,050 valid trials and 3,150 valid recipient rows across 134 valid analysis reports**. Partial schedules remain excluded.
