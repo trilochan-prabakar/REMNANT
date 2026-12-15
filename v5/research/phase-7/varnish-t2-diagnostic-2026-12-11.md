@@ -148,3 +148,57 @@ The diagnostic VCL adds `Connection: close` to every client response while retai
 **Interpretation:** client-side keep-alive is not established as the root cause. Disabling it allows the all-ineligible 8 KiB schedule to complete in this run, but that completion exposes unauthorized cross-tenant reuse in every follower row. The mixed 8 KiB arm still reproduces the delayed first-chunk failure, while the ordinary Varnish arm passes. This remains a timing-sensitive interaction; no universal connection-reuse fix is claimed.
 
 Run #121 contains 20 valid analysis reports (100 trials/300 recipient rows) across separately tracked strata. The failed mixed 8 KiB client-close cell is partial and excluded. The curated cumulative ledger increases from 700 to **800 valid trials and 2,400 valid recipient rows**.
+
+
+## TCP packet-level delivery proof and connection-reuse isolation — 2026-12-15
+
+### Run #99: packet-level comparison of a passing and failing 8 KiB trial
+
+**Workflow:** [run #99](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49476661773)  
+**Source revision:** `913db3f1be8efa2e8a9ded5a9fdfea83b3aec941`  
+**Artifact:** ID `16849937552`, 681,263 bytes; SHA-256 `ddb3b85409ae954fbfd490a9813c7be50695af2bb723e9777772e29ee3128d93`.
+
+The host PCAP captured both the Varnish-to-origin backend socket (TCP/8088 inside the Docker bridge) and the runner-to-Varnish client socket (host TCP/8084). The mixed 8 KiB scenario provides a particularly useful pair:
+
+- **Trial 1 passed the barrier.** Origin sent the 8,267-byte first body chunk to Varnish; approximately 0.28 ms later Varnish sent 8,706 bytes on the client socket (response headers plus the first body chunk). The runner recorded its first response chunk and released the T2 followers.
+- **Trial 2 failed the barrier.** Origin again sent the complete 8,267-byte first chunk to Varnish. Varnish then sent only 433 bytes of response headers to the client connection and sent no body bytes on that connection before the runner's five-second timeout. The runner recorded `body_bytes: 0`; cleanup then caused the origin to cancel its later chunks.
+
+The two requests used the same persistent client TCP connection and the same persistent Varnish-to-origin backend TCP connection. This is a correlation in the captured pair, not proof that connection reuse caused the failure. The decisive packet-level observation is that the backend first chunk reached Varnish, but the corresponding failed transaction did not deliver body bytes on the client-facing socket.
+
+The same run also produced a complete five-trial all-ineligible 8 KiB report in its TCP-diagnostic arm. Thus the original 8 KiB scenarios are not uniformly invalid: some runs complete, while other runs stop at the first-body-chunk barrier.
+
+### Runs #110 and #121: isolate backend and client keep-alive
+
+**Run #110:** [workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49478035806), source revision `7ab490e09b5eec47521427cc82f335fe6e922ca2`, artifact ID `16848899531`, SHA-256 `90de43612adb5becd2645d2c77142ec5ce92843ad07ada502b60e866696aab8f`.
+
+- A VCL arm set `bereq.http.Connection = "close"`. VSL recorded 15 backend requests with `Connection: close` and 15 backend close events.
+- Mixed 8 KiB T2 completed 5/5 trials in this run.
+- All-ineligible 8 KiB T2 failed at trial 3 after two complete trials; no deterministic report was produced for that scenario.
+- Mixed 32 KiB T2 completed 5/5.
+
+**Run #121:** [workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49479487225), source revision `905ab24b1eede321abef4dbd750ba8cce4807ae1`, artifact ID `16852085101`, SHA-256 `3b157fc026c0257af9adb5d81dc94949fc8afb57f6cb404ed4676567e2ea72b9`.
+
+- With backend keep-alive disabled, the original mixed 8 KiB T2 did not produce a complete report, while the original all-ineligible 8 KiB T2 completed 5/5.
+- With client keep-alive disabled (`Connection: close` delivered to clients), the original mixed 8 KiB T2 again did not produce a complete report, while the original all-ineligible 8 KiB T2 completed 5/5.
+- Both 32 KiB mixed controls completed 5/5 in each connection-close arm.
+- Run #121 produced 20 valid five-trial analysis reports (100 trials/300 rows) across the Varnish, direct-origin and ATS arms.
+
+**Interpretation:** neither backend keep-alive nor client keep-alive is a reliable single-variable fix. Run #110's mixed 8 KiB success was not reproduced consistently in run #121; the all-ineligible schedule shows the opposite pattern. Connection reuse is therefore not established as the root cause. The packet capture still demonstrates the key failure boundary: in at least one failed transaction Varnish received the backend's first chunk but did not put body bytes on the client-facing socket, despite reporting streaming enabled.
+
+### Corrected cumulative evidence ledger
+
+The earlier 535-trial figure omitted eight valid five-trial reports from run #84. Counting the archived valid analysis reports by workflow run gives:
+
+| Evidence tranche | Valid reports | Trials | Recipient rows |
+|---|---:|---:|---:|
+| Initial audited pilot and four 100-trial Varnish T1 confirmatory cells | 18 | 470 | 1,410 |
+| Run #84 | 10 | 50 | 150 |
+| Run #94 | 11 | 55 | 165 |
+| Run #99 | 16 | 80 | 240 |
+| Run #110 | 17 | 85 | 255 |
+| Run #121 | 20 | 100 | 300 |
+| **Total** | **92** | **840** | **2,520** |
+
+Every row counted above came from a completed deterministic analysis report and was marked valid. Partial/invalid schedule attempts are excluded. Repeated runs are counted as independent run evidence and remain stratified by proxy, scenario, and diagnostic arm; the total is not a claim of 840 unique parameter combinations.
+
+**Current diagnosis:** the intermittent first-body delivery gap is inside the Varnish forwarding/delivery path under this gated workload: origin writes the first chunk, Varnish receives it, Varnish marks the response streaming, but on some transactions no response body bytes are written to the client before timeout. The exact internal mechanism remains unresolved. No product defect or universal buffering threshold is asserted.
