@@ -493,6 +493,21 @@ jobs:
           sudo tcpdump -nn -tttt -r "$output/host-traffic.pcap" > "$output/host-traffic.txt" 2> "$output/tcpdump-read.log"
           docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
 
+      - name: Run isolated Varnish varnishtest reproducer
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="v5/research/phase-7/artifacts/varnishtest-t2-backend-reuse"
+          mkdir -p "$output"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/v5/research/phase-7/varnishtest:/tests:ro" \
+            --entrypoint sh \
+            varnish:9.1.0 \
+            -lc 'if ! command -v varnishtest >/dev/null 2>&1; then apt-get update -qq && apt-get install -y varnish; fi; varnishd -V; varnishtest -V; varnishtest -t 30 /tests/t2-progressive-backend-reuse.vtc' \
+            > "$output/varnishtest.log" 2>&1
+          cp v5/research/phase-7/varnishtest/t2-progressive-backend-reuse.vtc "$output/"
+          sha256sum "$output/t2-progressive-backend-reuse.vtc" > "$output/test-sha256.txt"
+
       - name: Run direct-origin T2 control (bypass Varnish)
         shell: bash
         run: |
