@@ -222,3 +222,38 @@ This diagnostic VCL removes Authorization after recording only a boolean marker,
 **Interpretation:** the same first-chunk stall reproduces with Varnish in explicit pass-through mode, where cache lookup, object storage and collapsed-request waiting are bypassed. This narrows the cause below the cache object/coalescing path, to Varnish's backend-response/client-delivery path or its interaction with the origin gate. The successful all-ineligible trial demonstrates that the pass-through path can stream; the intermittent mixed/all-ineligible failures show it is not deterministic. This is not a claim of a Varnish product defect.
 
 The corrected pre-run #141 ledger was 840 valid trials/2,520 rows across 92 reports. Run #141 adds nine valid five-trial reports (45 trials/135 rows), bringing the cumulative ledger to **885 valid trials and 2,655 valid recipient rows across 101 valid analysis reports**. Partial pass-through T2 schedules are excluded. Partial pass-through T2 schedules are excluded.
+
+
+## Keep-alive isolation and full-first-chunk VTC control — 2026-12-15
+
+### Run #150: additional isolation arms
+
+**Workflow:** [Phase 7 Cross-Proxy E10 run #150](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49483322742)  
+**Source revision:** `e8798bc57c64095da06585e160b13a87adfd9f14`  
+**Artifact ID:** `16851904268`, 860,361 bytes.  
+**Artifact SHA-256:** `1ce647d6606ba5000dd86ca3b5848fceb6da9f9fae1edbdcc15ee0c41495a18d`.
+
+Run #150 added backend-keep-alive-close, client-keep-alive-close, cache-bypass/pass-through and an isolated `varnishtest` reproducer. It produced 15 valid five-trial analysis reports (75 trials/225 rows); incomplete schedules are not included in those totals.
+
+- Backend-close arm: mixed 8 KiB T2 completed 5/5; all-ineligible 8 KiB T2 remained partial; mixed 32 KiB T2 completed 5/5.
+- Client-close arm: mixed 32 KiB T2 completed 5/5; mixed and all-ineligible 8 KiB T2 remained partial.
+- Pass-through arm: both original 8 KiB T2 schedules remained partial.
+- Direct-origin bypass and ATS T1/T2 controls completed and produced valid reports.
+- The first isolated VTC test passed, but it only required `recv 1` before releasing the remaining body. That was too weak to reproduce the actual 8 KiB barrier and was strengthened for run #153.
+
+### Run #153: full 8 KiB VTC assertion
+
+**Workflow:** [Phase 7 Cross-Proxy E10 run #153](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49504688460)  
+**Source revision:** `2d306483fe1446b7bf0b3307dfd2c64b4996e189`  
+**Artifact ID:** `16861718236`, 992,143 bytes.  
+**Artifact SHA-256:** `0d36f7526ac79dad359ebe5138928a82b2f02ee46ef44398d7327adb4b956a10`.
+
+The VTC reproducer was strengthened to require the complete 8,267-byte first segment (`recv 8267`) before releasing the remaining 186 bytes, then repeat the same sequence for a second response over the same client and backend keep-alive connections. Varnish 9.1.0's `varnishtest` passed this stronger two-response test in 1.113 seconds. The exact test source SHA-256 is `fe7a352f3a07f7976fd147ab77200f4791ff4eaef1dfeb83058201d43302625f`.
+
+This establishes that a minimal Varnish 9.1.0 setup can stream the complete 8,267-byte first segment before the gate and can repeat it across a reused backend connection. It does **not** reproduce the full REMNANT workload: it has no concurrent multi-tenant followers, authorization/eligibility matrix, or full origin-control choreography. It therefore rules against a universal inability to stream an 8 KiB segment on a reused backend connection, but does not explain the intermittent full-harness failures.
+
+Run #153 produced 18 valid five-trial analysis reports (90 trials/270 rows). In the backend-close arm, both mixed and all-ineligible 8 KiB T2 schedules completed 5/5. However, the deterministic oracle still reported 5 `unauthorized_reuse` rows in mixed eligibility and 10 `unauthorized_reuse` rows in all-ineligible (leaders remain inconclusive). Thus, passing the delivery barrier is not equivalent to passing tenant-isolation correctness. The ordinary Varnish 8 KiB arms and the client-close/pass-through 8 KiB arms remained partial; direct-origin and ATS controls completed.
+
+**Updated inference:** backend-close is a useful experimental condition, not a fix: its successful run still exposes cross-tenant reuse. Client-close and pass-through do not reliably resolve the barrier. The full-chunk VTC passing shows the defect is not reproduced by a minimal sequential backend-reuse test. The remaining problem is specific to the full gated REMNANT workload or an interaction absent from the minimal test. Continue separating (1) first-chunk delivery validity from (2) tenant-isolation oracle outcomes.
+
+The cumulative curated evidence ledger before run #150 was 885 valid trials/2,655 rows across 101 reports. Run #150 adds 75/225 across 15 reports; run #153 adds 90/270 across 18 reports. The updated total is **1,050 valid trials and 3,150 valid recipient rows across 134 valid analysis reports**. Partial/invalid schedules remain excluded; repeated reports remain separate strata.
