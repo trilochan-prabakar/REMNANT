@@ -31,6 +31,10 @@ sub vcl_backend_response {
 
 sub vcl_deliver {
     # Expose Varnish's own delivery-time streaming decision for this response.
-    set resp.http.X-Remnant-Diag-Streaming = resp.is_streaming ? "true" : "false";
+    if (resp.is_streaming) {
+        set resp.http.X-Remnant-Diag-Streaming = "true";
+    } else {
+        set resp.http.X-Remnant-Diag-Streaming = "false";
+    }
     unset resp.http.X-Remnant-Auth-Present;
 }
