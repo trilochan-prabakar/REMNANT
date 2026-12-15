@@ -140,3 +140,8 @@ The bounded cross-proxy pilot, Varnish T1 100-repetition baseline/mitigation con
 ### Run #99 TCP delivery evidence
 
 See [Varnish T2 diagnostic](varnish-t2-diagnostic-2026-12-11.md) and [Phase 7 closeout](phase-7-closeout-2026-12-10.md). The failed 8 KiB mixed T2 trial shows backend response bytes reaching Varnish and being acknowledged, while no response body bytes are emitted on the client TCP flow before the five-second runner timeout. Continue with VSL transaction-ID to TCP five-tuple correlation and targeted VCL/transaction-state isolation. Do not treat the current evidence as a confirmed product defect or exact root cause.
+
+
+### Run #110 backend-connection-close diagnostic
+
+Run #110 correlated VSL and TCP while forcing a fresh backend connection per fetch. Mixed 8 KiB and 32 KiB T2 each passed 5/5 in the backend-close arm; the ordinary mixed 8 KiB cell also passed 5/5. All-ineligible 8 KiB T2 still failed trial 3: the origin sent its 8,264-byte first segment immediately, but the client received it only at the five-second timeout boundary; VSL recorded an incomplete backend fetch after cancellation. Backend close is therefore not established as the fix. Continue isolating the Varnish/origin-gate interaction, especially why the all-ineligible first segment is not flushed to the client within the gate.
