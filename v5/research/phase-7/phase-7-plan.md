@@ -158,3 +158,12 @@ Run #141 used Varnish `return(pass)` for every request after removing Authorizat
 
 
 Run #141 adds nine valid five-trial reports (45 trials/135 recipient rows) to the corrected pre-run #141 ledger of 840 valid trials/2,520 rows across 92 reports. The cumulative curated ledger is now **885 valid trials and 2,655 valid recipient rows across 101 valid analysis reports**. Partial pass-through schedules and the failed varnishtest substep are excluded from valid experiment counts.
+
+
+### Run #150/#153: keep-alive isolation and strengthened VTC — 2026-12-15
+
+Run #150 added backend-close, client-close, pass-through and a minimal VTC. Backend-close mixed 8 KiB passed 5/5 but all-ineligible remained partial; client-close and pass-through 8 KiB arms remained partial. Run #153 repeated the matrix: backend-close completed both 8 KiB schedules 5/5, but the oracle still found unauthorized reuse (5 mixed rows and 10 all-ineligible rows). Client-close and pass-through 8 KiB arms remained partial.
+
+The VTC was strengthened from `recv 1` to `recv 8267` before releasing the remaining 186 bytes, repeated across two responses on the same client/backend keep-alive connections. Varnish 9.1.0 passed this isolated test. It does not model concurrent multi-tenant followers or the full origin-control gate, so it narrows but does not resolve the full-harness failure.
+
+**Next:** isolate concurrency and eligibility from transport reuse. Add a controlled matrix with (a) one leader/no followers, (b) same-tenant follower only, (c) cross-tenant follower only, and (d) both followers, keeping the exact 8,267-byte first segment and origin gate fixed. Capture client and backend TCP streams plus VSL per cell. Preserve separate outcome dimensions: whether the leader's full first segment reaches the client before gate release, and whether follower representations satisfy the tenant oracle. Repeat backend-close only as a diagnostic stratum; do not promote it as a fix.
