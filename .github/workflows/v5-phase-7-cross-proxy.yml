@@ -212,6 +212,9 @@ jobs:
           trap cleanup EXIT
           docker compose -f "$compose" -f "$override" config --quiet
           docker compose -f "$compose" -f "$override" up --build -d origin
+          # The provenance manifest inspects the declared image reference; tag
+          # the direct-origin container image so this control is reproducible.
+          docker image tag varnish-origin:latest origin-go-direct-control-no-proxy
           ready=0
           for attempt in $(seq 1 90); do
             if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8088/healthz >/dev/null; then ready=1; break; fi
