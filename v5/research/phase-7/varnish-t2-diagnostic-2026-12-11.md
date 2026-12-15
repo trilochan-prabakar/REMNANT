@@ -128,3 +128,23 @@ The diagnostic VCL adds `Connection: close` to each backend fetch, forcing a fre
 **Interpretation:** forcing backend connection close coincided with a clean 5/5 mixed 8 KiB T2 result, but it did not eliminate the all-ineligible stall. The same run's ordinary mixed cell also passed, so the result does not isolate backend keep-alive as the cause. The all-ineligible trial 3 reproduces the more informative sequence: origin emits the gated first segment; Varnish reports streaming mode; the client receives no body until after the runner's five-second deadline; VSL reports an incomplete backend fetch after cancellation. The precise Varnish/origin-gate interaction remains unresolved.
 
 Run #110 contains 17 valid analysis reports (85 trials/255 recipient rows) across separately tracked strata. The partial all-ineligible 8 KiB backend-close cell is excluded. The curated cumulative ledger increases from 615 to **700 valid trials and 2,100 valid recipient rows**.
+
+
+## Client-connection-close diagnostic with correlated VSL/TCP — 2026-12-15
+
+**Workflow:** [Phase 7 Cross-Proxy E10 run #121](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49479487225)  
+**Source revision:** `905ab24b1eede321abef4dbd750ba8cce4807ae1`  
+**Artifact:** ID `16852085101`, 1,006,481 bytes; SHA-256 `3b157fc026c0257af9adb5d81dc94949fc8afb57f6cb404ed4676567e2ea72b9`.  
+**Client-close packet capture:** `varnish-t2-client-close/host-traffic.pcap`, SHA-256 `b2fc8201417ce648b8e210662b9d07914d6b0fd66937e74cd923fe8b7f0bac9e`.  
+**Client-close VSL:** `varnish-t2-client-close/varnishlog.raw.txt`, SHA-256 `301f529c376cdb5da4dc81f29a5f5425200bb7978ae7226c411d7135054503f8`.
+
+The diagnostic VCL adds `Connection: close` to every client response while retaining the normal backend connection behavior and `beresp.do_stream=true`. This isolates client-side connection reuse from the backend-close diagnostic.
+
+- **All-ineligible 8 KiB T2:** 5/5 valid trials, 15/15 rows. Each leader crossed the first-chunk barrier promptly and both cross-tenant followers completed. However, the oracle classified all 10 follower results as `unauthorized_reuse`; client keep-alive removal did not make the cache behavior tenant-safe.
+- **Mixed 32 KiB T2:** 5/5 valid trials, 15/15 rows; 5 same-tenant `correct_reuse`, 5 cross-tenant `unauthorized_reuse`, 5 leaders inconclusive.
+- **Mixed 8 KiB T2:** trial 1 failed the first-chunk barrier. Runner observed HTTP 200 headers, no body until the five-second deadline, then 8,267 bytes arrived after the timeout. VSL records `Fetch_Body ... length stream`, `FetchError straight insufficient bytes`, and `BereqAcct` with 8,267 body bytes against an 8,453-byte Content-Length.
+- In the ordinary Varnish E10 arm of the same run, both mixed and all-ineligible 8 KiB T2 reports were valid. Thus the client-close override is not a general fix and may itself change the timing of the mixed schedule.
+
+**Interpretation:** client-side keep-alive is not established as the root cause. Disabling it allows the all-ineligible 8 KiB schedule to complete in this run, but that completion exposes unauthorized cross-tenant reuse in every follower row. The mixed 8 KiB arm still reproduces the delayed first-chunk failure, while the ordinary Varnish arm passes. This remains a timing-sensitive interaction; no universal connection-reuse fix is claimed.
+
+Run #121 contains 20 valid analysis reports (100 trials/300 recipient rows) across separately tracked strata. The failed mixed 8 KiB client-close cell is partial and excluded. The curated cumulative ledger increases from 700 to **800 valid trials and 2,400 valid recipient rows**.
