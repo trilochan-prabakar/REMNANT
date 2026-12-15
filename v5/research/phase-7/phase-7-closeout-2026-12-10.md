@@ -274,3 +274,17 @@ Workflow [run #110](https://github.com/trilochan-prabakar/REMNANT/actions/runs/4
 **Interpretation:** backend connection close coincided with a passing mixed cell but is not isolated as the cause; the ordinary mixed cell passed too, and all-ineligible still failed. The recurring pattern is a gated first body segment present at the origin/Varnish boundary but not observed by the client until the timeout boundary. The precise interaction between Varnish delivery and the origin gate remains unresolved.
 
 Run #110 adds 17 valid analysis reports (85 trials/255 rows), bringing the curated cumulative ledger from 615 to **700 valid trials and 2,100 valid recipient rows**. The partial all-ineligible backend-close cell is excluded.
+
+
+## 15. Client-connection-close diagnostic — 2026-12-15
+
+Workflow [run #121](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49479487225) tested a VCL arm that forces `Connection: close` on client responses, with VSL and TCP captured together. Artifact ID `16852085101`, 1,006,481 bytes, SHA-256 `3b157fc026c0257af9adb5d81dc94949fc8afb57f6cb404ed4676567e2ea72b9`.
+
+- All-ineligible 8 KiB T2 passed 5/5 (15/15 rows), but all 10 cross-tenant follower rows were `unauthorized_reuse`.
+- Mixed 32 KiB T2 passed 5/5 (15/15 rows), with 5 same-tenant `correct_reuse` and 5 cross-tenant `unauthorized_reuse`.
+- Mixed 8 KiB T2 failed trial 1: HTTP 200 headers arrived, but no body was observed until after the five-second first-chunk deadline. The client then received 8,267 bytes. VSL records `Fetch_Body ... length stream`, `FetchError straight insufficient bytes`, and 8,267 bytes accounted against Content-Length 8,453.
+- The ordinary Varnish E10 arm in the same workflow produced valid mixed and all-ineligible 8 KiB T2 reports, so client-side connection close is not a general fix.
+
+**Interpretation:** disabling client keep-alive does not resolve the underlying timing-sensitive behavior. It allowed the all-ineligible schedule to complete, but the resulting follower behavior was unauthorized cross-tenant reuse. Mixed 8 KiB still stalled in the client-close arm. No safe cache fix or root cause is claimed.
+
+Run #121 adds 20 valid reports (100 trials/300 rows), bringing the curated ledger from 700 to **800 valid trials and 2,400 valid recipient rows**. The partial mixed 8 KiB client-close trial is excluded.
