@@ -150,3 +150,8 @@ Run #110 correlated VSL and TCP while forcing a fresh backend connection per fet
 ### Run #121 client-connection-close diagnostic
 
 Run #121 forced `Connection: close` on client responses while retaining the ordinary backend behavior. All-ineligible 8 KiB T2 passed 5/5, but every cross-tenant follower row was `unauthorized_reuse`; mixed 32 KiB passed 5/5 with the same cross-tenant reuse outcome; mixed 8 KiB still timed out before the first body chunk, with 8,267 bytes arriving after the deadline. The ordinary Varnish arm in the same run passed both 8 KiB T2 schedules. Client-side keep-alive is therefore not a general fix. Keep the first-chunk delivery failure and tenant-isolation oracle as separate outcome dimensions.
+
+
+### Run #141 pass-through cache-bypass control
+
+Run #141 used Varnish `return(pass)` for every request after removing Authorization, bypassing cache lookup/object storage and request collapsing. The mixed 8 KiB T2 trial 1 timed out; the all-ineligible trial 1 passed but trial 2 timed out. In failed transactions, VSL showed `VCL_return pass`, `Fetch_Body ... length stream`, `FetchError straight insufficient bytes`, and the first body segment reaching the client only after the five-second deadline. This reproduces the intermittent stall without the cache-object/coalescing path and narrows the remaining question to Varnish backend-response/client-delivery or the origin-gate interaction. The same run's varnishtest step failed because the container could not locate `varnishd`; repair the test environment before interpreting its unit test. Nine other valid reports add 45 trials/135 rows, taking the curated ledger to 845/2,535.
