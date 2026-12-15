@@ -88,3 +88,23 @@ Run #94 also repeated the direct-origin bypass controls (both 5/5, 30 valid rows
 **Updated inference:** the runner/origin pair passes without Varnish; Varnish reports `resp.is_streaming=true`; and the original 8 KiB client-visible barrier still times out. The unresolved gap is now specifically between Varnish's streaming-enabled response state and the client-observed first body chunk under the gated response setup. Investigate delivery buffering, socket writes/flush behavior, and the exact backend/client transaction timing next. Do not infer a Varnish product defect.
 
 The curated cumulative ledger increases by the 55 valid reports in run #94: **535 valid trials and 1,605 valid recipient rows** across the prior audited strata plus this run's additional repetitions. Invalid/partial Varnish T2 runs remain excluded.
+
+
+## TCP-level backend-to-client delivery trace — 2026-12-15
+
+**Workflow:** [Phase 7 Cross-Proxy E10 run #99](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49476661773)  
+**Source revision:** `913db3f1be8efa2e8a9ded5a9fdfea83b3aec941`  
+**Artifact:** ID `16849937552`, 681,263 bytes; SHA-256 `ddb3b85409ae954fbfd490a9813c7be50695af2bb723e9777772e29ee3128d93`.  
+**Packet capture:** `varnish-t2-tcp-delivery/host-traffic.pcap`, SHA-256 `de4136e4f5d7df5db479f06f7a094c6e45a0b2c91e16ca855abfd04a6dd4b0f7`; decoded packet listing SHA-256 `e55a46137e7ed30dd201de0acc16e233885586cbb2a8b619d53c19048ff0e98b`.
+
+The capture covers the host loopback client-to-Varnish port 8084 and the Docker bridge connection between Varnish (`172.19.0.3`) and the Go origin (`172.19.0.2:8088`). The relevant failed case is mixed-eligibility 8 KiB T2, trial 2:
+
+- Runner event log: leader request dispatched at `06:10:39.015538Z`; HTTP 200 headers observed at `06:10:39.016963Z`; no body chunk event followed. At `06:10:44.032022Z`, the first-body-chunk barrier timed out. The request ended with `body_bytes: 0` after approximately 5,018 ms.
+- Client-side TCP flow: Varnish sent 433 bytes to the client after the request, consistent with the response-header-only segment observed in the capture. No subsequent payload was sent on that client flow before it was closed at approximately `06:10:44.033Z`.
+- Backend-side TCP flow on the reused Varnish-origin connection: the origin sent a 296-byte response segment followed by body segments of 4,096, 4,096 and 75 bytes. Varnish acknowledged the body bytes. The full origin response was therefore present on the Varnish-facing side of the connection, but was not forwarded as body data on the corresponding client flow during the observation window.
+
+This is materially stronger than the earlier inference from the VSL and streaming flag alone. It directly localizes the observed stall to the Varnish-side backend-response-to-client-delivery path for this transaction. It is not merely an origin first-chunk delay, and it is not a runner read failure after bytes reached the client socket: the packet capture itself shows no body payload sent on that client connection. The same capture also contains successful Varnish transactions where body payload was forwarded, confirming that the behavior is intermittent.
+
+**Revised working diagnosis:** in the failed 8 KiB mixed T2 transaction, the backend response body reaches Varnish and is TCP-acknowledged, while Varnish sends response headers but no body payload to the client before the runner timeout. The precise internal Varnish cause is still not identified (for example, the capture alone cannot distinguish a Varnish transaction/state issue from a delivery/flush/buffering path issue). Do not claim a Varnish product defect or a proven root cause. Next diagnostic should correlate the exact backend transaction and client transaction IDs in VSL with the packet-capture 5-tuple and response byte counts, then isolate the VCL/transaction state responsible.
+
+Run #99 contains 16 valid analysis reports (80 five-recipient trials/240 rows) across the separately tracked Varnish, direct-origin, diagnostic and ATS strata. The failed mixed 8 KiB T2 trial is partial and remains excluded from the valid-trial ledger. The curated cumulative ledger therefore increases from 535 to **615 valid trials and 1,845 valid recipient rows**. This total counts only the 16 valid reports in run #99 as additions; the partial mixed 8 KiB trial is not counted.
