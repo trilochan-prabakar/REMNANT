@@ -260,3 +260,17 @@ In mixed-eligibility 8 KiB T2 trial 2, the runner observed HTTP 200 headers but 
 **Updated localization:** the observed stall is on the Varnish-side backend-response-to-client-delivery path, after backend bytes have reached Varnish and before client body bytes are emitted. The capture does not identify the internal Varnish state or exact mechanism, and it is not sufficient to claim a Varnish product defect. Correlating VSL transaction IDs to the packet-capture five-tuples and byte counts is the next diagnostic step.
 
 Run #99 produced 16 valid analysis reports (80 trials/240 recipient rows) across the separately tracked Varnish, direct-origin, diagnostic and ATS strata. The partial mixed 8 KiB T2 trial is excluded. The cumulative curated ledger increases from 535 to **615 valid trials and 1,845 valid recipient rows**.
+
+
+## 14. Backend-connection-close diagnostic with correlated VSL/TCP — 2026-12-15
+
+Workflow [run #110](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49478035806) added a VCL diagnostic that sends `Connection: close` on every backend fetch and captured VSL and TCP in the same run. Artifact ID `16848899531`, 808,069 bytes, SHA-256 `90de43612adb5becd2645d2c77142ec5ce92843ad07ada502b60e866696aab8f`. Packet capture SHA-256 `6acb303eec7468edd1f0ab927c36df1d61a25164e7535211c39b1efcd91efec0`; correlated VSL SHA-256 `7501d4571bcd33e817ac11b9b29246f99db20b5ba00aeaf7f2f8b667ab23d83e`.
+
+- Mixed 8 KiB T2 passed 5/5 (15/15 valid rows) under forced backend close; mixed 32 KiB also passed 5/5.
+- All-ineligible 8 KiB T2 completed trials 1–2 but failed trial 3 at the five-second client first-chunk barrier.
+- For the failed all-ineligible trial, origin logs show the first 8,264-byte segment sent immediately. VSL records `Fetch_Body ... length stream`, then `FetchError straight insufficient bytes` and 8,264 bytes accounted. TCP shows the client received the 8,264-byte body only at the five-second timeout boundary, after the runner had already failed the barrier.
+- The ordinary mixed 8 KiB Varnish T2 cell in the same run also passed 5/5 without the backend-close override.
+
+**Interpretation:** backend connection close coincided with a passing mixed cell but is not isolated as the cause; the ordinary mixed cell passed too, and all-ineligible still failed. The recurring pattern is a gated first body segment present at the origin/Varnish boundary but not observed by the client until the timeout boundary. The precise interaction between Varnish delivery and the origin gate remains unresolved.
+
+Run #110 adds 17 valid analysis reports (85 trials/255 rows), bringing the curated cumulative ledger from 615 to **700 valid trials and 2,100 valid recipient rows**. The partial all-ineligible backend-close cell is excluded.
