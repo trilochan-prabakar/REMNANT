@@ -47,3 +47,26 @@ A separate earlier workflow, [run #62](https://github.com/trilochan-prabakar/REM
 - Do not claim a Varnish product defect or a confirmed buffering threshold. The underlying intermittent client-delivery stall remains unresolved.
 
 **P7.3 status:** bounded diagnosis and evidence capture complete, with root cause unresolved. The additive 16/24/32 KiB T2 pilot cells provide valid evidence for further research; the original 8 KiB T2 cells and broader confirmatory T2 matrix remain open.
+
+
+## Direct-origin bypass control — 2026-12-15
+
+**Workflow:** [Phase 7 Cross-Proxy E10 run #84](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49473380569)  
+**Source revision:** `e1759443d89a0d30b2c6fc4dea0bd4295d0c0022`  
+**Artifact:** `remnant-v5-phase-7-cross-proxy-e10`, ID `16847843614`, 420,029 bytes.  
+**Artifact SHA-256:** `a0c33bff098e37c2892625953d4148a1f99b24d1a5d72fdb0c9c1303813d16a9`.
+
+A new control exposed the Go origin's data port directly on the workflow runner and sent the same original 8 KiB T2 scenarios to `http://127.0.0.1:8088`, bypassing Varnish. The origin control interface remained available separately on port 8189. The origin image was explicitly tagged for provenance inspection; both scenario runs produced provenance manifests, runner JSONL, origin JSONL, recipient results and deterministic analysis reports.
+
+| Direct-origin control | Trials | Valid recipient rows | Oracle outcomes |
+|---|---:|---:|---|
+| Mixed eligibility T2 | 5/5 | 15 | 5 same-tenant `correct_fallback`; 5 cross-tenant `correct_partition`; 5 leaders `inconclusive`. |
+| All-ineligible T2 | 5/5 | 15 | 10 cross-tenant follower rows `correct_partition`; 5 leaders `inconclusive`. |
+
+All 30 recipient rows were marked valid. Every response completed with HTTP 200, a complete body and no runner error. All 30 first-body-chunk measurements were 0–1 ms; all 30 origin request IDs were distinct. This is expected for a direct-origin bypass control: it does not demonstrate cache reuse or follower attachment. It demonstrates that the runner's T2 first-chunk barrier and the origin's staged response can complete when the Varnish hop is absent.
+
+In the same run #84, the original Varnish 8 KiB mixed/all-ineligible cells and the Varnish 4 KiB `fetch_chunksize` diagnostic still timed out. The 16/24 KiB Varnish diagnostic cells also timed out in this run, while the mixed and all-ineligible 32 KiB cells produced valid reports. This reinforces the intermittent, non-monotonic nature of the Varnish-path result; it does not establish a payload-size threshold.
+
+**Updated diagnosis:** the runner/origin pair can complete both T2 schedules directly, so a general runner barrier defect or inability of the origin to emit the first chunk is no longer the leading explanation. The failure is narrowed to the Varnish path or its interaction with the current topology/test harness. The exact mechanism remains unresolved. Do not claim a Varnish product defect, fixed buffering threshold, or native waiter attachment.
+
+The direct-origin control adds 10 valid trials and 30 recipient rows to the audited evidence ledger, but it is a bypass/control stratum and must not be counted as a Varnish result. The cumulative ledger is now **480 valid trials and 1,440 valid recipient rows** across 14 valid five-trial proxy pilot cell-runs, four 100-trial Varnish T1 confirmatory cells, and two five-trial direct-origin controls. Partial/invalid Varnish T2 trials remain excluded.
