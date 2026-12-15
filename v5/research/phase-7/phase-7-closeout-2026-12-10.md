@@ -7,7 +7,7 @@
 
 ## Executive disposition
 
-**Phase 7 engineering, bounded cross-proxy pilot, Varnish T1 confirmatory/mitigation experiment, instrumentation equivalence control, Varnish T2 diagnostic pilot, evidence audit and research closeout are complete for the executed scope.** This is not a claim that every planned proxy/phase cell executed successfully. The original 8 KiB Varnish T2 scenarios remain intermittently invalid; five additive 16/24/32 KiB diagnostic cells and an independent 32 KiB mixed-cell replication produced valid five-trial reports. The Varnish T2 root cause and broader confirmatory matrix remain open.
+**Phase 7 engineering, bounded cross-proxy pilot, Varnish T1 confirmatory/mitigation experiment, instrumentation equivalence control, Varnish T2 diagnostic pilot, evidence audit and research closeout are complete for the executed scope.** This is not a claim that every planned proxy/phase cell executed successfully. The original 8 KiB Varnish T2 scenarios are intermittent: some five-trial reports complete, while other runs fail at the client first-chunk barrier. Five additive 16/24/32 KiB diagnostic cells and independent 32 KiB replications also produced valid reports. The Varnish T2 root cause and broader confirmatory matrix remain open.
 
 The campaign establishes a recipient-level comparison for supported E10 T1/T2 cells across Varnish 9.1.0, Apache Traffic Server 10.2.1 and Trickster Progressive 2.2.0. It also preserves the evidence boundary between client-visible response behavior and internal follower registration.
 
@@ -171,14 +171,14 @@ This is a methodological contribution candidate, not a claim of first-ever reque
 
 ## Final status
 
-**Phase 7 closeout is complete for the executed bounded scope: cross-proxy E10 pilot, Varnish T1 100-trial baseline/mitigation confirmation, homogeneous Trickster T2 instrumentation-equivalence control, and additive Varnish T2 size-diagnostic pilots.** The project has audited recipient-level outcomes, explicit invalid/timeout accounting, configuration-specific mitigation evidence, a native Trickster registration diagnostic and a paper-ready closeout. The original 8 KiB Varnish T2 cells remain intermittently invalid; the T2 root cause and broader confirmatory matrix remain open.
+**Phase 7 closeout is complete for the executed bounded scope: cross-proxy E10 pilot, Varnish T1 100-trial baseline/mitigation confirmation, homogeneous Trickster T2 instrumentation-equivalence control, and additive Varnish T2 size-diagnostic pilots.** The project has audited recipient-level outcomes, explicit invalid/timeout accounting, configuration-specific mitigation evidence, a native Trickster registration diagnostic and a paper-ready closeout. The original 8 KiB Varnish T2 cells are intermittent, with both complete reports and barrier failures across runs; the T2 root cause and broader confirmatory matrix remain open.
 
 PR #18 remains open, draft and unmerged. No merge to the base branch is performed.
 
 
 ## 10. Varnish T2 diagnostic addendum — 2026-12-11
 
-The detailed evidence record is [Varnish T2 Client-First-Chunk Diagnostic](varnish-t2-diagnostic-2026-12-11.md). This addendum supersedes any implication above that *all* Varnish E10 T2 size variants remain unvalidated; it does not supersede the invalid status of the original 8 KiB scenarios.
+The detailed evidence record is [Varnish T2 Client-First-Chunk Diagnostic](varnish-t2-diagnostic-2026-12-11.md). This addendum supersedes any implication above that *all* Varnish E10 T2 size variants remain unvalidated; it does not supersede the intermittent status of the original 8 KiB scenarios; some complete reports exist and some runs still fail.
 
 ### Final diagnostic workflow and artifact
 
@@ -210,7 +210,7 @@ These five cells contribute **25 valid independent trials and 75 valid recipient
 
 **Interpretation:** the 32 KiB mixed and all-ineligible cells completed five of five trials each, and 16/24 KiB variants also completed in run #74. These are valid diagnostic pilot observations for the pinned Varnish 9.1.0 image and test VCL. They do not establish a fixed chunk-size threshold, eliminate the original 8 KiB failure, prove internal waiter attachment, or support a universal product defect claim. The T2 root cause and broader confirmatory matrix remain open.
 
-**Updated evidence totals before direct-origin control:** 14 valid five-trial proxy pilot cell-runs (70 trials/210 rows), plus four 100-trial Varnish T1 confirmatory cells (400 trials/1,200 rows), for 470 trials/1,410 rows. Run #84 adds two valid five-trial direct-origin bypass controls (10 trials/30 rows), yielding 480 valid trials/1,440 rows. Run #94 adds 11 valid reports (55 trials/165 rows); run #99 adds 16 (80/240); run #110 adds 17 (85/255); and run #121 adds 20 (100/300). Correcting the eight valid run #84 reports omitted in the earlier subtotal, the curated cumulative ledger is **840 valid trials and 2,520 recipient rows across 92 valid analysis reports**. Partial/invalid Varnish T2 trials remain excluded.
+**Updated evidence totals before direct-origin control:** 14 valid five-trial proxy pilot cell-runs (70 trials/210 rows), plus four 100-trial Varnish T1 confirmatory cells (400 trials/1,200 rows), for 470 trials/1,410 rows. Run #84 contains 10 valid five-trial reports (50 trials/150 rows), including two direct-origin bypass controls (10 trials/30 rows), yielding 520 valid trials/1,560 rows. Run #94 adds 11 valid reports (55 trials/165 rows), bringing the total to 575; run #99 adds 16 (80/240), bringing it to 655; run #110 adds 17 (85/255), bringing it to 740; and run #121 adds 20 (100/300), bringing the corrected curated cumulative ledger to **840 valid trials and 2,520 recipient rows across 92 valid analysis reports**. Partial/invalid Varnish T2 trials remain excluded.
 
 
 ## 11. Direct-origin bypass control — 2026-12-15
@@ -248,7 +248,7 @@ The two direct-origin controls add 10 valid trials/30 rows to the ledger, separa
 
 **Inference:** disabled Varnish streaming is not supported as the explanation: Varnish reports streaming enabled at delivery, yet the original 8 KiB body barrier still fails. The runner/origin bypass control passes, so the remaining unresolved gap is between Varnish's streaming-enabled response state and client-observed first-body delivery in this gated setup. This does not establish a Varnish product defect or a specific buffering/socket mechanism.
 
-Run #94 also produced 11 valid five-trial reports (55 trials/165 rows) across Varnish T1, Varnish T2 32 KiB, direct-origin controls, and ATS T1/T2. These are additional, separately stratified observations. The cumulative curated ledger is now **535 valid trials and 1,605 valid recipient rows**; invalid/partial Varnish T2 attempts remain excluded.
+Run #94 also produced 11 valid five-trial reports (55 trials/165 rows) across Varnish T1, Varnish T2 32 KiB, direct-origin controls, and ATS T1/T2. These are additional, separately stratified observations. The corrected cumulative curated ledger is **840 valid trials and 2,520 valid recipient rows across 92 reports**; invalid/partial Varnish T2 attempts remain excluded.
 
 
 ## 13. TCP-level Varnish delivery trace — 2026-12-15
@@ -259,7 +259,7 @@ In mixed-eligibility 8 KiB T2 trial 2, the runner observed HTTP 200 headers but 
 
 **Updated localization:** the observed stall is on the Varnish-side backend-response-to-client-delivery path, after backend bytes have reached Varnish and before client body bytes are emitted. The capture does not identify the internal Varnish state or exact mechanism, and it is not sufficient to claim a Varnish product defect. Correlating VSL transaction IDs to the packet-capture five-tuples and byte counts is the next diagnostic step.
 
-Run #99 produced 16 valid analysis reports (80 trials/240 recipient rows) across the separately tracked Varnish, direct-origin, diagnostic and ATS strata. The partial mixed 8 KiB T2 trial is excluded. The cumulative curated ledger increases from 535 to **615 valid trials and 1,845 valid recipient rows**.
+Run #99 produced 16 valid analysis reports (80 trials/240 recipient rows) across the separately tracked Varnish, direct-origin, diagnostic and ATS strata. The partial mixed 8 KiB T2 trial is excluded. The cumulative curated ledger increases from 575 to **655 valid trials and 1,965 valid recipient rows**.
 
 
 ## 14. Backend-connection-close diagnostic with correlated VSL/TCP — 2026-12-15
