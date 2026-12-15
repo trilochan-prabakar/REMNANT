@@ -249,3 +249,14 @@ The two direct-origin controls add 10 valid trials/30 rows to the ledger, separa
 **Inference:** disabled Varnish streaming is not supported as the explanation: Varnish reports streaming enabled at delivery, yet the original 8 KiB body barrier still fails. The runner/origin bypass control passes, so the remaining unresolved gap is between Varnish's streaming-enabled response state and client-observed first-body delivery in this gated setup. This does not establish a Varnish product defect or a specific buffering/socket mechanism.
 
 Run #94 also produced 11 valid five-trial reports (55 trials/165 rows) across Varnish T1, Varnish T2 32 KiB, direct-origin controls, and ATS T1/T2. These are additional, separately stratified observations. The cumulative curated ledger is now **535 valid trials and 1,605 valid recipient rows**; invalid/partial Varnish T2 attempts remain excluded.
+
+
+## 13. TCP-level Varnish delivery trace — 2026-12-15
+
+Workflow [run #99](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49476661773) captured TCP traffic on both sides of Varnish. Artifact ID `16849937552` (681,263 bytes), SHA-256 `ddb3b85409ae954fbfd490a9813c7be50695af2bb723e9777772e29ee3128d93`. The packet capture is `varnish-t2-tcp-delivery/host-traffic.pcap`, SHA-256 `de4136e4f5d7df5db479f06f7a094c6e45a0b2c91e16ca855abfd04a6dd4b0f7`.
+
+In mixed-eligibility 8 KiB T2 trial 2, the runner observed HTTP 200 headers but no body chunk and timed out after approximately 5.018 seconds. The corresponding client TCP flow received a 433-byte response segment and no subsequent body payload before connection close. On the backend TCP flow, the origin sent 296 bytes followed by 4,096 + 4,096 + 75 response bytes; Varnish acknowledged those bytes. Thus the body reached Varnish but was not forwarded on the client flow during the observation window. Other transactions in the same capture did forward response body data, so this is intermittent.
+
+**Updated localization:** the observed stall is on the Varnish-side backend-response-to-client-delivery path, after backend bytes have reached Varnish and before client body bytes are emitted. The capture does not identify the internal Varnish state or exact mechanism, and it is not sufficient to claim a Varnish product defect. Correlating VSL transaction IDs to the packet-capture five-tuples and byte counts is the next diagnostic step.
+
+Run #99 produced 16 valid analysis reports (80 trials/240 recipient rows) across the separately tracked Varnish, direct-origin, diagnostic and ATS strata. The partial mixed 8 KiB T2 trial is excluded. The cumulative curated ledger increases from 535 to **615 valid trials and 1,845 valid recipient rows**.
