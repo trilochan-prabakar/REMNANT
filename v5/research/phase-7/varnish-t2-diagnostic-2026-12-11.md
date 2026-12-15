@@ -70,3 +70,21 @@ In the same run #84, the original Varnish 8 KiB mixed/all-ineligible cells and t
 **Updated diagnosis:** the runner/origin pair can complete both T2 schedules directly, so a general runner barrier defect or inability of the origin to emit the first chunk is no longer the leading explanation. The failure is narrowed to the Varnish path or its interaction with the current topology/test harness. The exact mechanism remains unresolved. Do not claim a Varnish product defect, fixed buffering threshold, or native waiter attachment.
 
 The direct-origin control adds 10 valid trials and 30 recipient rows to the audited evidence ledger, but it is a bypass/control stratum and must not be counted as a Varnish result. The cumulative ledger is now **480 valid trials and 1,440 valid recipient rows** across 14 valid five-trial proxy pilot cell-runs, four 100-trial Varnish T1 confirmatory cells, and two five-trial direct-origin controls. Partial/invalid Varnish T2 trials remain excluded.
+
+
+## Varnish delivery-time streaming-state inspection — 2026-12-15
+
+**Workflow:** [Phase 7 Cross-Proxy E10 run #94](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49475378151)  
+**Source revision:** `72e7e97e8ebbef740cf5aa8b051538954f2fc52e`  
+**Artifact:** ID `16850130036`, 469,487 bytes.  
+**Artifact SHA-256:** `6d63e2283e69cf8a387bed382807295d2bc01d5044192537688314e2ec59d374`.
+
+A diagnostic-only VCL explicitly set `beresp.do_stream = true` and emitted `X-Remnant-Diag-Streaming` from the delivery-time `resp.is_streaming` value. The Varnish 9.1.0 container loaded the diagnostic VCL successfully. The captured VSL contained 26 response instances with `X-Remnant-Diag-Streaming: true` and no observed `false` value. The two original 8 KiB Varnish T2 schedule attempts in this diagnostic still timed out at the client-visible first-body-chunk barrier; the VSL captured two `FetchError straight insufficient bytes` records. The mixed 32 KiB diagnostic completed 5/5 trials and all 15 recipient rows were valid.
+
+**Interpretation:** the Varnish delivery path reports streaming enabled for the observed responses. Therefore, the current evidence does not support the simple explanation that `beresp.do_stream` was disabled. Explicitly setting it to true did not remove the 8 KiB timeout. This does not prove that streaming is functioning correctly end-to-end, nor does it identify why the client receives no first body chunk before the gate timeout.
+
+Run #94 also repeated the direct-origin bypass controls (both 5/5, 30 valid rows), the Varnish mixed/all-ineligible 32 KiB controls (both 5/5), and the mixed 32 KiB streaming-state control (5/5). The workflow artifact contains 11 valid analysis reports (55 trials/165 rows) across Varnish T1, Varnish T2 diagnostics, direct-origin controls, and ATS T1/T2 controls. These are additional repetitions and remain separate by proxy and scenario.
+
+**Updated inference:** the runner/origin pair passes without Varnish; Varnish reports `resp.is_streaming=true`; and the original 8 KiB client-visible barrier still times out. The unresolved gap is now specifically between Varnish's streaming-enabled response state and the client-observed first body chunk under the gated response setup. Investigate delivery buffering, socket writes/flush behavior, and the exact backend/client transaction timing next. Do not infer a Varnish product defect.
+
+The curated cumulative ledger increases by the 55 valid reports in run #94: **535 valid trials and 1,605 valid recipient rows** across the prior audited strata plus this run's additional repetitions. Invalid/partial Varnish T2 runs remain excluded.
