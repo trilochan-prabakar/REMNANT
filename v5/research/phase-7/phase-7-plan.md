@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 7 Research Plan
 
-**Status:** P7.1–P7.8 bounded campaign closeout complete. Eight original valid five-trial E10 pilot cells plus four 100-trial Varnish T1 baseline/mitigation cells are audited. A 2026-12-11 Varnish T2 diagnostic added five valid five-trial size-variant cells (16/24/32 KiB; 25 trials/75 rows). A 2026-12-15 direct-origin bypass control completed both original 8 KiB T2 scenarios (10 trials/30 rows, all first chunks 0–1 ms), narrowing the timeout to the Varnish path or its interaction with the harness. Exact root cause and broader T2 confirmation remain open. See [Phase 7 closeout](phase-7-closeout-2026-12-10.md) and [Varnish T2 diagnostic](varnish-t2-diagnostic-2026-12-11.md).
+**Status:** P7.1–P7.8 bounded campaign closeout complete. Eight original valid five-trial E10 pilot cells plus four 100-trial Varnish T1 baseline/mitigation cells are audited. A 2026-12-11 Varnish T2 diagnostic added five valid five-trial size-variant cells (16/24/32 KiB; 25 trials/75 rows). A 2026-12-15 direct-origin bypass control completed both original 8 KiB T2 scenarios (10 trials/30 rows, all first chunks 0–1 ms), narrowing the timeout to the Varnish path or its interaction with the harness. Run #94 also confirms Varnish reports delivery-time streaming enabled (`resp.is_streaming=true` on 26 captured responses) while the original 8 KiB T2 still times out. The remaining gap is between Varnish streaming state and client-observed first-body delivery; exact mechanism and broader T2 confirmation remain open. See [Phase 7 closeout](phase-7-closeout-2026-12-10.md) and [Varnish T2 diagnostic](varnish-t2-diagnostic-2026-12-11.md).
 **Branch:** `research/v5-phase-6-advanced-proxies`
 **Baseline:** Phase 6 adapter integration and baseline campaign exit, commit `8b96da35775d2abf5c9858a36813179914216902`.
 
@@ -113,7 +113,7 @@ Workflow success means the workflow completed; it does not mean every cell passe
 4. Diagnose Varnish T2 with retained failure evidence.
 5. Run a five-repetition E10 pilot on the strongest supported progressive target.
 6. Expand only after pilot validity and observability are independently confirmed.
-7. For Varnish T2, retain the original 8 KiB timeout cells, five valid 16/24/32 KiB diagnostic cells, and two direct-origin bypass controls as separate strata. The direct-origin controls show the runner/origin pair passes the first-chunk barrier without Varnish; pursue Varnish-path root-cause instrumentation before confirmatory expansion.
+7. For Varnish T2, retain the original 8 KiB timeout cells, five valid 16/24/32 KiB diagnostic cells, and two direct-origin bypass controls as separate strata. The direct-origin controls show the runner/origin pair passes the first-chunk barrier without Varnish; pursue Varnish delivery buffering/socket-write/flush instrumentation before confirmatory expansion; delivery-time `resp.is_streaming=true` is already observed, so do not treat disabled streaming as the cause.
 
 ## 8. Source records
 
