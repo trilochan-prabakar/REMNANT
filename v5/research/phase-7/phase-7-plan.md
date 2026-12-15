@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 7 Research Plan
 
-**Status:** P7.1–P7.8 bounded campaign closeout complete. Eight original valid five-trial E10 pilot cells plus four 100-trial Varnish T1 baseline/mitigation cells are audited. A 2026-12-11 Varnish T2 diagnostic added five valid five-trial size-variant cells (16/24/32 KiB; 25 trials/75 rows). The original 8 KiB T2 scenarios still intermittently fail the client first-chunk barrier; the underlying root cause and broader T2 confirmation remain open. See [Phase 7 closeout](phase-7-closeout-2026-12-10.md) and [Varnish T2 diagnostic](varnish-t2-diagnostic-2026-12-11.md).
+**Status:** P7.1–P7.8 bounded campaign closeout complete. Eight original valid five-trial E10 pilot cells plus four 100-trial Varnish T1 baseline/mitigation cells are audited. A 2026-12-11 Varnish T2 diagnostic added five valid five-trial size-variant cells (16/24/32 KiB; 25 trials/75 rows). A 2026-12-15 direct-origin bypass control completed both original 8 KiB T2 scenarios (10 trials/30 rows, all first chunks 0–1 ms), narrowing the timeout to the Varnish path or its interaction with the harness. Exact root cause and broader T2 confirmation remain open. See [Phase 7 closeout](phase-7-closeout-2026-12-10.md) and [Varnish T2 diagnostic](varnish-t2-diagnostic-2026-12-11.md).
 **Branch:** `research/v5-phase-6-advanced-proxies`
 **Baseline:** Phase 6 adapter integration and baseline campaign exit, commit `8b96da35775d2abf5c9858a36813179914216902`.
 
@@ -113,7 +113,7 @@ Workflow success means the workflow completed; it does not mean every cell passe
 4. Diagnose Varnish T2 with retained failure evidence.
 5. Run a five-repetition E10 pilot on the strongest supported progressive target.
 6. Expand only after pilot validity and observability are independently confirmed.
-7. For Varnish T2, retain the original 8 KiB timeout cells and the five valid 16/24/32 KiB diagnostic cells as separate strata; pursue root-cause instrumentation before confirmatory expansion.
+7. For Varnish T2, retain the original 8 KiB timeout cells, five valid 16/24/32 KiB diagnostic cells, and two direct-origin bypass controls as separate strata. The direct-origin controls show the runner/origin pair passes the first-chunk barrier without Varnish; pursue Varnish-path root-cause instrumentation before confirmatory expansion.
 
 ## 8. Source records
 
@@ -121,7 +121,7 @@ Workflow success means the workflow completed; it does not mean every cell passe
 - [Phase 6 closeout audit](phase-6-closeout-audit-2026-12-10.md)
 - [Phase 7.4 native attachment feasibility](p7-4-native-attachment-feasibility.md)
 - [Phase 7 closeout and evidence audit](phase-7-closeout-2026-12-10.md)
-- [Varnish T2 client-first-chunk diagnostic — 2026-12-11](varnish-t2-diagnostic-2026-12-11.md)
+- [Varnish T2 client-first-chunk diagnostic — 2026-12-11, updated with 2026-12-15 direct-origin control](varnish-t2-diagnostic-2026-12-11.md)
 - [Phase 6 plan](phase-6-plan.md)
 - [Phase 1 research specification](../phase-1/02-research-specification.md)
 - [Frozen E01–E10 matrix](../phase-1/04-experiment-matrix.yaml)
@@ -134,4 +134,4 @@ Workflow success means the workflow completed; it does not mean every cell passe
 
 ## 9. Phase 7 execution and closeout
 
-The bounded cross-proxy pilot, Varnish T1 100-repetition baseline/mitigation confirmation, homogeneous Trickster T2 instrumentation-equivalence control, and five additive Varnish T2 size-diagnostic pilot cells are recorded in [Phase 7 closeout](phase-7-closeout-2026-12-10.md). Phase 7 completion does not imply that every proxy/phase cell was executable or valid. The original 8 KiB Varnish T2 cells remain intermittent/invalid, the root cause is unresolved, and broader T2 confirmation remains open.
+The bounded cross-proxy pilot, Varnish T1 100-repetition baseline/mitigation confirmation, homogeneous Trickster T2 instrumentation-equivalence control, and five additive Varnish T2 size-diagnostic pilot cells are recorded in [Phase 7 closeout](phase-7-closeout-2026-12-10.md). Phase 7 completion does not imply that every proxy/phase cell was executable or valid. The original 8 KiB Varnish T2 cells remain intermittent/invalid. Direct-origin bypass controls pass both schedules 5/5 with 30/30 valid rows, narrowing the failure to the Varnish path or its harness interaction; exact root cause and broader T2 confirmation remain open.
