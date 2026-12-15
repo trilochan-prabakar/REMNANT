@@ -63,6 +63,9 @@ jobs:
             v5/research/phase-1/examples/E10-all-ineligible-progressive-t1.example.yaml \
             v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
             v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            v5/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml \
+            v5/research/phase-1/examples/E10-T2-follower-matrix-same-only-8k.example.yaml \
+            v5/research/phase-1/examples/E10-T2-follower-matrix-cross-only-8k.example.yaml \
             v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-32k-first-chunk.example.yaml \
             v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-16k-first-chunk.example.yaml \
             v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-24k-first-chunk.example.yaml \
