@@ -1,6 +1,6 @@
 # Varnish T2 Client-First-Chunk Diagnostic — 2026-12-11
 
-**Disposition:** bounded diagnostic completed; original 8 KiB T2 schedules remain intermittently invalid; root cause unresolved. Five additive T2 size-diagnostic cells produced complete five-trial reports in the final run.
+**Disposition:** bounded diagnostic completed; original 8 KiB T2 schedules are intermittent: some complete reports exist, while other attempts fail at the client first-chunk barrier; root cause unresolved. Five additive T2 size-diagnostic cells produced complete five-trial reports in the final run.
 
 ## Reproduction and evidence
 
@@ -38,15 +38,15 @@ A separate earlier workflow, [run #62](https://github.com/trilochan-prabakar/REM
 
 ## Interpretation and acceptance
 
-- The original 8 KiB T2 scenarios remain invalid/partial and must not be included in valid recipient or trial counts.
+- The original 8 KiB T2 scenarios are intermittent: include a run only when it produces a complete deterministic analysis report; exclude partial/invalid attempts.
 - The five additive 16/24/32 KiB diagnostic cells are valid five-repetition pilot cells and can be reported separately from the original frozen E10 scenarios.
 - For the mixed cohort, the tested Varnish configuration produced 5/5 correct same-tenant reuse and 5/5 unauthorized cross-tenant reuse in each valid size cell.
 - For the all-ineligible cohort, both followers were classified unauthorized_reuse in all five trials for the valid 24 and 32 KiB cells.
 - These are configuration-specific recipient outcomes. Shared origin IDs and VSL request/backend links do not prove internal waiter attachment.
-- Do not increase the five-second barrier timeout, relax acceptance, or call the original 8 KiB cells valid.
+- Do not increase the five-second barrier timeout or relax acceptance. Do not label the original 8 KiB scenario globally valid or invalid; classify each run from its complete analysis report.
 - Do not claim a Varnish product defect or a confirmed buffering threshold. The underlying intermittent client-delivery stall remains unresolved.
 
-**P7.3 status:** bounded diagnosis and evidence capture complete, with root cause unresolved. The additive 16/24/32 KiB T2 pilot cells provide valid evidence for further research; the original 8 KiB T2 cells and broader confirmatory T2 matrix remain open.
+**P7.3 status:** bounded diagnosis and evidence capture complete, with root cause unresolved. The additive 16/24/32 KiB T2 pilot cells provide valid evidence for further research; the original 8 KiB T2 behavior remains intermittent and the broader confirmatory T2 matrix remains open.
 
 
 ## Direct-origin bypass control — 2026-12-15
@@ -69,7 +69,7 @@ In the same run #84, the original Varnish 8 KiB mixed/all-ineligible cells and t
 
 **Updated diagnosis:** the runner/origin pair can complete both T2 schedules directly, so a general runner barrier defect or inability of the origin to emit the first chunk is no longer the leading explanation. The failure is narrowed to the Varnish path or its interaction with the current topology/test harness. The exact mechanism remains unresolved. Do not claim a Varnish product defect, fixed buffering threshold, or native waiter attachment.
 
-The direct-origin control adds 10 valid trials and 30 recipient rows to the audited evidence ledger, but it is a bypass/control stratum and must not be counted as a Varnish result. The cumulative ledger is now **480 valid trials and 1,440 valid recipient rows** across 14 valid five-trial proxy pilot cell-runs, four 100-trial Varnish T1 confirmatory cells, and two five-trial direct-origin controls. Partial/invalid Varnish T2 trials remain excluded.
+The two direct-origin bypass controls add 10 valid trials and 30 recipient rows as a separate control stratum; they are not Varnish results. Partial/invalid Varnish T2 attempts remain excluded from valid counts.
 
 
 ## Varnish delivery-time streaming-state inspection — 2026-12-15
@@ -87,7 +87,7 @@ Run #94 also repeated the direct-origin bypass controls (both 5/5, 30 valid rows
 
 **Updated inference:** the runner/origin pair passes without Varnish; Varnish reports `resp.is_streaming=true`; and the original 8 KiB client-visible barrier still times out. The unresolved gap is now specifically between Varnish's streaming-enabled response state and the client-observed first body chunk under the gated response setup. Investigate delivery buffering, socket writes/flush behavior, and the exact backend/client transaction timing next. Do not infer a Varnish product defect.
 
-The curated cumulative ledger increases by the 55 valid reports in run #94: **535 valid trials and 1,605 valid recipient rows** across the prior audited strata plus this run's additional repetitions. Invalid/partial Varnish T2 runs remain excluded.
+Run #94 added 11 valid reports (55 trials/165 rows). The corrected cumulative ledger, after incorporating all archived runs through #121, is **840 valid trials and 2,520 valid recipient rows across 92 valid analysis reports**. Invalid/partial Varnish T2 attempts remain excluded.
 
 
 ## TCP-level backend-to-client delivery trace — 2026-12-15
