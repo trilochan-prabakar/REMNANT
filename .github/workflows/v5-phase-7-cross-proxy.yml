@@ -379,6 +379,7 @@ jobs:
           command -v tcpdump >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y tcpdump; }
           compose="v5/adapters/varnish/compose.yaml"
           override="v5/adapters/varnish/compose.t2-client-close.yaml"
+          # Isolate client-side keep-alive from backend connection reuse.
           output="v5/research/phase-7/artifacts/varnish-t2-client-close"
           mkdir -p "$output"
           vsl_pid=""
