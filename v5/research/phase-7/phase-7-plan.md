@@ -145,3 +145,8 @@ See [Varnish T2 diagnostic](varnish-t2-diagnostic-2026-12-11.md) and [Phase 7 cl
 ### Run #110 backend-connection-close diagnostic
 
 Run #110 correlated VSL and TCP while forcing a fresh backend connection per fetch. Mixed 8 KiB and 32 KiB T2 each passed 5/5 in the backend-close arm; the ordinary mixed 8 KiB cell also passed 5/5. All-ineligible 8 KiB T2 still failed trial 3: the origin sent its 8,264-byte first segment immediately, but the client received it only at the five-second timeout boundary; VSL recorded an incomplete backend fetch after cancellation. Backend close is therefore not established as the fix. Continue isolating the Varnish/origin-gate interaction, especially why the all-ineligible first segment is not flushed to the client within the gate.
+
+
+### Run #121 client-connection-close diagnostic
+
+Run #121 forced `Connection: close` on client responses while retaining the ordinary backend behavior. All-ineligible 8 KiB T2 passed 5/5, but every cross-tenant follower row was `unauthorized_reuse`; mixed 32 KiB passed 5/5 with the same cross-tenant reuse outcome; mixed 8 KiB still timed out before the first body chunk, with 8,267 bytes arriving after the deadline. The ordinary Varnish arm in the same run passed both 8 KiB T2 schedules. Client-side keep-alive is therefore not a general fix. Keep the first-chunk delivery failure and tenant-isolation oracle as separate outcome dimensions.
