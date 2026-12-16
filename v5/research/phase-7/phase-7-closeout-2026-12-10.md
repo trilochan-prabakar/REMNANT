@@ -396,3 +396,22 @@ The earlier Trickster Progressive concurrent-header-map panic did not recur in t
 This T0 campaign adds a useful controlled comparison of omitted versus explicit tenant partitioning across five adapter configurations. Keep its 100-repetition results separate from the original T1/T2 Phase 7 sample counts. The next validation priority is an independently instrumented reproduction of the Nginx and default Squid no-Vary wrong-tenant body delivery, plus investigation of the configuration difference between default Squid and its StoreID control. The Trickster concurrency issue remains a separate workstream.
 
 Detailed report: [Cross-tenant confirmatory rerun](cross-tenant-confirmatory-rerun-2026-12-16.md). Manuscript addendum: [T0 cache-key partition differential](manuscript-methodology-results-draft.md#addendum--t0-cache-key-partition-differential-2026-12-16).
+
+
+---
+
+## Nginx tenant-keyed mitigation confirmation — 2026-12-16
+
+The additive Nginx tenant-keyed control has now been runtime-validated. Workflow [#49866770050](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49866770050) completed successfully on source revision `09872a3152566fe9fe3bd99208b1bc99ebe38c0f`. Job `153665952192` passed runner tests, deterministic-oracle tests, all pilot scenarios, both confirmatory conditions and artifact upload.
+
+- Artifact ID `17031808481`; SHA-256 `5bdaafa6bc157e3fd190ec8431858277ae7901ce3bca2f4602bc48ce30cef12c`.
+- Nginx 1.30.8 image digest: `sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3`.
+- Treatment: add `$http_x_remnant_context_tenant` to the explicit Nginx `proxy_cache_key`; the paired no-Vary scenario does not use response `Vary` to partition tenants.
+- No-Vary: cross-tenant follower `correct_partition` 100/100; same-tenant follower `correct_reuse` 100/100.
+- Vary control: cross-tenant follower `correct_partition` 100/100; same-tenant follower `correct_reuse` 100/100.
+- Each condition has 300/300 valid recipient rows, including 100 inconclusive leader rows. No invalid, unauthorized-reuse, representation-mismatch, incomplete-response or timeout rows occurred in either confirmatory condition.
+- The five-trial pilot matrix passed 13 scenarios with 155/155 valid recipient rows. The intentional E07 no-permission and E08 omitted-plan-key negative/control outcomes remain visible.
+
+This is a configuration-specific mitigation counterpart to the baseline Nginx URI-only key, which produced 100/100 unauthorized-reuse classifications for the no-Vary cross-tenant follower. The paired configuration evidence supports that explicit tenant cache-key partitioning eliminated the observed wrong-tenant response in this test setup. It does not establish universal proxy authorization or correctness for other request dimensions. The E08 plan-key mismatch remains an explicit boundary: adding tenant to the key does not partition every response-affecting attribute.
+
+Detailed report: [Nginx tenant-keyed confirmatory result](nginx-tenant-keyed-confirmatory-2026-12-16.md). Manuscript update: [Methodology and results draft](manuscript-methodology-results-draft.md).
