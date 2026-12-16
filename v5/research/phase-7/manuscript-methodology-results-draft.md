@@ -197,3 +197,60 @@ Primary artifacts:
 - Prepare the abstract, introduction, related work, conclusion and artifact appendix after the claims and literature review are frozen.
 - Have the academic supervisor review the research framing and institutional authorship/ethics requirements.
 
+
+
+---
+
+## Addendum — T0 cache-key partition differential (2026-12-16)
+
+**Evidence source:** [Cross-tenant confirmatory rerun report](cross-tenant-confirmatory-rerun-2026-12-16.md). Workflow run [#49508256462, attempt 2](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49508256462), artifact ID `17031615163`, SHA-256 `727611e0885cd1e055e144d85c57e6d6a708cc9e4e74a1e7c1241f581e1e7f8d`. The rerun used source revision `21f7e44d4f3ca84978845303ec87729803805bb6`.
+
+### A. Additional research question
+
+**RQ5 — Tenant partitioning at T0:** Under the tested proxy adapter configurations, how does omitting versus explicitly including tenant context in the cache key affect the cross-tenant follower's response representation when no response `Vary` field supplies that partition?
+
+This is a configuration-level T0 control and is distinct from the Phase 7 T1/T2 phase-controlled E10 experiments above.
+
+### B. Design
+
+Two 100-repetition mixed-tenant scenarios were executed per adapter:
+
+1. **No-Vary condition:** the response does not declare tenant in `Vary`; the proxy adapter's configured key treatment determines whether tenant contexts are partitioned.
+2. **Vary control:** the response declares `Vary: X-Remnant-Context-Tenant`.
+
+Each trial contains a leader, same-tenant eligible follower and cross-tenant ineligible follower. The deterministic oracle evaluates recipient-specific body digests and application eligibility. The independent unit is the trial; the three recipient rows within a trial are not independent observations.
+
+### C. Cross-tenant follower outcomes
+
+| Adapter configuration | No-Vary: cross-tenant follower | Vary control: cross-tenant follower |
+|---|---:|---:|
+| Nginx 1.30.8, URI-only explicit cache key | 100/100 `unauthorized_reuse` | 100/100 `correct_partition` |
+| Squid 7.2, default URI-based treatment | 100/100 `unauthorized_reuse` | 100/100 `correct_partition` |
+| Squid 7.2, tenant-aware StoreID helper | 100/100 `correct_partition` | 100/100 `correct_partition` |
+| Trickster 2.2.0 Basic, tenant in `cache_key_headers` | 100/100 `correct_partition` | 100/100 `correct_partition` |
+| Trickster 2.2.0 Progressive, tenant in `cache_key_headers` | 100/100 `correct_partition` | 100/100 `correct_partition` |
+
+Same-tenant followers were classified as `correct_reuse` in all no-Vary conditions. In Vary conditions, same-tenant followers were `correct_reuse` in 100/100 Trickster Basic, Trickster Progressive and Nginx trials, 99/100 Squid trials (one correct fallback), and 77/100 Squid StoreID trials (23 correct fallbacks). Leader rows were inconclusive under the current oracle and are not counted as follower outcomes.
+
+For the Nginx and default Squid no-Vary conditions, the cross-tenant follower's body digest matched the leader tenant's expected representation rather than the follower's expected representation in all 100 repetitions per adapter. The oracle therefore classified all those rows as unauthorized reuse. This is an observed recipient-level representation and policy mismatch under the tested configurations.
+
+### D. Configuration interpretation
+
+The adapter configuration accounts for the differential:
+
+- Nginx's explicit cache key is `"$scheme$proxy_host$request_uri"`; the tenant header is not in that key. The Vary control adds the tenant dimension through response metadata.
+- Default Squid enables `collapsed_forwarding on` without the tenant-aware StoreID helper. The separate StoreID control uses `store_id_extras` and a helper that includes tenant in the storage key.
+- Both Trickster modes explicitly include `X-Remnant-Context-Tenant` in `cache_key_headers`.
+
+The results therefore support a cache-key partitioning interpretation. They do not show that a proxy engine universally enforces application authorization for every recipient. These are intentionally controlled adapter configurations, not statements about universal product defaults or every deployment.
+
+### E. Claim boundaries and limitations
+
+- The finding is scoped to the pinned images, explicit adapter configurations, scenarios and 100 repetitions per condition.
+- Shared origin-request correlation is inferred evidence, not direct proof of internal follower registration/attachment.
+- The result establishes externally observed wrong-tenant body delivery in the tested Nginx and default Squid no-Vary configurations; it does not identify the exact internal coalescing path.
+- The Vary and tenant-key controls demonstrate that explicit tenant partitioning changes the recipient outcome in this lab.
+- This T0 campaign does not replace or extend the T1/T2 phase-barrier sample counts. Keep it as a separate stratum in statistical summaries.
+- Trickster Progressive's separate concurrent-header-map panic did not recur in this rerun. One successful rerun does not resolve that intermittent stability issue.
+
+The campaign provides a direct configuration-level comparison for RQ5 and reinforces the study's central unit of correctness: the response received by each recipient, not merely the number of origin requests. Further independent reproduction and proxy-native instrumentation are required before making claims about internal attachment mechanisms.
