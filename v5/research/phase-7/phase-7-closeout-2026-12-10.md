@@ -348,3 +348,51 @@ Run #153 produced 18 valid five-trial reports (90 trials/270 rows). The backend-
 **Current disposition:** keep-alive toggles are not established fixes. The full-chunk VTC does not reproduce the failure, suggesting a workload interaction involving concurrent followers, authorization/eligibility, origin gating, or the integrated runner/topology. Keep first-chunk delivery validity and tenant-isolation correctness as separate dimensions. Do not claim a product defect or root cause.
 
 The ledger before run #150 was 885 valid trials/2,655 rows across 101 reports. Runs #150 and #153 add 165 valid trials/495 rows across 33 reports, bringing the cumulative curated ledger to **1,050 valid trials and 3,150 valid recipient rows across 134 valid analysis reports**. Partial schedules remain excluded.
+
+
+---
+
+## Post-closeout T0 cross-proxy cache-key differential — 2026-12-16
+
+This is a separate T0 confirmatory stratum added after the original bounded P7.1–P7.8 closeout. It does not revise or replace the earlier T1/T2 findings.
+
+**Workflow:** [Pilot Campaign #334, attempt 2](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49508256462)  
+**Job:** `153653308400` — success  
+**Source revision:** `21f7e44d4f3ca84978845303ec87729803805bb6`  
+**Artifact:** ID `17031615163`, SHA-256 `727611e0885cd1e055e144d85c57e6d6a708cc9e4e74a1e7c1241f581e1e7f8d` (3,030 files)
+
+### Confirmatory outcomes
+
+The workflow completed runner validation, deterministic-oracle tests, all five adapter campaigns, and artifact upload. Each mixed-tenant confirmatory condition contains 100 repetitions and three recipient rows per repetition.
+
+| Adapter configuration | No-Vary cross-tenant follower | Vary-control cross-tenant follower |
+|---|---:|---:|
+| Nginx 1.30.8, URI-only explicit key | 100/100 unauthorized reuse | 100/100 correct partition |
+| Squid 7.2, default config | 100/100 unauthorized reuse | 100/100 correct partition |
+| Squid 7.2, tenant-aware StoreID | 100/100 correct partition | 100/100 correct partition |
+| Trickster 2.2.0 Basic, tenant-aware key headers | 100/100 correct partition | 100/100 correct partition |
+| Trickster 2.2.0 Progressive, tenant-aware key headers | 100/100 correct partition | 100/100 correct partition |
+
+Same-tenant followers were correctly reused in all no-Vary conditions. In the Vary condition, same-tenant followers were correctly reused in all Nginx and Trickster trials, 99/100 Squid trials (one correct fallback), and 77/100 Squid StoreID trials (23 correct fallbacks). Leader rows are intentionally inconclusive and are not counted as follower outcomes.
+
+For Nginx and default Squid, the cross-tenant follower received the leader tenant's expected body digest in every no-Vary repetition. The deterministic oracle classified 100/100 such rows per adapter as `unauthorized_reuse`. The matching Vary control classified all cross-tenant followers as `correct_partition`.
+
+### Configuration interpretation
+
+The observed adapter differences match the explicit cache-key configurations:
+- Nginx's configured cache key uses scheme, proxy host and request URI; it does not explicitly include the tenant header.
+- Default Squid enables collapsed forwarding without the tenant-aware StoreID helper.
+- Squid StoreID adds tenant context to the storage key through `store_id_extras` and the helper script.
+- Trickster Basic and Progressive explicitly include the tenant header in `cache_key_headers`.
+
+The results support a scenario-bounded cache-key partitioning conclusion. They are not universal product vulnerability claims and do not demonstrate a proxy-internal per-recipient authorization mechanism. Shared origin correlation remains inferred attachment evidence, not direct proof of internal follower registration.
+
+### Trickster crash rerun
+
+The earlier Trickster Progressive concurrent-header-map panic did not recur in this rerun. Container logs for Trickster Progressive contain no fatal concurrent-map iteration/write panic signature. This single successful attempt does not establish a fix; the earlier failure remains an intermittent, unresolved stability issue and its original evidence is preserved.
+
+### Research disposition
+
+This T0 campaign adds a useful controlled comparison of omitted versus explicit tenant partitioning across five adapter configurations. Keep its 100-repetition results separate from the original T1/T2 Phase 7 sample counts. The next validation priority is an independently instrumented reproduction of the Nginx and default Squid no-Vary wrong-tenant body delivery, plus investigation of the configuration difference between default Squid and its StoreID control. The Trickster concurrency issue remains a separate workstream.
+
+Detailed report: [Cross-tenant confirmatory rerun](cross-tenant-confirmatory-rerun-2026-12-16.md). Manuscript addendum: [T0 cache-key partition differential](manuscript-methodology-results-draft.md#addendum--t0-cache-key-partition-differential-2026-12-16).
