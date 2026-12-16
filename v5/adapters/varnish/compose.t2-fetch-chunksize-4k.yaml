@@ -1,0 +1,3 @@
+services:
+  varnish:
+    command: ["-p", "default_keep=60", "-p", "fetch_chunksize=4k"]

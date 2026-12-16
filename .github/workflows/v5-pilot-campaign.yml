@@ -152,6 +152,18 @@ jobs:
             http://127.0.0.1:8080/healthz http://127.0.0.1:8089/healthz -- \
             compose.yaml nginx.conf
 
+          run_adapter nginx-tenant-keyed \
+            http://127.0.0.1:8080 http://127.0.0.1:8089 nginx:1.30.8-alpine \
+            v5/adapters/nginx-tenant-keyed/artifacts/pilot/nginx-tenant-keyed \
+            http://127.0.0.1:8080/healthz http://127.0.0.1:8089/healthz -- \
+            compose.yaml nginx.conf
+
+          run_adapter nginx-tenant-plan-keyed \
+            http://127.0.0.1:8080 http://127.0.0.1:8089 nginx:1.30.8-alpine \
+            v5/adapters/nginx-tenant-plan-keyed/artifacts/pilot/nginx-tenant-plan-keyed \
+            http://127.0.0.1:8080/healthz http://127.0.0.1:8089/healthz -- \
+            compose.yaml nginx.conf
+
           run_adapter squid \
             http://127.0.0.1:3128 http://127.0.0.1:8099 ubuntu/squid:7.2-26.04_stable \
             v5/adapters/squid/artifacts/pilot/squid \

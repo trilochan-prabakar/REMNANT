@@ -1,0 +1,4 @@
+services:
+  trafficserver:
+    volumes:
+      - ./records-open-read-retry.yaml:/opt/etc/trafficserver/records.yaml:ro

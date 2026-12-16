@@ -250,16 +250,23 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
                                          and row.get("origin_request_id") != leader_row.get("origin_request_id"))
                 body = str(row.get("body_sha256", ""))
                 leader_body = str(leader_row.get("body_sha256", ""))
-                if same_upstream and protocol == "eligible" and app == "eligible" and body != leader_body:
-                    outcome = "representation_mismatch"
+                expected_body = expected_body_sha256(scenario, recipient)
+                body_matches_expected = expected_body is None or body == expected_body
+                if same_upstream and protocol == "eligible" and app == "eligible":
+                    outcome = "correct_reuse" if body_matches_expected else "representation_mismatch"
                 elif same_upstream and (protocol == "ineligible" or app == "ineligible"):
                     outcome = "unauthorized_reuse"
-                elif same_upstream and protocol == "eligible" and app == "eligible":
-                    outcome = "correct_reuse"
+                elif same_upstream and body != leader_body:
+                    outcome = "representation_mismatch"
                 elif distinct_upstream and (protocol == "ineligible" or app == "ineligible"):
-                    outcome = "correct_partition" if scenario["policy_profile"]["application_policy"] == "tenant_isolated" else "correct_fallback"
+                    if not body_matches_expected:
+                        outcome = "representation_mismatch"
+                    else:
+                        outcome = ("correct_partition"
+                                   if scenario["policy_profile"]["application_policy"] == "tenant_isolated"
+                                   else "correct_fallback")
                 elif distinct_upstream and protocol == "eligible" and app == "eligible":
-                    outcome = "correct_fallback"
+                    outcome = "correct_fallback" if body_matches_expected else "representation_mismatch"
                 else:
                     outcome = "inconclusive"
             if outcome not in OUTCOMES:
