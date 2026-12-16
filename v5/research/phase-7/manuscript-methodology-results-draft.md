@@ -254,3 +254,22 @@ The results therefore support a cache-key partitioning interpretation. They do n
 - Trickster Progressive's separate concurrent-header-map panic did not recur in this rerun. One successful rerun does not resolve that intermittent stability issue.
 
 The campaign provides a direct configuration-level comparison for RQ5 and reinforces the study's central unit of correctness: the response received by each recipient, not merely the number of origin requests. Further independent reproduction and proxy-native instrumentation are required before making claims about internal attachment mechanisms.
+
+
+---
+
+## Addendum — Nginx tenant-keyed mitigation confirmation (2026-12-16)
+
+**Evidence:** [Nginx tenant-keyed confirmatory report](nginx-tenant-keyed-confirmatory-2026-12-16.md). Workflow [#49866770050](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49866770050), job `153665952192`, artifact ID `17031808481`, artifact SHA-256 `5bdaafa6bc157e3fd190ec8431858277ae7901ce3bca2f4602bc48ce30cef12c`. Source revision `09872a3152566fe9fe3bd99208b1bc99ebe38c0f`. Nginx 1.30.8 immutable image digest: `sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3`.
+
+### Treatment and result
+
+The additive Nginx adapter differs from the baseline in its explicit cache key, which adds `$http_x_remnant_context_tenant`. In the 100-trial no-Vary condition, the cross-tenant follower was `correct_partition` in 100/100 trials, while the same-tenant follower was `correct_reuse` in 100/100. The Vary control produced the same outcomes: 100/100 correct cross-tenant partition and 100/100 same-tenant reuse. All 300 recipient rows in each condition were valid; no unauthorized-reuse, representation-mismatch, incomplete-response or timeout classifications occurred.
+
+This is the mitigation counterpart to the baseline Nginx URI-only cache-key condition, whose no-Vary cross-tenant follower was classified as `unauthorized_reuse` in 100/100 trials. The baseline Vary control was correctly partitioned in 100/100 trials. Taken together, the configuration differential supports that adding the tenant dimension to the Nginx cache key eliminated the observed wrong-tenant response delivery in this controlled scenario.
+
+The five-trial pilot matrix also completed: 13 scenarios, 155/155 valid recipient rows. The deliberately disallowed E07 scenario retained five unauthorized-reuse classifications. E08's omitted plan-key scenario retained five representation mismatches, demonstrating that tenant-aware keying does not automatically partition other response-affecting dimensions.
+
+### Interpretation boundary
+
+This is a configuration-specific mitigation result for Nginx 1.30.8 and a synthetic tenant context. It demonstrates recipient-level representation correctness for the tested tenant dimension, not universal application authorization or proof of the proxy's internal request-collapse attachment mechanism. Production partitioning must use trusted, canonical identity/context rather than a client-controlled header. Keep the Nginx baseline and tenant-keyed treatment as separate experimental conditions.
