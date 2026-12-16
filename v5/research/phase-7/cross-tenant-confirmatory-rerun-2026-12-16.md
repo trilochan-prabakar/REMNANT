@@ -50,3 +50,14 @@ This is a repeatable differential result under the declared test scenarios. It s
 3. Repeat the two affected proxy conditions with fresh runs and immutable image/configuration provenance.
 4. Investigate the configuration/adapter difference between default Squid and Squid StoreID before generalizing the result.
 5. Continue the separate Trickster concurrency investigation with a focused race-detector reproducer; do not treat this successful rerun as closure.
+
+## Configuration-level explanation of the differential
+
+The adapter configurations explain the observed split and make the result reproducible:
+
+- **Nginx:** the configured `proxy_cache_key` is `"$scheme$proxy_host$request_uri"`; the synthetic tenant header is not part of that explicit key. The no-Vary scenario therefore permits different tenants to map to the same cache key. In the Vary control, the origin's `Vary: X-Remnant-Context-Tenant` response metadata causes Nginx to distinguish the tenant representation.
+- **Squid default:** `collapsed_forwarding on` is enabled, but there is no StoreID helper or explicit tenant-aware key transformation. In the no-Vary scenario, the cross-tenant follower is therefore eligible to collide with the leader's URI-based object/collapse key in this lab configuration.
+- **Squid StoreID:** the separate control config adds `store_id_extras "%{X-Remnant-Context-Tenant}>h"` and a helper that returns a StoreID containing both URL and tenant. This explicitly partitions tenant contexts, matching the 100/100 correct-partition result.
+- **Trickster Basic and Progressive:** both configs explicitly include `X-Remnant-Context-Tenant`, principal, policy, credential-context and Accept-Language headers in `cache_key_headers`. This explains why both modes partitioned tenants even when the origin response did not emit Vary.
+
+These observations are consistent with cache-key partitioning rather than evidence that the proxy engines independently enforce per-recipient application authorization. The controlled experiment demonstrates the consequence of omitted versus included tenant partitioning under each pinned adapter configuration. Do not infer that Nginx or Squid are universally unsafe; the tested configuration intentionally lacks tenant-aware partitioning, while the controls show how explicit tenant keying changes the result.
