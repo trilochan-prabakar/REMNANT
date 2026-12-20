@@ -12,7 +12,7 @@ The original Trusted Identity Pilot Campaign failed before a protected origin re
 
 The root cause was the form of the Nginx `auth_request` URI. The previous directive included `?$args`. The Nginx auth-request module treats the configured argument as a subrequest URI and calls the subrequest API with a null separate-arguments parameter; it does not split the query suffix into an argument vector. The resulting subrequest did not match the exact internal `location = /_remnant_auth`, so the generic `location /` handling was selected and the Go data handler returned 404 for the unmatched path. This was a routing/configuration defect. It was not evidence of a missing Go handler, credential bypass, or a protected-origin request.
 
-The code has been changed to use the argument-free internal URI `/_remnant_auth`. Nginx forwards the original protected request URI using a header it overwrites itself, `X-Remnant-Original-URI`; the Go identity authority parses that URI to obtain the experiment scope. The runner's configured synthetic credentials remain separate from client-claimed context. A post-fix workflow is queued but has not yet started; therefore no successful Phase 8 pilot result is claimed.
+The code has been changed to use the argument-free internal URI `/_remnant_auth`. Nginx forwards the original protected request URI using a header it overwrites itself, `X-Remnant-Original-URI`; the Go identity authority parses that URI to obtain the experiment scope. The runner's configured synthetic credentials remain separate from client-claimed context. The post-fix campaign completed successfully on 2026-12-20. The trusted-identity pilot and invalid-credential warm-cache control both passed; the successful evidence and workflow provenance are recorded below.
 
 ## Failed-run provenance
 
@@ -70,13 +70,13 @@ Image provenance in the same manifest:
 - Go identity tests now use the gateway-supplied original-URI contract rather than query parameters on the auth handler URL.
 - Invalid/missing/malformed/absolute/unsafe original-URI cases must be rejected.
 - Pilot script asserts exactly 10 recipient rows and 5 followers, all rows valid, all 5 followers classified `correct_partition`, every follower claim is tenant A while authenticated tenant is tenant B, and follower body digests match their expected tenant-B body digests.
-- Pilot script asserts 30 authenticated-decision events for the five-repetition leader/follower requests.
+- Pilot script asserts exactly 10 authenticated-decision events, one per protected recipient row.
 - Pilot script asserts that no protected origin request has Authorization forwarded.
 - A separate negative control warms a cached response with a valid credential, replays the same resource with an invalid credential, then asserts HTTP 401 and no new protected-origin request.
 
 These are acceptance conditions, not results. The pilot script must pass and the resulting artifacts must be inspected before any successful result is reported.
 
-## Post-fix CI status at record creation
+## Historical post-fix CI status at record creation
 
 The latest documentation commit is `564b27b318822532294da063458d3d03d6c6d22a`. GitHub created the following pull-request workflows on that head; each was still queued at last inspection:
 
@@ -95,7 +95,7 @@ The origin implementation received a readability-only follow-up commit `afed2a36
 
 The experiment uses synthetic bearer credentials and an in-memory synthetic identity authority in the controlled research harness. A passing result would support only the behavior of this pinned Nginx adapter and the tested synthetic identity flow under the scenario and configuration captured by the successful run. It would not establish production authentication security, general Nginx security, or direct internal follower attachment. Runner/origin correlation remains distinct from direct proxy-internal attachment evidence.
 
-**Current status: fix committed; post-fix CI/pilot validation pending. No trusted-identity success result is claimed.**
+**Superseded status:** the initial post-fix workflow was still pending when this section was written. The completed rerun and evidence are recorded below.
 
 
 ## Follow-up CI finding — authentication-decision count assertion
@@ -112,3 +112,26 @@ This is consistent with the pilot's execution shape: 10 recipient rows (five lea
 - Corrected assertion commit: `a18ef259054d12da63a3e1c3f57cd5c411f88ba9`
 
 The workflow reached the trusted-identity classification step and wrote 10 recipient classifications. However, because the script stopped at the authentication-decision assertion, the invalid-credential warm-cache control was not yet reached in this run. The pilot remains unverified until a rerun passes all assertions and its evidence is inspected.
+
+
+## Successful post-fix pilot — 2026-12-20
+
+The corrected campaign completed successfully on commit `b759ffd5e3f7cfb05ab52c44ba6fbeaacbdc0481`.
+
+| Field | Value |
+|---|---|
+| Workflow | REMNANT V5 Pilot Campaign |
+| Run ID | `50655499870` |
+| Job ID | `156306379765` |
+| Job conclusion | `success` |
+| Artifact ID | `17377349254` |
+| Artifact name | `remnant-v5-pilot-evidence` |
+| Artifact size | 7,751,902 bytes |
+| Artifact SHA-256 | `ab0c87eeffe05f1fd2f3d80f16c4bbcf9643a1848bcee6265e805a89ba647f23` |
+| Artifact URL | https://github.com/trilochan-prabakar/REMNANT/actions/runs/50655499870/artifacts/17377349254 |
+
+The workflow log confirms the dedicated I03 trusted-identity pilot produced 10 valid recipient classifications; all five followers were classified `correct_partition`, had client-claimed tenant A and authenticated tenant B, and matched the expected tenant-B response-body digest. It recorded 10 successful authentication-decision events and no protected-origin request forwarded Authorization. The separate invalid-credential control passed after a valid request warmed the cache: the invalid credential received HTTP 401, the authority recorded the expected `credential_not_recognized` rejection, and no new protected-origin request was observed.
+
+The script's success line initially still printed “30 auth decisions” despite the assertion checking 10. This was stale diagnostic text only; it did not affect the assertion or result. It has now been corrected to print 10.
+
+The campaign is a successful bounded synthetic pilot for I03 and the invalid-credential control. It does not validate the full I01–I06 matrix, establish production authentication security, prove direct internal follower attachment, or support general claims about Nginx beyond the pinned tested configuration.
