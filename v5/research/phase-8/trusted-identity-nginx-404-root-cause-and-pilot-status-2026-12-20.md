@@ -96,3 +96,19 @@ The origin implementation received a readability-only follow-up commit `afed2a36
 The experiment uses synthetic bearer credentials and an in-memory synthetic identity authority in the controlled research harness. A passing result would support only the behavior of this pinned Nginx adapter and the tested synthetic identity flow under the scenario and configuration captured by the successful run. It would not establish production authentication security, general Nginx security, or direct internal follower attachment. Runner/origin correlation remains distinct from direct proxy-internal attachment evidence.
 
 **Current status: fix committed; post-fix CI/pilot validation pending. No trusted-identity success result is claimed.**
+
+
+## Follow-up CI finding — authentication-decision count assertion
+
+The first post-routing-fix pilot run completed the trusted-identity requests and generated 10 recipient classifications, but the campaign failed at the new diagnostic assertion. The assertion expected 30 successful authentication-decision events; the actual origin evidence contained 10.
+
+This is consistent with the pilot's execution shape: 10 recipient rows (five leader requests and five follower requests), with one authentication subrequest per protected recipient request. There is no basis for expecting three authentication events per row. The assertion was corrected to require exactly 10 authenticated decisions, one per recipient row. This is an evidence-count correction only; no row validity, identity, body-digest, cache-partition, or invalid-credential acceptance criterion was relaxed.
+
+- Failing post-fix workflow: [50652653633](https://github.com/trilochan-prabakar/REMNANT/actions/runs/50652653633)
+- Job: `156297476750`
+- Artifact: `17377387812`
+- Artifact SHA-256: `bd74ecb0ddaa635574fc9998bda0fa66df8679ce4a8316631550db9b419f6c69`
+- Failure message: `expected 30 successful per-recipient auth decisions, observed 10`
+- Corrected assertion commit: `a18ef259054d12da63a3e1c3f57cd5c411f88ba9`
+
+The workflow reached the trusted-identity classification step and wrote 10 recipient classifications. However, because the script stopped at the authentication-decision assertion, the invalid-credential warm-cache control was not yet reached in this run. The pilot remains unverified until a rerun passes all assertions and its evidence is inspected.
