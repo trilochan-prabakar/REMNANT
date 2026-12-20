@@ -1,4 +1,5 @@
 schema_version: "1.0.0"
+scenario_id: "I04_SPOOFED_PLAN"
 proxy_profile: "nginx-trusted-identity"
 description: "The follower claims the basic plan but its credential authenticates as premium; cache partition and representation must use the authenticated premium plan."
 origin_profile:
