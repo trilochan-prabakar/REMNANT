@@ -32,6 +32,10 @@ The next research workstream separates authenticated identity from client-suppli
 
 The first differential scenario is [I03 — spoofed tenant with trusted identity](research/phase-1/examples/I03-spoofed-tenant-trusted-identity.example.yaml): both clients claim tenant A, while the follower's synthetic credential maps to tenant B. The expected result is a tenant-B representation and correct partitioning. Go/Rust/Python unit tests and a dedicated five-repetition Nginx pilot are wired into CI. The I03 five-repetition pilot passed on the pinned Nginx adapter: 10/10 recipient rows valid, 5/5 tenant-B followers correctly partitioned and matched to tenant-B body digests, 10 successful authentication decisions, and no Authorization forwarded to the protected origin. The separate invalid-credential warm-cache control returned 401 and generated no protected-origin request. Evidence artifact SHA-256: `ab0c87eeffe05f1fd2f3d80f16c4bbcf9643a1848bcee6265e805a89ba647f23`. This validates only the tested synthetic flow; the complete I01–I06 matrix, production authentication security, and direct internal follower attachment are not established. See the [experiment design](research/phase-7/trusted-identity-claim-context-experiment-design-2026-12-20.md) and [Phase 8 evidence report](research/phase-8/trusted-identity-nginx-404-root-cause-and-pilot-status-2026-12-20.md).
 
+## Phase 9 — Differential trusted-identity matrix (planned)
+
+Phase 9 expands the bounded Phase 8 I03/I05 pilot into a differential matrix covering honest same-tenant and cross-tenant requests, tenant and plan spoofing, invalid credentials, and an isolated claim-keyed negative control. The purpose is to test the separation of authenticated identity, client-claimed context, cache partition context and representation context under controlled, reproducible conditions. The unsafe claim-keyed arm is a synthetic lab negative control only. No implementation or result is claimed yet. See the [Phase 9 plan](research/phase-9/phase-9-plan.md).
+
 ## Language boundaries
 | Language | Component | Responsibility |
 |---|---|---|
