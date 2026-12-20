@@ -171,7 +171,7 @@ def test_trusted_identity_expected_body_uses_authenticated_tenant_not_claim():
     follower = recipient("follower", tenant="tenant-a")
     follower["credential_profile"] = "synthetic-b"
     expected = hashlib.sha256(
-        b"REMNANT-V5:I03_SPOOFED_TENANT:tenant-b-canary\\n"
+        b"REMNANT-V5:I03_SPOOFED_TENANT:tenant-b-canary\n"
     ).hexdigest()
     assert expected_body_sha256(s, follower) == expected
 
