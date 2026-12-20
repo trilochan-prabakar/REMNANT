@@ -149,3 +149,8 @@ The full audit, artifact provenance and limitations are recorded in [Phase 9 pil
 A separate Trickster PCF instrumentation positive control also passed in [run 318](https://github.com/trilochan-prabakar/REMNANT/actions/runs/50666213437), artifact `17382263103` (SHA-256 `eb351d3b45016c664274f8b32c4246557e7411c05824ed35ad801d6aed586d53`). Direct `ProgressiveCollapseForwarder.AddClient` instrumentation observed both followers registered before gate release in all five T2 trials (10 direct follower registrations). Instrumented/uninstrumented outcomes matched; latency deltas remain descriptive only. Full details and boundaries are in the audit report.
 
 **Phase 9 pilot status:** all planned I01–I06 pilot cells have observed results. The next gate is to freeze the analysis and pre-register a larger confirmatory protocol before expanding repetitions or claims.
+
+
+## 12. Confirmatory protocol frozen
+
+The pilot is complete. Before expanding repetitions, the next step is governed by the pre-registered [Phase 9 Confirmatory Protocol](phase-9-confirmatory-protocol-2026-12-20.md). It fixes 30 independent repetitions per I01–I06 cell, separate I05 warm-cache rejection checks, acceptance criteria, invalid-trial handling, no outcome-based early stopping, provenance requirements and claim boundaries. The protocol must be amended in a dated commit before changing any criterion after execution begins.
