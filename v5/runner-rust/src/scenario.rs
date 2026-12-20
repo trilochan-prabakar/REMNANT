@@ -99,6 +99,7 @@ pub struct AuthenticatedIdentity {
     pub principal: String,
     pub tenant: String,
     pub plan: String,
+    pub token: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -178,7 +179,7 @@ pub fn validate(s: &Scenario) -> Result<()> {
         }
         for (profile, mapped) in &identity.credentials {
             if !valid_id(profile) || !valid_id(&mapped.principal)
-                || !valid_id(&mapped.tenant) || !valid_id(&mapped.plan) {
+                || !valid_id(&mapped.tenant) || !valid_id(&mapped.plan) || !valid_id(&mapped.token) {
                 bail!("identity credential profiles and mapped labels must be safe synthetic labels");
             }
         }
@@ -291,10 +292,10 @@ mod tests {
             mode: "trusted_gateway".to_owned(),
             credentials: BTreeMap::from([
                 ("synthetic-credential-a".to_owned(), AuthenticatedIdentity {
-                    principal: "principal-a".to_owned(), tenant: "tenant-a".to_owned(), plan: "basic".to_owned(),
+                    principal: "principal-a".to_owned(), tenant: "tenant-a".to_owned(), plan: "basic".to_owned(), token: "opaque-synthetic-token-a-0001".to_owned(),
                 }),
                 ("synthetic-credential-b".to_owned(), AuthenticatedIdentity {
-                    principal: "principal-b".to_owned(), tenant: "tenant-b".to_owned(), plan: "premium".to_owned(),
+                    principal: "principal-b".to_owned(), tenant: "tenant-b".to_owned(), plan: "premium".to_owned(), token: "opaque-synthetic-token-b-0002".to_owned(),
                 }),
             ]),
         });
