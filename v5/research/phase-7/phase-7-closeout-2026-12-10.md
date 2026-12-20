@@ -415,3 +415,20 @@ The additive Nginx tenant-keyed control has now been runtime-validated. Workflow
 This is a configuration-specific mitigation counterpart to the baseline Nginx URI-only key, which produced 100/100 unauthorized-reuse classifications for the no-Vary cross-tenant follower. The paired configuration evidence supports that explicit tenant cache-key partitioning eliminated the observed wrong-tenant response in this test setup. It does not establish universal proxy authorization or correctness for other request dimensions. The E08 plan-key mismatch remains an explicit boundary: adding tenant to the key does not partition every response-affecting attribute.
 
 Detailed report: [Nginx tenant-keyed confirmatory result](nginx-tenant-keyed-confirmatory-2026-12-16.md). Manuscript update: [Methodology and results draft](manuscript-methodology-results-draft.md).
+
+
+---
+
+## Nginx tenant-and-plan-keyed confirmation — 2026-12-16
+
+Pilot Campaign [#353](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49875052924) completed successfully on source revision `a781c80fb2ac1b5d993a59170b50403514d618f4`; job `153695298367` passed. Artifact ID `17037935956`, SHA-256 `76e6abd647c0fdb9d1afe66a3e42beca84d3744b9f58337ba4f7291b0e3e4e21`.
+
+- The tenant+plan cache-key treatment completed all 13 pilot scenarios with 155/155 complete recipient rows.
+- Aggregate outcomes: 50 correct reuse, 25 correct fallback, 5 correct partition, 5 unauthorized reuse, and 70 inconclusive. The five unauthorized-reuse rows are the deliberately ineligible E07 negative condition.
+- In E08, the premium-plan follower was classified as correct fallback in 5/5 trials, while the same-plan follower remained correct reuse in 5/5. Baseline URI-only and tenant-only treatments had five representation mismatches for the premium-plan follower.
+- Mixed-tenant control: 5/5 cross-tenant correct partitions and 5/5 same-tenant correct reuse; leader rows remain inconclusive.
+- Plan-Vary control: 5 correct fallbacks and 10 inconclusive rows; no representation mismatch was classified, but this is not evidence of direct follower attachment.
+
+The paired E08 result supports that a plan dimension was needed in addition to tenant for this synthetic response-dependent scenario. The result is configuration-specific, and the synthetic context headers do not establish a trusted identity-injection boundary. Origin correlation is not direct proof of internal attachment. No universal Nginx or product-wide security claim is made.
+
+Detailed report: [Nginx tenant-and-plan-keyed confirmatory result](nginx-tenant-plan-keyed-confirmatory-2026-12-16.md). Manuscript update: [Methodology and results draft](manuscript-methodology-results-draft.md).
