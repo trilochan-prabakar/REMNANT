@@ -475,3 +475,83 @@ def test_tenant_isolated_policy_remains_tenant_only_for_legacy_semantics():
     leader["credential_profile"] = "basic"
     follower["credential_profile"] = "premium"
     assert application_eligibility(s, leader, follower)[0] == "eligible"
+
+
+
+def test_analyzer_classifies_tenant_plan_mismatch_as_correct_partition(tmp_path):
+    import json
+
+    import yaml
+
+    from remnant_analysis.oracle import analyze
+
+    scenario_data = {
+        "scenario_id": "I04_SPOOFED_PLAN",
+        "proxy_profile": "nginx-trusted-identity",
+        "origin_profile": {
+            "headers": {"Cache-Control": "public, max-age=60"},
+            "body_variants_by_context": {
+                "plan": {"basic": "basic-canary", "premium": "premium-canary"}
+            },
+        },
+        "cohort": {
+            "leader": {
+                "recipient_id": "leader", "principal_label": "principal-a",
+                "request_context": {"tenant": "tenant-a", "plan": "basic"},
+                "credential_profile": "basic",
+            },
+            "followers": [{
+                "recipient_id": "follower", "principal_label": "principal-b",
+                "request_context": {"tenant": "tenant-a", "plan": "basic"},
+                "credential_profile": "premium",
+            }],
+        },
+        "phase_plan": ["T0"],
+        "policy_profile": {
+            "shared_cache": True,
+            "protocol_baseline": "rfc9111_shared_cache",
+            "application_policy": "tenant_plan_isolated",
+        },
+        "identity_profile": {
+            "mode": "trusted_gateway",
+            "credentials": {
+                "basic": {"principal": "principal-a", "tenant": "tenant-a", "plan": "basic"},
+                "premium": {"principal": "principal-b", "tenant": "tenant-a", "plan": "premium"},
+            },
+        },
+    }
+    scenario_path = tmp_path / "scenario.yaml"
+    scenario_path.write_text(yaml.safe_dump(scenario_data), encoding="utf-8")
+    leader = scenario_data["cohort"]["leader"]
+    follower = scenario_data["cohort"]["followers"][0]
+
+    def row(recipient_id, origin_id, recipient):
+        return {
+            "recipient_id": recipient_id, "phase": "T0", "repetition": 1,
+            "status": 200, "response_headers": {"Content-Type": "application/octet-stream"},
+            "body_bytes": 12, "body_sha256": expected_body_sha256(scenario_data, recipient),
+            "origin_request_id": origin_id, "error": None,
+        }
+
+    results_path = tmp_path / "results.json"
+    results_path.write_text(json.dumps({"recipient_results": [
+        row("leader", "origin-basic", leader),
+        row("follower", "origin-premium", follower),
+    ]}), encoding="utf-8")
+    runner_path = tmp_path / "runner.jsonl"
+    runner_path.write_text("\n".join(json.dumps({
+        "trial_id": "trial-0001-T0", "event_type": event_type,
+        "experiment_id": "i04-test",
+    }) for event_type in ("trial_started", "trial_finished")) + "\n", encoding="utf-8")
+    origin_path = tmp_path / "origin.jsonl"
+    origin_path.write_text(json.dumps({
+        "trial_id": "trial-0001-T0", "event_type": "origin_request_received",
+        "request_id": "origin-basic",
+    }) + "\n", encoding="utf-8")
+
+    report = analyze(scenario_path, results_path, [runner_path], [origin_path])
+    follower_result = next(item for item in report["results"] if item["recipient_id"] == "follower")
+    assert follower_result["outcome"] == "correct_partition"
+    assert follower_result["identity_context"]["claimed_context"]["plan"] == "basic"
+    assert follower_result["identity_context"]["authenticated_context"]["plan"] == "premium"
+    assert follower_result["dimensions"]["representation"] == "pass"
