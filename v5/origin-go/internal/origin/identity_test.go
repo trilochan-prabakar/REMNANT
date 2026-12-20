@@ -45,6 +45,7 @@ func TestTrustedIdentityRejectsInvalidCredentialAndUnknownExperiment(t *testing.
   {"known-exp","Bearer opaque-synthetic-token-unknown-0003"},
   {"missing-exp","Bearer opaque-synthetic-token-a-0001"},
   {"known-exp","Bearer client-forged-token-000000000"},
+  {"known-exp","Bearer remnant-synthetic-credential-a"},
   {"known-exp",""},
  }
  for _,tc:=range cases{
