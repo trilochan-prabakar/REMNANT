@@ -149,6 +149,7 @@
           "enum": [
             "same_principal_only",
             "tenant_isolated",
+            "tenant_plan_isolated",
             "declared_shareable",
             "representation_only",
             "custom_frozen_rule"
