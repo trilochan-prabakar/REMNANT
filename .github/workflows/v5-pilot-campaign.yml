@@ -260,6 +260,16 @@ jobs:
             exit 1
           fi
           bash v5/adapters/run-trusted-identity-pilot.sh
+
+          for matrix_scenario in \
+            I01-honest-same-tenant-trusted-identity.example.yaml \
+            I02-honest-cross-tenant-trusted-identity.example.yaml \
+            I04-spoofed-plan-trusted-identity.example.yaml; do
+            scenario_path="v5/research/phase-1/examples/$matrix_scenario"
+            scenario_id="${matrix_scenario%%-*}"
+            output_dir="v5/adapters/nginx-trusted-identity/artifacts/pilot/$scenario_id"
+            bash v5/adapters/run-trusted-identity-matrix-cell.sh "$scenario_path" "$output_dir"
+          done
           docker compose -f "$identity_compose" logs --no-color > "$identity_output/docker-compose.log"
           docker compose -f "$identity_compose" down -v
           active_compose=""
