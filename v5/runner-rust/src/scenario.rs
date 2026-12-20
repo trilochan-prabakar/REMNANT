@@ -1,5 +1,5 @@
 use anyhow::{bail, Context, Result};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fs, path::Path};
 
 const MAX_CONTEXT_CHUNK_VARIANT_BYTES: usize = 64 * 1024;
@@ -93,7 +93,7 @@ pub struct IdentityProfile {
     pub credentials: BTreeMap<String, AuthenticatedIdentity>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthenticatedIdentity {
     pub principal: String,
