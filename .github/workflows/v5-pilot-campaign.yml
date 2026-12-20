@@ -9,6 +9,7 @@ on:
       - "v5/adapters/**"
       - "v5/research/phase-1/examples/pilot-*.yaml"
       - "v5/research/phase-1/examples/confirmatory-*.yaml"
+      - "v5/research/phase-1/examples/I03-*.yaml"
       - ".github/workflows/v5-pilot-campaign.yml"
   pull_request:
     paths:
@@ -80,6 +81,7 @@ jobs:
             local proxy_image="$4"
             local output_root="$5"
             shift 5
+            if [[ "${1:-}" == "--skip-confirmatory" ]]; then shift; fi
 
             local compose_file="v5/adapters/$adapter/compose.yaml"
             local -a health_urls=()
@@ -89,6 +91,10 @@ jobs:
             done
             if (($#)); then shift; fi
             local -a config_files=("$@")
+            local run_confirmatory=1
+            if [[ "${6:-}" == "--skip-confirmatory" ]]; then
+              run_confirmatory=0
+            fi
 
             active_compose="$compose_file"
             active_output="$output_root"
@@ -128,17 +134,19 @@ jobs:
             done
             bash v5/adapters/run-pilot-campaign.sh "${pilot_args[@]}"
 
-            local -a confirmatory_args=(
-              --adapter-dir "v5/adapters/$adapter"
-              --proxy-url "$proxy_url"
-              --origin-control-url "$control_url"
-              --proxy-image "$proxy_image"
-              --output-root "$output_root/confirmatory"
-            )
-            for config in "${config_files[@]}"; do
-              confirmatory_args+=(--config "$config")
-            done
-            bash v5/adapters/run-confirmatory-campaign.sh "${confirmatory_args[@]}"
+            if [[ "$run_confirmatory" -eq 1 ]]; then
+              local -a confirmatory_args=(
+                --adapter-dir "v5/adapters/$adapter"
+                --proxy-url "$proxy_url"
+                --origin-control-url "$control_url"
+                --proxy-image "$proxy_image"
+                --output-root "$output_root/confirmatory"
+              )
+              for config in "${config_files[@]}"; do
+                confirmatory_args+=(--config "$config")
+              done
+              bash v5/adapters/run-confirmatory-campaign.sh "${confirmatory_args[@]}"
+            fi
 
             docker compose -f "$compose_file" logs --no-color > "$active_output/docker-compose.log"
             docker compose -f "$compose_file" down -v
@@ -157,6 +165,14 @@ jobs:
             v5/adapters/nginx-tenant-keyed/artifacts/pilot/nginx-tenant-keyed \
             http://127.0.0.1:8080/healthz http://127.0.0.1:8089/healthz -- \
             compose.yaml nginx.conf
+
+          run_adapter nginx-trusted-identity \
+            http://127.0.0.1:8080 http://127.0.0.1:8089 nginx:1.30.8-alpine \
+            v5/adapters/nginx-trusted-identity/artifacts/pilot/nginx-trusted-identity \
+            --skip-confirmatory \
+            http://127.0.0.1:8080/healthz http://127.0.0.1:8089/healthz -- \
+            compose.yaml nginx.conf \
+            v5/research/phase-1/examples/I03-spoofed-tenant-trusted-identity.example.yaml
 
           run_adapter nginx-tenant-plan-keyed \
             http://127.0.0.1:8080 http://127.0.0.1:8089 nginx:1.30.8-alpine \
