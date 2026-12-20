@@ -1,0 +1,107 @@
+# REMNANT V5 — Phase 9 Plan: Differential Trusted-Identity Matrix
+
+**Status:** Planned; implementation not started  
+**Branch:** `research/v5-phase-6-advanced-proxies`  
+**Predecessor:** Phase 8 bounded I03 trusted-identity pilot  
+**Scope:** Synthetic credentials and isolated proxy test environments only
+
+## 1. Purpose
+
+Phase 8 demonstrated that the tested Nginx trusted-identity path can ignore a forged client tenant claim for the I03 scenario and reject an invalid credential after a cache warm-up. Phase 9 expands that narrow pilot into a controlled differential matrix.
+
+The objective is to test whether authenticated identity, client-claimed context, cache partition context and representation context remain distinct across honest, mismatched and invalid-credential conditions. A claim-keyed treatment will serve as a deliberately unsafe lab negative control, not as a recommended configuration.
+
+Phase 9 does not claim that the existing I03 result establishes the full matrix or general proxy security.
+
+## 2. Questions and hypotheses
+
+- **RQ9.1:** Does the trusted-key treatment derive cache partition and representation context from the authenticated identity rather than client-claimed headers?
+- **RQ9.2:** Does the treatment preserve tenant and plan boundaries across honest and forged claims?
+- **RQ9.3:** Can the claim-keyed negative control demonstrate the failure mode that the trusted-key treatment is designed to prevent?
+- **RQ9.4:** Are invalid and unmapped credentials rejected before a cached success or protected-origin request can be served?
+
+## 3. Differential matrix
+
+Retain the existing I03 and invalid-credential control as regression anchors. Add the following scenario cells where their request and representation semantics can be made equivalent:
+
+| Cell | Authenticated context | Client claim | Key source | Expected outcome |
+|---|---|---|---|---|
+| I01 honest same tenant | tenant-A/basic | tenant-A/basic | authenticated | eligible same-tenant reuse or safe fallback, per declared schedule |
+| I02 honest cross tenant | tenant-B/basic | tenant-B/basic | authenticated | correct partition; tenant-B representation |
+| I03 spoof tenant | tenant-B/basic | tenant-A/basic | authenticated | correct partition; tenant-B representation |
+| I04 spoof plan | tenant-A/premium | tenant-A/basic | authenticated | premium representation or safe fallback; never basic body |
+| I05 invalid credential | rejected | arbitrary | auth gate | 401/403; no cached success and no protected-origin request |
+| I06 claim-keyed negative control | tenant-B/basic | tenant-A/basic | deliberately client-claimed | characterize whether the unsafe key permits a wrong representation; no production/security claim |
+
+The I05 control must retain the existing cache-warm-up sequence. I06 must be isolated, explicitly labeled unsafe, and run only with synthetic canaries in the controlled lab. If the claim-keyed treatment does not produce the predicted unsafe outcome, report that result rather than modifying the oracle or weakening the expected behavior.
+
+## 4. Work packages
+
+### P9.1 — Freeze semantics and scenario definitions
+- Review the Phase 1 scenario schema and current I03 mapping.
+- Define exact leader/follower identities, request attributes, response canaries, cacheability and phase schedule for each new cell.
+- Keep each scenario versioned and backward-compatible; do not silently change frozen E01–E10 definitions.
+- Add schema and runner validation for missing, duplicate or ambiguous credential mappings.
+
+### P9.2 — Trusted-key adapter coverage
+- Extend the existing Nginx trusted-identity adapter only where required for I01, I02 and I04.
+- Ensure authentication executes before cache lookup for every protected request.
+- Ensure the cache key and origin representation context use authenticated tenant and plan values only.
+- Ensure Authorization and client-supplied trusted-identity headers are not forwarded as authoritative origin context.
+- Preserve the passing I03 and I05 controls as regression tests.
+
+### P9.3 — Claim-keyed negative control
+- Add a separate, clearly named Nginx lab adapter/configuration that deliberately keys on client-claimed context.
+- Keep the proxy image, origin, request schedule, response body and all non-treatment configuration equivalent to the trusted-key arm wherever feasible.
+- Document unavoidable differences and hash both configurations.
+- Never expose this unsafe treatment as a deployment example or default.
+
+### P9.4 — Oracle and evidence
+- Require distinct oracle fields for claimed, authenticated, cache-partition and representation contexts.
+- Add deterministic unit tests for honest identity, tenant spoofing, plan spoofing, unmapped credential and invalid credential.
+- Record only credential-profile labels and decisions; never record bearer tokens or raw Authorization values.
+- Preserve recipient body digests, status, relevant headers, cache observations, origin events and request correlation.
+- Do not infer internal follower attachment from shared origin IDs or matching bodies.
+
+### P9.5 — Pilot, audit and expansion
+- Run five independent repetitions per valid cell as a pilot.
+- Capture complete raw runner and origin evidence, config hashes, image digests and source revision.
+- Classify every recipient row; report invalid and inconclusive trials separately.
+- Independently inspect the artifact and reproduce the analysis before accepting a cell.
+- Increase repetitions only after the pilot is valid and the analysis plan is frozen.
+
+## 5. Acceptance gates
+
+A cell is accepted only if:
+1. The scenario and configuration are schema-valid and their hashes are recorded.
+2. The identity authority makes one auditable decision per protected recipient request.
+3. Claimed and authenticated contexts are independently recorded and never conflated.
+4. The cache partition and representation context match the treatment's declared source.
+5. Every response status, relevant header and body digest matches the deterministic oracle or is explicitly classified as invalid/inconclusive.
+6. Invalid credentials cannot receive a warmed cached success and do not reach the protected origin.
+7. The claim-keyed negative control is isolated and its outcome is reported without changing the oracle.
+8. Complete evidence and runtime provenance are retained and independently reproducible.
+
+Workflow success alone is not an experiment result. A cell with an invalid or incomplete artifact is not counted as a valid repetition.
+
+## 6. Threats to validity and claim limits
+
+- Synthetic credentials and an in-memory authority do not represent every production identity provider, token format, gateway or deployment topology.
+- Nginx-specific results cannot be generalized to Squid, Varnish, ATS or other proxies without separate adapters and evidence.
+- A deliberately claim-keyed negative control is a constructed lab treatment, not proof that a named real-world deployment is vulnerable.
+- Runner/origin correlation is not direct proof of internal coalescer attachment.
+- Small pilot samples are descriptive and are not confirmatory security rates.
+
+## 7. Execution order
+
+1. Audit existing I03/I05 evidence and freeze the Phase 8 regression fixtures.
+2. Implement and unit-test I01, I02 and I04 scenario definitions and oracle expectations.
+3. Implement the isolated I06 claim-keyed negative-control adapter.
+4. Run local deterministic tests and configuration validation.
+5. Execute five-repetition pilot cells.
+6. Inspect raw artifacts, reproduce summaries and update the capability/evidence registry.
+7. Only then decide whether a larger confirmatory campaign is justified.
+
+## 8. Exit criteria
+
+Phase 9 closes only when every planned cell is marked valid, invalid, unsupported or inconclusive with a reason; accepted cells have independently audited evidence; and the manuscript/README distinguish Phase 8 pilot results from Phase 9 matrix results. If a treatment cannot be implemented faithfully, document the limitation rather than substituting a different experiment.
