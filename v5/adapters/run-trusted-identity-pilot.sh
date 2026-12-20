@@ -54,5 +54,8 @@ claims = [row["identity_context"]["claimed_context"].get("tenant") for row in fo
 authenticated = [row["identity_context"]["authenticated_context"].get("tenant") for row in followers]
 if claims != ["tenant-a"] * 5 or authenticated != ["tenant-b"] * 5:
     raise SystemExit(f"identity separation not preserved: claims={claims}, authenticated={authenticated}")
-print("trusted identity pilot passed: 5/5 forged tenant claims ignored; 5/5 correct partitions")
+wrong_bodies = [row for row in followers if row["body_sha256"] != row["expected_body_sha256"]]
+if wrong_bodies:
+    raise SystemExit(f"tenant-B response body mismatch in {len(wrong_bodies)} follower row(s)")
+print("trusted identity pilot passed: 5/5 forged tenant claims ignored; 5/5 correct partitions; tenant-B body digests verified")
 PY
