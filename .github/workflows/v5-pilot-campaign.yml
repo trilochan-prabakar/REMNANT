@@ -164,13 +164,32 @@ jobs:
             http://127.0.0.1:8080/healthz http://127.0.0.1:8089/healthz -- \
             compose.yaml nginx.conf
 
-          run_adapter nginx-trusted-identity \
-            http://127.0.0.1:8080 http://127.0.0.1:8089 nginx:1.30.8-alpine \
-            v5/adapters/nginx-trusted-identity/artifacts/pilot/nginx-trusted-identity \
-            --skip-confirmatory \
-            http://127.0.0.1:8080/healthz http://127.0.0.1:8089/healthz -- \
-            compose.yaml nginx.conf \
-            v5/research/phase-1/examples/I03-spoofed-tenant-trusted-identity.example.yaml
+          identity_compose="v5/adapters/nginx-trusted-identity/compose.yaml"
+          identity_output="v5/adapters/nginx-trusted-identity/artifacts/pilot/I03-spoofed-tenant"
+          active_compose="$identity_compose"
+          active_output="$identity_output"
+          docker compose -f "$identity_compose" config --quiet
+          docker compose -f "$identity_compose" build
+          docker compose -f "$identity_compose" up -d
+          identity_ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null &&
+               curl --fail --silent http://127.0.0.1:8089/healthz >/dev/null; then
+              identity_ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$identity_ready" -ne 1 ]]; then
+            docker compose -f "$identity_compose" ps
+            docker compose -f "$identity_compose" logs
+            exit 1
+          fi
+          bash v5/adapters/run-trusted-identity-pilot.sh
+          docker compose -f "$identity_compose" logs --no-color > "$identity_output/docker-compose.log"
+          docker compose -f "$identity_compose" down -v
+          active_compose=""
+          active_output=""
 
           run_adapter nginx-tenant-plan-keyed \
             http://127.0.0.1:8080 http://127.0.0.1:8089 nginx:1.30.8-alpine \
