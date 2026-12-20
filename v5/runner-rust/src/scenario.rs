@@ -323,6 +323,23 @@ mod tests {
     }
 
     #[test]
+    fn phase9_trusted_identity_scenarios_validate_with_additive_policy() {
+        let scenarios = [
+            include_str!("../../research/phase-1/examples/I01-honest-same-tenant-trusted-identity.example.yaml"),
+            include_str!("../../research/phase-1/examples/I02-honest-cross-tenant-trusted-identity.example.yaml"),
+            include_str!("../../research/phase-1/examples/I04-spoofed-plan-trusted-identity.example.yaml"),
+        ];
+        for raw in scenarios {
+            let scenario: Scenario = serde_yaml::from_str(raw).expect("Phase 9 identity YAML parses");
+            validate(&scenario).expect("Phase 9 identity scenario validates");
+            assert!(scenario.identity_profile.is_some());
+            assert_eq!(scenario.cohort.followers.len(), 1);
+        }
+        let plan_scenario: Scenario = serde_yaml::from_str(scenarios[2]).unwrap();
+        assert_eq!(plan_scenario.policy_profile.application_policy, "tenant_plan_isolated");
+    }
+
+    #[test]
     fn legacy_scenarios_without_identity_profile_remain_valid() {
         let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility.example.yaml");
         let scenario: Scenario = serde_yaml::from_str(raw).unwrap();
