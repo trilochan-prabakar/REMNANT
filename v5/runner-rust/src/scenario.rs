@@ -60,6 +60,8 @@ pub struct Recipient {
     pub principal_label: String,
     pub request_context: BTreeMap<String, String>,
     pub credential_profile: String,
+    #[serde(skip)]
+    pub credential_token: Option<String>,
     #[serde(default)]
     pub vary_values: BTreeMap<String, String>,
 }
