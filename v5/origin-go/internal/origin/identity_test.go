@@ -2,6 +2,7 @@ package origin
 
 import (
  "encoding/json"
+ "io"
  "net/http"
  "net/http/httptest"
  "strings"
@@ -23,8 +24,10 @@ func TestTrustedIdentityRegistrationAndAuthentication(t *testing.T) {
  req.Header.Set("X-Remnant-Control-Token","test-control-token")
  resp,err:=http.DefaultClient.Do(req);if err!=nil{t.Fatal(err)};resp.Body.Close()
  if resp.StatusCode!=http.StatusCreated{t.Fatalf("registration status=%d",resp.StatusCode)}
+ configure(t,s,Config{ExperimentID:"identity-exp",TrialID:"identity-trial",ScenarioID:"I03",Body:"synthetic"})
  data:=httptest.NewServer(s.DataHandler());defer data.Close()
- auth,_:=http.NewRequest(http.MethodGet,data.URL+"/v1/auth?experiment_id=identity-exp",nil)
+ auth,_:=http.NewRequest(http.MethodGet,data.URL+"/v1/auth",nil)
+ auth.Header.Set("X-Remnant-Original-URI","/v1/response?experiment_id=identity-exp")
  auth.Header.Set("Authorization","Bearer opaque-synthetic-token-b-0002")
  got,err:=http.DefaultClient.Do(auth);if err!=nil{t.Fatal(err)};got.Body.Close()
  if got.StatusCode!=http.StatusNoContent{t.Fatalf("auth status=%d",got.StatusCode)}
@@ -49,7 +52,8 @@ func TestTrustedIdentityRejectsInvalidCredentialAndUnknownExperiment(t *testing.
   {"known-exp",""},
  }
  for _,tc:=range cases{
-  req,_:=http.NewRequest(http.MethodGet,data.URL+"/v1/auth?experiment_id="+tc.experiment,nil)
+  req,_:=http.NewRequest(http.MethodGet,data.URL+"/v1/auth",nil)
+  req.Header.Set("X-Remnant-Original-URI","/v1/response?experiment_id="+tc.experiment)
   if tc.token!=""{req.Header.Set("Authorization",tc.token)}
   resp,err:=http.DefaultClient.Do(req);if err!=nil{t.Fatal(err)};resp.Body.Close()
   if resp.StatusCode!=http.StatusUnauthorized{t.Fatalf("case %#v returned %d",tc,resp.StatusCode)}
