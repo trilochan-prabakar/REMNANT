@@ -63,8 +63,8 @@ for path in sorted(Path(sys.argv[1]).parent.glob("origin-trial-*.jsonl")):
         if line.strip():
             origin_events.append(json.loads(line))
 auth_decisions = [event for event in origin_events if event["event_type"] == "identity_authentication_decision"]
-if len(auth_decisions) != 30 or any(event.get("payload", {}).get("decision") != "authenticated" for event in auth_decisions):
-    raise SystemExit(f"expected 30 successful per-recipient auth decisions, observed {len(auth_decisions)}")
+if len(auth_decisions) != 10 or any(event.get("payload", {}).get("decision") != "authenticated" for event in auth_decisions):
+    raise SystemExit(f"expected 10 successful per-recipient auth decisions (one per recipient row), observed {len(auth_decisions)}")
 origin_requests = [event for event in origin_events if event["event_type"] == "origin_request_received"]
 if not origin_requests or any(event.get("payload", {}).get("authorization_forwarded") is not False for event in origin_requests):
     raise SystemExit("origin request evidence does not prove Authorization was stripped")
