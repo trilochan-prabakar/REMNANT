@@ -648,12 +648,15 @@ async fn capture_request(
     let RequestContext { client, url, recipient, phase, repetition, events, completion_ms } = context;
     let start = Instant::now();
     let request_id = Uuid::new_v4().to_string();
+    let authorization = recipient.credential_token.as_ref()
+        .map(|token| format!("Bearer {token}"))
+        .unwrap_or_else(|| format!("Bearer remnant-synthetic-{}", recipient.credential_profile));
     let mut request = client.request(Method::GET, &url).timeout(Duration::from_millis(completion_ms))
         .header("X-Remnant-Recipient", &recipient.recipient_id)
         .header("X-Remnant-Request-ID", &request_id)
         .header("X-Remnant-Principal", &recipient.principal_label)
         .header("X-Remnant-Credential-Profile", &recipient.credential_profile)
-        .header("Authorization", format!("Bearer {}", recipient.credential_token.as_deref().unwrap_or_else(|| "")));
+        .header("Authorization", authorization);
     for (key,value) in &recipient.request_context {
         request = request.header(format!("X-Remnant-Context-{}", safe_header_suffix(key)), value);
     }
