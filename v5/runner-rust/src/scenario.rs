@@ -179,10 +179,15 @@ pub fn validate(s: &Scenario) -> Result<()> {
         if identity.credentials.is_empty() || identity.credentials.len() > 64 {
             bail!("trusted identity profile requires 1-64 credential mappings");
         }
+        let mut credential_tokens = std::collections::HashSet::new();
         for (profile, mapped) in &identity.credentials {
             if !valid_id(profile) || !valid_id(&mapped.principal)
-                || !valid_id(&mapped.tenant) || !valid_id(&mapped.plan) || !valid_id(&mapped.token) {
-                bail!("identity credential profiles and mapped labels must be safe synthetic labels");
+                || !valid_id(&mapped.tenant) || !valid_id(&mapped.plan)
+                || !valid_id(&mapped.token) || mapped.token.len() < 16 {
+                bail!("identity credential profiles, tokens and mapped labels must be safe synthetic values");
+            }
+            if !credential_tokens.insert(&mapped.token) {
+                bail!("trusted identity credential tokens must be unique");
             }
         }
         for recipient in std::iter::once(&s.cohort.leader).chain(s.cohort.followers.iter()) {
