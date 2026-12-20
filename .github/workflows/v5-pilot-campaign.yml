@@ -140,7 +140,7 @@ jobs:
               )
           print("I06 negative-control pilot observed wrong cached representation in 5/5 valid follower rows")
           PY
-            docker compose -f compose.yaml logs --no-color > "$GITHUB_WORKSPACE/$output_root/docker-compose.log"
+            docker compose -f "$compose_file" logs --no-color > "$GITHUB_WORKSPACE/$output_root/docker-compose.log"
             docker compose -f "$compose_file" down -v
             active_compose=""
             active_output=""
