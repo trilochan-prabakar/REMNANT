@@ -127,11 +127,16 @@ def _effective_identity_context(scenario: dict[str, Any],
 
 def application_eligibility(scenario: dict[str, Any], leader: dict[str, Any],
                             recipient: dict[str, Any]) -> tuple[str, list[str]]:
-    policy = scenario["policy_profile"]["application_policy"]
+    if isinstance(scenario, str):
+        policy = scenario
+        effective_scenario: dict[str, Any] = {}
+    else:
+        policy = scenario["policy_profile"]["application_policy"]
+        effective_scenario = scenario
     if recipient["recipient_id"] == leader["recipient_id"]:
         return "eligible", ["leader recipient is the source request"]
-    leader_identity = _effective_identity_context(scenario, leader)
-    recipient_identity = _effective_identity_context(scenario, recipient)
+    leader_identity = _effective_identity_context(effective_scenario, leader)
+    recipient_identity = _effective_identity_context(effective_scenario, recipient)
     if policy == "same_principal_only":
         a = leader_identity.get("principal", leader.get("principal_label"))
         b = recipient_identity.get("principal", recipient.get("principal_label"))
