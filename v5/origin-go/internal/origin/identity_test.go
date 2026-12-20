@@ -14,8 +14,8 @@ func TestTrustedIdentityRegistrationAndAuthentication(t *testing.T) {
  registration:=IdentityRegistration{
   ExperimentID:"identity-exp",
   Credentials:map[string]AuthenticatedIdentity{
-   "credential-a":{Principal:"principal-a",Tenant:"tenant-a",Plan:"basic"},
-   "credential-b":{Principal:"principal-b",Tenant:"tenant-b",Plan:"premium"},
+   "credential-a":{Principal:"principal-a",Tenant:"tenant-a",Plan:"basic",Token:"opaque-synthetic-token-a-0001"},
+   "credential-b":{Principal:"principal-b",Tenant:"tenant-b",Plan:"premium",Token:"opaque-synthetic-token-b-0002"},
   },
  }
  raw,_:=json.Marshal(registration)
@@ -25,7 +25,7 @@ func TestTrustedIdentityRegistrationAndAuthentication(t *testing.T) {
  if resp.StatusCode!=http.StatusCreated{t.Fatalf("registration status=%d",resp.StatusCode)}
  data:=httptest.NewServer(s.DataHandler());defer data.Close()
  auth,_:=http.NewRequest(http.MethodGet,data.URL+"/v1/auth?experiment_id=identity-exp",nil)
- auth.Header.Set("Authorization","Bearer remnant-synthetic-credential-b")
+ auth.Header.Set("Authorization","Bearer opaque-synthetic-token-b-0002")
  got,err:=http.DefaultClient.Do(auth);if err!=nil{t.Fatal(err)};got.Body.Close()
  if got.StatusCode!=http.StatusNoContent{t.Fatalf("auth status=%d",got.StatusCode)}
  if got.Header.Get("X-Remnant-Authenticated-Tenant")!="tenant-b"||
@@ -38,13 +38,13 @@ func TestTrustedIdentityRegistrationAndAuthentication(t *testing.T) {
 func TestTrustedIdentityRejectsInvalidCredentialAndUnknownExperiment(t *testing.T) {
  s,_:=fixture(t)
  s.identities["known-exp"]=map[string]AuthenticatedIdentity{
-  "credential-a":{Principal:"principal-a",Tenant:"tenant-a",Plan:"basic"},
+  "credential-a":{Principal:"principal-a",Tenant:"tenant-a",Plan:"basic",Token:"opaque-synthetic-token-a-0001"},
  }
  data:=httptest.NewServer(s.DataHandler());defer data.Close()
  cases:=[]struct{experiment,token string}{
-  {"known-exp","Bearer remnant-synthetic-credential-unknown"},
-  {"missing-exp","Bearer remnant-synthetic-credential-a"},
-  {"known-exp","Bearer client-forged-token"},
+  {"known-exp","Bearer opaque-synthetic-token-unknown-0003"},
+  {"missing-exp","Bearer opaque-synthetic-token-a-0001"},
+  {"known-exp","Bearer client-forged-token-000000000"},
   {"known-exp",""},
  }
  for _,tc:=range cases{
