@@ -77,8 +77,22 @@ func(e *Experiment)waitChunk(n int,ctx <-chan struct{})error{for{e.mu.Lock();if 
 func(e *Experiment)state()map[string]any{e.mu.Lock();defer e.mu.Unlock();return map[string]any{"experiment_id":e.C.ExperimentID,"trial_id":e.C.TrialID,"scenario_id":e.C.ScenarioID,"headers_released":e.headerReleased||!e.C.HoldHeaders,"body_released":e.bodyReleased||!e.C.HoldBody,"released_chunks":e.chunksReleased,"aborted":closed(e.aborted)}}
 func closed(ch <-chan struct{})bool{select{case<-ch:return true;default:return false}}
 
-type Service struct{mu sync.RWMutex; experiments map[string]*Experiment; events *Recorder}
-func NewService(events *Recorder)*Service{return &Service{experiments:map[string]*Experiment{},events:events}}
+type AuthenticatedIdentity struct {
+ Principal string `json:"principal"`
+ Tenant string `json:"tenant"`
+ Plan string `json:"plan"`
+}
+type IdentityRegistration struct {
+ ExperimentID string `json:"experiment_id"`
+ Credentials map[string]AuthenticatedIdentity `json:"credentials"`
+}
+type Service struct {
+ mu sync.RWMutex
+ experiments map[string]*Experiment
+ identities map[string]map[string]AuthenticatedIdentity
+ events *Recorder
+}
+func NewService(events *Recorder)*Service{return &Service{experiments:map[string]*Experiment{},identities:map[string]map[string]AuthenticatedIdentity{},events:events}}
 func(s *Service)create(c Config)(*Experiment,error){
  if !safeID(c.ExperimentID)||!safeID(c.TrialID)||!safeID(c.ScenarioID){return nil,errors.New("IDs must be 1-128 safe characters")}
  if c.Status==0{c.Status=200};if c.Status<200||c.Status>599{return nil,errors.New("status must be 200-599")}
@@ -107,10 +121,53 @@ func(s *Service)create(c Config)(*Experiment,error){
 func(s *Service)get(id string)(*Experiment,bool){s.mu.RLock();defer s.mu.RUnlock();e,ok:=s.experiments[id];return e,ok}
 func(s *Service)remove(id string){s.mu.Lock();defer s.mu.Unlock();if e:=s.experiments[id];e!=nil{e.abort();delete(s.experiments,id)}}
 
+func(s *Service)registerIdentities(w http.ResponseWriter,r *http.Request){
+ if r.Method!="POST"{method(w);return}
+ r.Body=http.MaxBytesReader(w,r.Body,1<<20)
+ var registration IdentityRegistration
+ d:=json.NewDecoder(r.Body);d.DisallowUnknownFields()
+ if err:=d.Decode(&registration);err!=nil{jsonOut(w,400,map[string]string{"error":"invalid identity registration"});return}
+ var extra any;if err:=d.Decode(&extra);err!=io.EOF{jsonOut(w,400,map[string]string{"error":"expected one JSON value"});return}
+ if !safeID(registration.ExperimentID)||len(registration.Credentials)==0||len(registration.Credentials)>64{
+  jsonOut(w,400,map[string]string{"error":"invalid experiment ID or credential mapping count"});return
+ }
+ for profile,identity:=range registration.Credentials{
+  if !safeID(profile)||!safeID(identity.Principal)||!safeID(identity.Tenant)||!safeID(identity.Plan){
+   jsonOut(w,400,map[string]string{"error":"credential profiles and identity labels must be safe synthetic labels"});return
+  }
+ }
+ s.mu.Lock()
+ defer s.mu.Unlock()
+ if _,exists:=s.identities[registration.ExperimentID];exists{
+  jsonOut(w,409,map[string]string{"error":"identity mapping already registered"});return
+ }
+ cloned:=make(map[string]AuthenticatedIdentity,len(registration.Credentials))
+ for profile,identity:=range registration.Credentials{cloned[profile]=identity}
+ s.identities[registration.ExperimentID]=cloned
+ jsonOut(w,201,map[string]any{"registered":true,"experiment_id":registration.ExperimentID,"credential_profiles":len(cloned)})
+}
+func(s *Service)authenticate(w http.ResponseWriter,r *http.Request){
+ if r.Method!="GET"&&r.Method!="POST"{method(w);return}
+ experimentID:=r.URL.Query().Get("experiment_id")
+ if !safeID(experimentID){jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
+ raw:=r.Header.Get("Authorization")
+ const prefix="Bearer remnant-synthetic-"
+ if !strings.HasPrefix(raw,prefix){jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
+ profile:=strings.TrimPrefix(raw,prefix)
+ if !safeID(profile){jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
+ s.mu.RLock()
+ identity,ok:=s.identities[experimentID][profile]
+ s.mu.RUnlock()
+ if !ok{jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
+ w.Header().Set("X-Remnant-Authenticated-Principal",identity.Principal)
+ w.Header().Set("X-Remnant-Authenticated-Tenant",identity.Tenant)
+ w.Header().Set("X-Remnant-Authenticated-Plan",identity.Plan)
+ w.WriteHeader(http.StatusNoContent)
+}
 func(s *Service)DataHandler()http.Handler{
  m:=http.NewServeMux()
  m.HandleFunc("/healthz",func(w http.ResponseWriter,r *http.Request){jsonOut(w,200,map[string]any{"status":"ok","component":"origin-go"})})
- m.HandleFunc("/v1/response",s.response)
+ m.HandleFunc("/v1/response",s.response)\n m.HandleFunc("/v1/auth",s.authenticate)
  return m
 }
 func(s *Service)response(w http.ResponseWriter,r *http.Request){
@@ -142,7 +199,7 @@ func(s *Service)response(w http.ResponseWriter,r *http.Request){
 func(s *Service)ControlHandler(token string)http.Handler{
  m:=http.NewServeMux()
  m.HandleFunc("/healthz",func(w http.ResponseWriter,r *http.Request){jsonOut(w,200,map[string]any{"status":"ok","component":"origin-go-control"})})
- m.HandleFunc("/v1/control/experiments",func(w http.ResponseWriter,r *http.Request){
+ m.HandleFunc("/v1/control/identities",s.registerIdentities)\n m.HandleFunc("/v1/control/experiments",func(w http.ResponseWriter,r *http.Request){
   if r.Method!="POST"{method(w);return};r.Body=http.MaxBytesReader(w,r.Body,1<<20);var c Config
   d:=json.NewDecoder(r.Body);d.DisallowUnknownFields();if err:=d.Decode(&c);err!=nil{jsonOut(w,400,map[string]string{"error":"invalid JSON: "+err.Error()});return}
   var extra any;if err:=d.Decode(&extra);err!=io.EOF{jsonOut(w,400,map[string]string{"error":"expected one JSON value"});return}
