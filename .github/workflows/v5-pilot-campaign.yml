@@ -10,6 +10,7 @@ on:
       - "v5/research/phase-1/examples/pilot-*.yaml"
       - "v5/research/phase-1/examples/confirmatory-*.yaml"
       - "v5/research/phase-1/examples/I03-*.yaml"
+      - "v5/research/phase-1/examples/I06-*.yaml"
       - ".github/workflows/v5-pilot-campaign.yml"
   pull_request:
     paths:
@@ -73,6 +74,79 @@ jobs:
             fi
           }
           trap cleanup EXIT
+
+          run_i06_negative_control() {
+            local compose_file="v5/adapters/nginx-claimed-identity-negative-control/compose.yaml"
+            local output_root="v5/adapters/nginx-claimed-identity-negative-control/artifacts/pilot/I06-claim-keyed"
+            local scenario="v5/research/phase-1/examples/I06-claim-keyed-negative-control.example.yaml"
+            local run_dir="$output_root/I06-claim-keyed-negative-control"
+            active_compose="$compose_file"
+            active_output="$output_root"
+            mkdir -p "$output_root"
+            docker compose -f "$compose_file" config --quiet
+            docker compose -f "$compose_file" build
+            docker compose -f "$compose_file" up -d
+            local ready=0
+            for attempt in $(seq 1 90); do
+              if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null &&
+                 curl --fail --silent http://127.0.0.1:8089/healthz >/dev/null; then
+                ready=1
+                break
+              fi
+              sleep 1
+            done
+            if [[ "$ready" -ne 1 ]]; then
+              docker compose -f "$compose_file" ps
+              docker compose -f "$compose_file" logs
+              return 1
+            fi
+            bash v5/adapters/run-campaign.sh \
+              --scenario "$scenario" \
+              --proxy-url http://127.0.0.1:8080 \
+              --origin-control-url http://127.0.0.1:8089 \
+              --proxy-image nginx:1.30.8-alpine \
+              --output-dir "$run_dir" \
+              --config compose.yaml --config nginx.conf
+            local -a runner_files=("$run_dir"/trial-*.jsonl)
+            local -a origin_files=("$run_dir"/origin-trial-*.jsonl)
+            if [[ ! -e "${runner_files[0]}" || ! -e "${origin_files[0]}" ]]; then
+              echo "missing I06 runner/origin event evidence" >&2
+              return 1
+            fi
+            local -a analysis_args=(--scenario "$scenario"
+              --results "$run_dir/recipient-results.json"
+              --output "$run_dir/analysis-report.json")
+            for file in "${runner_files[@]}"; do analysis_args+=(--runner-events "$file"); done
+            for file in "${origin_files[@]}"; do analysis_args+=(--origin-events "$file"); done
+            remnant-analyze "${analysis_args[@]}"
+            python - "$run_dir/analysis-report.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          rows = report["results"]
+          followers = [row for row in rows if row["recipient_id"] == "follower-auth-tenant-b-claims-tenant-a"]
+          if len(rows) != 10 or len(followers) != 5:
+              raise SystemExit(f"I06 row count mismatch: total={len(rows)}, followers={len(followers)}")
+          invalid = [row for row in rows if row["trial_validity"] != "valid"]
+          if invalid:
+              raise SystemExit(f"I06 invalid trial rows: {len(invalid)}")
+          wrong = [row for row in followers if row["body_sha256"] != row["expected_body_sha256"]]
+          if len(wrong) != 5:
+              raise SystemExit(
+                  "I06 negative-control prediction not observed consistently: "
+                  f"{len(wrong)}/5 follower bodies differed from authenticated tenant-B expectation"
+              )
+          print("I06 negative-control pilot observed wrong cached representation in 5/5 valid follower rows")
+          PY
+            docker compose -f "$compose_file" logs --no-color > "$output_root/docker-compose.log"
+            docker compose -f "$compose_file" down -v
+            active_compose=""
+            active_output=""
+          }
+
+          run_i06_negative_control
 
           run_adapter() {
             local adapter="$1"
