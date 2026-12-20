@@ -59,7 +59,9 @@
           "type": "object",
           "additionalProperties": {
             "type": "object",
-            "additionalProperties": { "type": "string" }
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         },
         "chunks": {
@@ -193,6 +195,27 @@
       "items": {
         "type": "string"
       }
+    },
+    "identity_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "credentials"
+      ],
+      "properties": {
+        "mode": {
+          "const": "trusted_gateway"
+        },
+        "credentials": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 64,
+          "additionalProperties": {
+            "$ref": "#/$defs/authenticatedIdentity"
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -226,6 +249,32 @@
           "additionalProperties": {
             "type": "string"
           }
+        }
+      }
+    },
+    "authenticatedIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principal",
+        "tenant",
+        "plan"
+      ],
+      "properties": {
+        "principal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "tenant": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "plan": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
         }
       }
     }
