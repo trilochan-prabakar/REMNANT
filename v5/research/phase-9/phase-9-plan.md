@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 9 Plan: Differential Trusted-Identity Matrix
 
-**Status:** I01/I02/I04 scenario/oracle slice committed; I06 isolated negative-control pilot passed and raw evidence audited; trusted-identity I01/I02/I04 execution is now wired into CI and awaits its first run  
+**Status:** I01–I06 five-repetition pilot executed; raw evidence audited; next gate is a predeclared confirmatory protocol  
 **Branch:** `research/v5-phase-6-advanced-proxies`  
 **Predecessor:** Phase 8 bounded I03 trusted-identity pilot  
 **Scope:** Synthetic credentials and isolated proxy test environments only
@@ -130,3 +130,22 @@ The passing Pilot Campaign on source commit `8588878f7e5d3494fcdf0a1341ac54bab06
 - Evidence grade for attachment remains inferred/correlation-only. No direct internal coalescer attachment claim is made.
 
 The trusted-identity adapter now has an additive matrix-cell runner. The Pilot Campaign invokes it for I01 honest same-tenant, I02 honest cross-tenant and I04 spoofed-plan while the trusted-identity Nginx stack is running. It asserts 10 valid rows, five followers, authenticated and claimed context separation, oracle-matching body digests, successful per-recipient authentication decisions, and Authorization stripping. The first CI execution is pending; these cells are not yet counted as observed results. The existing I03 and I05 controls remain in the campaign.
+
+
+## 11. Execution update — trusted-identity matrix and I05/I06 audit complete
+
+The passing Pilot Campaign [run 498](https://github.com/trilochan-prabakar/REMNANT/actions/runs/50666213481) on source revision `b26dd44f055bff9ff969a7fdcdfdbe15bed1a4a1` completed all Phase 9 pilot cells. Artifact `17382831453` (7,849,244 bytes; SHA-256 `950199105ef0236b0eb2238e3054a9b61d17df7cf6c98e045aa33d02bcb514a2`) was downloaded and inspected.
+
+- I01: 5/5 followers `correct_reuse`; same authenticated tenant/plan; representation matched.
+- I02: 5/5 followers `correct_partition`; cross-tenant reuse was ineligible; tenant-B representation matched.
+- I03: 5/5 followers `correct_partition`; follower claimed tenant A but authenticated as tenant B; tenant-B representation matched.
+- I04: 5/5 followers `correct_partition`; follower claimed basic but authenticated as premium; premium representation matched.
+- I01–I04 contain 40/40 valid complete recipient rows and 20/20 followers matching the deterministic oracle. Leader rows remain baseline/inconclusive, not failed follower results.
+- I05: after a valid cache warm-up, invalid credentials received HTTP 401 with `credential_not_recognized`; zero protected-origin requests followed the invalid replay.
+- I06: the isolated claim-keyed negative control produced 5/5 `unauthorized_reuse` follower outcomes: tenant-B authenticated followers received the wrong tenant-A representation on cache HIT.
+
+The full audit, artifact provenance and limitations are recorded in [Phase 9 pilot execution and evidence audit](phase-9-pilot-execution-and-evidence-audit-2026-12-20.md). These are synthetic, five-repetition, Nginx-specific pilot observations. They do not establish production authentication security or internal Nginx follower attachment.
+
+A separate Trickster PCF instrumentation positive control also passed in [run 318](https://github.com/trilochan-prabakar/REMNANT/actions/runs/50666213437), artifact `17382263103` (SHA-256 `eb351d3b45016c664274f8b32c4246557e7411c05824ed35ad801d6aed586d53`). Direct `ProgressiveCollapseForwarder.AddClient` instrumentation observed both followers registered before gate release in all five T2 trials (10 direct follower registrations). Instrumented/uninstrumented outcomes matched; latency deltas remain descriptive only. Full details and boundaries are in the audit report.
+
+**Phase 9 pilot status:** all planned I01–I06 pilot cells have observed results. The next gate is to freeze the analysis and pre-register a larger confirmatory protocol before expanding repetitions or claims.
