@@ -66,12 +66,12 @@ func TestIdentityRegistrationRejectsUnsafeMappingAndDuplicate(t *testing.T) {
   resp,err:=http.DefaultClient.Do(req);if err!=nil{t.Fatal(err)};defer resp.Body.Close();return resp.StatusCode
  }
  good:=IdentityRegistration{ExperimentID:"identity-exp",Credentials:map[string]AuthenticatedIdentity{
-  "credential-a":{Principal:"principal-a",Tenant:"tenant-a",Plan:"basic"},
+  "credential-a":{Principal:"principal-a",Tenant:"tenant-a",Plan:"basic",Token:"opaque-synthetic-token-a-0001"},
  }}
  if code:=send(good);code!=http.StatusCreated{t.Fatalf("valid registration status=%d",code)}
  if code:=send(good);code!=http.StatusConflict{t.Fatalf("duplicate registration status=%d",code)}
  bad:=IdentityRegistration{ExperimentID:"bad-exp",Credentials:map[string]AuthenticatedIdentity{
-  "credential-a":{Principal:"principal-a",Tenant:"tenant/a",Plan:"basic"},
+  "credential-a":{Principal:"principal-a",Tenant:"tenant/a",Plan:"basic",Token:"opaque-synthetic-token-a-0001"},
  }}
  if code:=send(bad);code!=http.StatusBadRequest{t.Fatalf("unsafe mapping status=%d",code)}
 }
