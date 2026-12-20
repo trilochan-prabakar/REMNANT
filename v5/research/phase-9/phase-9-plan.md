@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 9 Plan: Differential Trusted-Identity Matrix
 
-**Status:** Initial I01, I02 and I04 scenario definitions and deterministic oracle coverage committed; CI validation pending  
+**Status:** I01, I02 and I04 scenario/oracle slice committed; isolated I06 adapter, scenario and CI pilot wiring committed; live validation pending  
 **Branch:** `research/v5-phase-6-advanced-proxies`  
 **Predecessor:** Phase 8 bounded I03 trusted-identity pilot  
 **Scope:** Synthetic credentials and isolated proxy test environments only
@@ -51,9 +51,9 @@ The I05 control must retain the existing cache-warm-up sequence. I06 must be iso
 - Preserve the passing I03 and I05 controls as regression tests.
 
 ### P9.3 — Claim-keyed negative control
-- Add a separate, clearly named Nginx lab adapter/configuration that deliberately keys on client-claimed context.
-- Keep the proxy image, origin, request schedule, response body and all non-treatment configuration equivalent to the trusted-key arm wherever feasible.
-- Document unavoidable differences and hash both configurations.
+- **Implementation committed:** `nginx-claimed-identity-negative-control` is a separate Nginx 1.30.8 adapter. It retains the authentication subrequest, canonical origin context and Authorization stripping, but deliberately keys the cache on client-claimed tenant/plan headers.
+- **I06 scenario committed:** leader and follower both claim tenant-A/basic; the follower credential authenticates as tenant-B/basic. T0 launches followers while the leader response headers are held.
+- The pilot workflow runs the isolated I06 treatment and checks all five follower rows against the authenticated tenant-B body expectation. This assertion is a predicted negative-control result, not an observed result until CI completes.
 - Never expose this unsafe treatment as a deployment example or default.
 
 ### P9.4 — Oracle and evidence
@@ -116,4 +116,4 @@ Committed to the working branch:
 - The deterministic oracle preserves the existing `tenant_isolated` rule unchanged and adds a separate `tenant_plan_isolated` rule for I04. The new policy compares authenticated tenant **and plan**; a plan mismatch is ineligible even when tenant labels match. Existing scenarios retain their prior tenant-only semantics.
 - Added oracle tests for authenticated plan isolation, claimed-plan spoofing, and the four I01–I04 scenario expectations.
 
-This slice does not implement the claim-keyed I06 adapter, and no live-proxy Phase 9 results are claimed. The new scenario and oracle tests must pass CI before these definitions are treated as validated.
+The I06 adapter and scenario are now committed, and the pilot workflow includes a dedicated isolated run with an explicit five-follower wrong-representation assertion. This remains implementation, not evidence: no live I06 result is claimed until the workflow completes and its raw artifact is audited. I01/I02/I04 CI validation is also pending.
