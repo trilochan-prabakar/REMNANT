@@ -106,7 +106,18 @@ func(s *Service)create(c Config)(*Experiment,error){
  if len(c.Chunks)>128{return nil,errors.New("maximum 128 chunks")}
  if len(c.BodyVariantsByHeader)>0 && len(c.ChunkVariantsByHeader)>0{return nil,errors.New("provide body variants or chunk variants, not both")}
  if len(c.ChunkVariantsByHeader)>64{return nil,errors.New("maximum 64 chunk variant headers")}
- for header,variants:=range c.ChunkVariantsByHeader{if !validHeaderName(header)||len(variants)==0{return nil,fmt.Errorf("invalid chunk variant header %q",header)};for value,chunks:=range variants{if value==""||len(chunks)!=len(c.Chunks){return nil,fmt.Errorf("chunk variant for %s=%q must provide exactly %d chunks",header,value,len(c.Chunks))};variantSize:=0;for _,chunk:=range chunks{if chunk==""{return nil,fmt.Errorf("chunk variant for %s=%q contains an empty chunk",header,value)};variantSize+=len(chunk)};if variantSize>4<<20{return nil,fmt.Errorf("chunk variant for %s=%q exceeds 4 MiB",header,value)}}}
+ for header,variants:=range c.ChunkVariantsByHeader{
+  if !validHeaderName(header)||len(variants)==0{return nil,fmt.Errorf("invalid chunk variant header %q",header)}
+  for value,chunks:=range variants{
+   if value==""||len(chunks)!=len(c.Chunks){return nil,fmt.Errorf("chunk variant for %s=%q must provide exactly %d chunks",header,value,len(c.Chunks))}
+   variantSize:=0
+   for _,chunk:=range chunks{
+    if chunk==""{return nil,fmt.Errorf("chunk variant for %s=%q contains an empty chunk",header,value)}
+    variantSize+=len(chunk)
+   }
+   if variantSize>4<<20{return nil,fmt.Errorf("chunk variant for %s=%q exceeds 4 MiB",header,value)}
+  }
+ }
  size:=0;for _,v:=range c.Chunks{size+=len(v)};if size>4<<20{return nil,errors.New("body exceeds 4 MiB")}
  s.mu.Lock();defer s.mu.Unlock();if _,ok:=s.experiments[c.ExperimentID];ok{return nil,errors.New("experiment already exists")}
  e:=newExperiment(c);s.experiments[c.ExperimentID]=e;return e,nil
@@ -123,9 +134,21 @@ func(s *Service)registerIdentities(w http.ResponseWriter,r *http.Request){
  var extra any;if err:=d.Decode(&extra);err!=io.EOF{jsonOut(w,400,map[string]string{"error":"expected one JSON value"});return}
  if !safeID(registration.ExperimentID)||len(registration.Credentials)==0||len(registration.Credentials)>64{jsonOut(w,400,map[string]string{"error":"invalid experiment ID or credential mapping count"});return}
  seenTokens:=map[string]bool{}
- for profile,identity:=range registration.Credentials{if !safeID(profile)||!safeID(identity.Principal)||!safeID(identity.Tenant)||!safeID(identity.Plan)||!safeID(identity.Token)||len(identity.Token)<16{jsonOut(w,400,map[string]string{"error":"credential profiles, opaque tokens and identity labels must be safe synthetic values"});return};if seenTokens[identity.Token]{jsonOut(w,400,map[string]string{"error":"duplicate synthetic credential token"});return};seenTokens[identity.Token]=true}
- s.mu.Lock();defer s.mu.Unlock();if _,exists:=s.identities[registration.ExperimentID];exists{jsonOut(w,409,map[string]string{"error":"identity mapping already registered"});return}
- cloned:=make(map[string]AuthenticatedIdentity,len(registration.Credentials));for profile,identity:=range registration.Credentials{cloned[profile]=identity};s.identities[registration.ExperimentID]=cloned
+ for profile,identity:=range registration.Credentials{
+  if !safeID(profile)||!safeID(identity.Principal)||!safeID(identity.Tenant)||!safeID(identity.Plan)||!safeID(identity.Token)||len(identity.Token)<16{
+   jsonOut(w,400,map[string]string{"error":"credential profiles, opaque tokens and identity labels must be safe synthetic values"});return
+  }
+  if seenTokens[identity.Token]{jsonOut(w,400,map[string]string{"error":"duplicate synthetic credential token"});return}
+  seenTokens[identity.Token]=true
+ }
+ s.mu.Lock()
+ defer s.mu.Unlock()
+ if _,exists:=s.identities[registration.ExperimentID];exists{
+  jsonOut(w,409,map[string]string{"error":"identity mapping already registered"});return
+ }
+ cloned:=make(map[string]AuthenticatedIdentity,len(registration.Credentials))
+ for profile,identity:=range registration.Credentials{cloned[profile]=identity}
+ s.identities[registration.ExperimentID]=cloned
  jsonOut(w,201,map[string]any{"registered":true,"experiment_id":registration.ExperimentID,"credential_profiles":len(cloned)})
 }
 func(s *Service)authenticate(w http.ResponseWriter,r *http.Request){
