@@ -134,6 +134,48 @@ def test_tenant_policy_is_separate_from_http_policy():
     assert application_eligibility("tenant_isolated", recipient("a"), recipient("b", tenant="t2"))[0] == "ineligible"
 
 
+def test_trusted_identity_eligibility_ignores_forged_tenant_claim():
+    s = scenario()
+    s["identity_profile"] = {
+        "mode": "trusted_gateway",
+        "credentials": {
+            "synthetic-a": {"principal": "principal-a", "tenant": "tenant-a", "plan": "basic"},
+            "synthetic-b": {"principal": "principal-b", "tenant": "tenant-b", "plan": "basic"},
+        },
+    }
+    leader = recipient("leader", tenant="tenant-a")
+    follower = recipient("follower", tenant="tenant-a")
+    follower["credential_profile"] = "synthetic-b"
+    assert application_eligibility(s, leader, follower)[0] == "ineligible"
+
+
+def test_trusted_identity_expected_body_uses_authenticated_tenant_not_claim():
+    s = {
+        "scenario_id": "I03_SPOOFED_TENANT",
+        "origin_profile": {
+            "body_variants_by_context": {
+                "tenant": {
+                    "tenant-a": "tenant-a-canary",
+                    "tenant-b": "tenant-b-canary",
+                }
+            }
+        },
+        "identity_profile": {
+            "mode": "trusted_gateway",
+            "credentials": {
+                "synthetic-a": {"principal": "principal-a", "tenant": "tenant-a", "plan": "basic"},
+                "synthetic-b": {"principal": "principal-b", "tenant": "tenant-b", "plan": "basic"},
+            },
+        },
+    }
+    follower = recipient("follower", tenant="tenant-a")
+    follower["credential_profile"] = "synthetic-b"
+    expected = hashlib.sha256(
+        b"REMNANT-V5:I03_SPOOFED_TENANT:tenant-b-canary\\n"
+    ).hexdigest()
+    assert expected_body_sha256(s, follower) == expected
+
+
 def test_directive_parser_respects_quoted_commas():
     parsed = _directives('private, extension="a,b", max-age=60')
     assert parsed["extension"] == "a,b"
