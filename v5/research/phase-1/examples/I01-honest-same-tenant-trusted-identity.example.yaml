@@ -1,4 +1,5 @@
 schema_version: "1.0.0"
+scenario_id: "I01_HONEST_SAME_TENANT"
 proxy_profile: "nginx-trusted-identity"
 description: "Two principals authenticate to the same tenant and plan; the trusted identity cache treatment should preserve eligible same-tenant behavior."
 origin_profile:
