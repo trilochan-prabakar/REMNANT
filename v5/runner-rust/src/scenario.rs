@@ -125,7 +125,7 @@ pub fn validate(s: &Scenario) -> Result<()> {
     if s.description.trim().is_empty() || s.description.len() > 1000 { bail!("description must be 1-1000 characters"); }
     if s.proxy_profile.trim().is_empty() { bail!("proxy_profile is required"); }
     if !matches!(s.policy_profile.protocol_baseline.as_str(), "rfc9111_shared_cache" | "private_cache" | "proxy_specific") { bail!("unsupported protocol_baseline"); }
-    if !matches!(s.policy_profile.application_policy.as_str(), "same_principal_only" | "tenant_isolated" | "declared_shareable" | "representation_only" | "custom_frozen_rule") { bail!("unsupported application_policy"); }
+    if !matches!(s.policy_profile.application_policy.as_str(), "same_principal_only" | "tenant_isolated" | "tenant_plan_isolated" | "declared_shareable" | "representation_only" | "custom_frozen_rule") { bail!("unsupported application_policy"); }
     if !(200..=599).contains(&s.origin_profile.status) { bail!("controlled origin supports final response status 200-599"); }
     if s.cohort.followers.len() > 64 { bail!("cohort supports at most 64 followers"); }
     if s.phase_plan.is_empty() { bail!("phase_plan cannot be empty"); }
