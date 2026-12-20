@@ -187,9 +187,10 @@ def _stable_headers(headers: dict[str, Any]) -> dict[str, str]:
 def expected_body_sha256(scenario: dict[str, Any], recipient: dict[str, Any]) -> str | None:
     """Return the expected deterministic canary digest when the scenario defines one."""
     origin = scenario["origin_profile"]
+    effective_context = _effective_identity_context(scenario, recipient)
     chunk_variants = origin.get("chunk_variants_by_context", {})
     for context_key, choices in chunk_variants.items():
-        value = recipient.get("request_context", {}).get(context_key)
+        value = effective_context.get(context_key)
         if value in choices:
             selected = choices[value]
             chunks = origin.get("chunks", [])
@@ -204,7 +205,6 @@ def expected_body_sha256(scenario: dict[str, Any], recipient: dict[str, Any]) ->
             return hashlib.sha256(body).hexdigest()
 
     variants = origin.get("body_variants_by_context", {})
-    effective_context = _effective_identity_context(scenario, recipient)
     for context_key, choices in variants.items():
         value = effective_context.get(context_key)
         if value in choices:
