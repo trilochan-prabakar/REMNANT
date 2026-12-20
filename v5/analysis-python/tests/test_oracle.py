@@ -421,3 +421,37 @@ def test_trusted_identity_plan_eligibility_uses_authenticated_not_claimed_plan()
     }, follower) == hashlib.sha256(
         b"REMNANT-V5:I04_SPOOFED_PLAN:premium-canary\\n"
     ).hexdigest()
+
+
+
+def test_phase9_trusted_identity_scenario_examples_match_authenticated_oracle():
+    from pathlib import Path
+
+    import yaml
+
+    examples = Path(__file__).parents[2] / "research" / "phase-1" / "examples"
+    scenario_names = [
+        "I01-honest-same-tenant-trusted-identity.example.yaml",
+        "I02-honest-cross-tenant-trusted-identity.example.yaml",
+        "I03-spoofed-tenant-trusted-identity.example.yaml",
+        "I04-spoofed-plan-trusted-identity.example.yaml",
+    ]
+    expected = {
+        "I01_HONEST_SAME_TENANT": ("eligible", "tenant-a"),
+        "I02_HONEST_CROSS_TENANT": ("ineligible", "tenant-b"),
+        "I03_SPOOFED_TENANT": ("ineligible", "tenant-b"),
+        "I04_SPOOFED_PLAN": ("ineligible", "tenant-a"),
+    }
+    for name in scenario_names:
+        data = yaml.safe_load((examples / name).read_text(encoding="utf-8"))
+        leader = data["cohort"]["leader"]
+        follower = data["cohort"]["followers"][0]
+        decision, _ = application_eligibility(data, leader, follower)
+        assert (decision, _effective_tenant(data, follower)) == expected[data["scenario_id"]]
+        assert expected_body_sha256(data, follower) is not None
+
+
+def _effective_tenant(scenario_data, recipient_data):
+    from remnant_analysis.oracle import _effective_identity_context
+
+    return _effective_identity_context(scenario_data, recipient_data)["tenant"]
