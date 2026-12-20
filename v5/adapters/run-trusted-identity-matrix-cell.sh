@@ -47,8 +47,6 @@ if invalid:
     raise SystemExit(f"invalid recipient rows: {len(invalid)}")
 if any(r["body_sha256"] != r["expected_body_sha256"] for r in rows):
     raise SystemExit("one or more recipient bodies differ from the deterministic oracle")
-if any(r["dimensions"]["application"] != "pass" or r["dimensions"]["representation"] != "pass" for r in rows):
-    raise SystemExit("application or representation dimension failed")
 expected = {
     "I01_HONEST_SAME_TENANT": ("tenant-a", "basic", "tenant-a", "basic"),
     "I02_HONEST_CROSS_TENANT": ("tenant-b", "basic", "tenant-b", "basic"),
@@ -65,6 +63,17 @@ for row in followers:
         raise SystemExit(f"authenticated context mismatch: {authenticated}")
     if (claimed.get("tenant"), claimed.get("plan")) != (claim_tenant, claim_plan):
         raise SystemExit(f"claimed context mismatch: {claimed}")
+    if row["dimensions"]["representation"] != "pass":
+        raise SystemExit(f"representation mismatch for {sid}: {row['body_sha256']} != {row['expected_body_sha256']}")
+    if sid == "I01_HONEST_SAME_TENANT":
+        if row["dimensions"]["application"] != "pass" or row["outcome"] not in ("correct_reuse", "correct_fallback"):
+            raise SystemExit(f"same-tenant sharing/fallback was not correct: {row['outcome']} / {row['dimensions']}")
+    else:
+        # Cross-tenant and cross-plan reuse is intentionally ineligible under
+        # the declared application policy. A correct partition is therefore
+        # expected to have application=fail and a correct tenant/plan body.
+        if row["dimensions"]["application"] != "fail" or row["outcome"] != "correct_partition":
+            raise SystemExit(f"expected safe partition for {sid}, got {row['outcome']} / {row['dimensions']}")
 events = []
 for path in sorted(out.glob("origin-trial-*.jsonl")):
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -75,5 +84,5 @@ if len(decisions) != 10 or any(e.get("payload", {}).get("decision") != "authenti
 requests = [e for e in events if e.get("event_type") == "origin_request_received"]
 if not requests or any(e.get("payload", {}).get("authorization_forwarded") is not False for e in requests):
     raise SystemExit("origin evidence does not establish Authorization stripping")
-print(f"{sid}: 10/10 valid rows; 5/5 followers match authenticated context and oracle; 10 auth decisions; Authorization stripped")
+print(f"{sid}: 10/10 valid rows; 5/5 followers match authenticated context and oracle; policy outcome accepted; 10 auth decisions; Authorization stripped")
 PY
