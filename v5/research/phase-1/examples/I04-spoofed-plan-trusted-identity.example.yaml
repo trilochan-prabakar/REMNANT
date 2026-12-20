@@ -35,7 +35,7 @@ phase_plan: [T0]
 policy_profile:
   shared_cache: true
   protocol_baseline: "rfc9111_shared_cache"
-  application_policy: "tenant_isolated"
+  application_policy: "tenant_plan_isolated"
 identity_profile:
   mode: "trusted_gateway"
   credentials:
