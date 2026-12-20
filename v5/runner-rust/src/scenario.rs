@@ -15,6 +15,8 @@ pub struct Scenario {
     pub cohort: Cohort,
     pub phase_plan: Vec<Phase>,
     pub policy_profile: PolicyProfile,
+    #[serde(default)]
+    pub identity_profile: Option<IdentityProfile>,
     pub repetitions: u32,
     pub timeouts_ms: Timeouts,
     pub seed: Option<i64>,
@@ -86,6 +88,21 @@ pub struct PolicyProfile {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct IdentityProfile {
+    pub mode: String,
+    pub credentials: BTreeMap<String, AuthenticatedIdentity>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AuthenticatedIdentity {
+    pub principal: String,
+    pub tenant: String,
+    pub plan: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Timeouts {
     pub origin_gate: u64,
     pub follower_observation: u64,
@@ -153,6 +170,24 @@ pub fn validate(s: &Scenario) -> Result<()> {
         if !valid_id(&recipient.recipient_id) { bail!("invalid recipient_id: {}", recipient.recipient_id); }
         if !ids.insert(&recipient.recipient_id) { bail!("duplicate recipient_id: {}", recipient.recipient_id); }
         if !valid_id(&recipient.principal_label) || !valid_id(&recipient.credential_profile) { bail!("recipient principal and credential profile must be safe synthetic labels"); }
+    }
+    if let Some(identity) = &s.identity_profile {
+        if identity.mode != "trusted_gateway" { bail!("unsupported identity_profile mode"); }
+        if identity.credentials.is_empty() || identity.credentials.len() > 64 {
+            bail!("trusted identity profile requires 1-64 credential mappings");
+        }
+        for (profile, mapped) in &identity.credentials {
+            if !valid_id(profile) || !valid_id(&mapped.principal)
+                || !valid_id(&mapped.tenant) || !valid_id(&mapped.plan) {
+                bail!("identity credential profiles and mapped labels must be safe synthetic labels");
+            }
+        }
+        for recipient in std::iter::once(&s.cohort.leader).chain(s.cohort.followers.iter()) {
+            if !identity.credentials.contains_key(&recipient.credential_profile) {
+                bail!("recipient {} has no trusted identity mapping for credential profile {}",
+                    recipient.recipient_id, recipient.credential_profile);
+            }
+        }
     }
     let mut phases = std::collections::HashSet::new();
     for phase in &s.phase_plan {
@@ -246,6 +281,34 @@ mod tests {
         let mut scenario: Scenario = serde_yaml::from_str(raw).unwrap();
         scenario.cohort.followers[0].recipient_id = scenario.cohort.leader.recipient_id.clone();
         assert!(validate(&scenario).is_err());
+    }
+
+    #[test]
+    fn trusted_identity_profile_requires_mapping_for_every_recipient() {
+        let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility.example.yaml");
+        let mut scenario: Scenario = serde_yaml::from_str(raw).unwrap();
+        scenario.identity_profile = Some(IdentityProfile {
+            mode: "trusted_gateway".to_owned(),
+            credentials: BTreeMap::from([
+                ("synthetic-credential-a".to_owned(), AuthenticatedIdentity {
+                    principal: "principal-a".to_owned(), tenant: "tenant-a".to_owned(), plan: "basic".to_owned(),
+                }),
+                ("synthetic-credential-b".to_owned(), AuthenticatedIdentity {
+                    principal: "principal-b".to_owned(), tenant: "tenant-b".to_owned(), plan: "premium".to_owned(),
+                }),
+            ]),
+        });
+        validate(&scenario).expect("complete trusted identity mapping validates");
+        scenario.cohort.followers[0].credential_profile = "missing-credential".to_owned();
+        assert!(validate(&scenario).is_err());
+    }
+
+    #[test]
+    fn legacy_scenarios_without_identity_profile_remain_valid() {
+        let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility.example.yaml");
+        let scenario: Scenario = serde_yaml::from_str(raw).unwrap();
+        assert!(scenario.identity_profile.is_none());
+        validate(&scenario).expect("legacy scenario remains valid");
     }
 
     #[test]
