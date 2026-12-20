@@ -20,8 +20,6 @@ cohort:
       tenant: "tenant-a"
       principal: "principal-a"
       plan: "basic"
-      token: "opaque-synthetic-token-b-0002"
-      token: "opaque-synthetic-token-a-0001"
     credential_profile: "synthetic-credential-a"
     vary_values: {}
   followers:
@@ -45,10 +43,12 @@ identity_profile:
       principal: "principal-a"
       tenant: "tenant-a"
       plan: "basic"
+      token: "opaque-synthetic-token-a-0001"
     synthetic-credential-b:
       principal: "principal-b"
       tenant: "tenant-b"
       plan: "basic"
+      token: "opaque-synthetic-token-b-0002"
 repetitions: 5
 timeouts_ms:
   origin_gate: 5000
