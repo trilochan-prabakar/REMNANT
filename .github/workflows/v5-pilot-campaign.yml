@@ -78,8 +78,8 @@ jobs:
           run_i06_negative_control() {
             local compose_file="v5/adapters/nginx-claimed-identity-negative-control/compose.yaml"
             local output_root="v5/adapters/nginx-claimed-identity-negative-control/artifacts/pilot/I06-claim-keyed"
-            local scenario="v5/research/phase-1/examples/I06-claim-keyed-negative-control.example.yaml"
-            local run_dir="$output_root/I06-claim-keyed-negative-control"
+            local scenario="$GITHUB_WORKSPACE/v5/research/phase-1/examples/I06-claim-keyed-negative-control.example.yaml"
+            local run_dir="$GITHUB_WORKSPACE/$output_root/I06-claim-keyed-negative-control"
             active_compose="$compose_file"
             active_output="$output_root"
             mkdir -p "$output_root"
@@ -140,7 +140,7 @@ jobs:
               )
           print("I06 negative-control pilot observed wrong cached representation in 5/5 valid follower rows")
           PY
-            docker compose -f "$compose_file" logs --no-color > "$output_root/docker-compose.log"
+            docker compose -f compose.yaml logs --no-color > "$GITHUB_WORKSPACE/$output_root/docker-compose.log"
             docker compose -f "$compose_file" down -v
             active_compose=""
             active_output=""
