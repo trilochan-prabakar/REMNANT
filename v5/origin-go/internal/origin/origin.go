@@ -160,13 +160,16 @@ func(s *Service)authenticate(w http.ResponseWriter,r *http.Request){
  if !strings.HasPrefix(raw,prefix){jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
  supplied:=strings.TrimPrefix(raw,prefix)
  if supplied==""||len(supplied)>128{jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
+ suppliedDigest:=sha256.Sum256([]byte(supplied))
  s.mu.RLock()
  identities:=s.identities[experimentID]
  var identity AuthenticatedIdentity
  matched:=0
  for _,candidate:=range identities{
-  matched |= subtle.ConstantTimeCompare([]byte(supplied),[]byte(candidate.Token))
-  if subtle.ConstantTimeCompare([]byte(supplied),[]byte(candidate.Token))==1{identity=candidate}
+  candidateDigest:=sha256.Sum256([]byte(candidate.Token))
+  equal:=subtle.ConstantTimeCompare(suppliedDigest[:],candidateDigest[:])
+  matched |= equal
+  if equal==1{identity=candidate}
  }
  s.mu.RUnlock()
  if matched!=1{jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
