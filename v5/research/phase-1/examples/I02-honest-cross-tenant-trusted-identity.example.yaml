@@ -1,4 +1,5 @@
 schema_version: "1.0.0"
+scenario_id: "I02_HONEST_CROSS_TENANT"
 proxy_profile: "nginx-trusted-identity"
 description: "A follower honestly claims and authenticates as tenant B while the leader is tenant A; the trusted treatment must return the tenant-B representation."
 origin_profile:
