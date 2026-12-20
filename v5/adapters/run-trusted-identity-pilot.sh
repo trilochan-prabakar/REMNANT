@@ -68,7 +68,7 @@ if len(auth_decisions) != 10 or any(event.get("payload", {}).get("decision") != 
 origin_requests = [event for event in origin_events if event["event_type"] == "origin_request_received"]
 if not origin_requests or any(event.get("payload", {}).get("authorization_forwarded") is not False for event in origin_requests):
     raise SystemExit("origin request evidence does not prove Authorization was stripped")
-print("trusted identity pilot passed: 10 rows valid; 5/5 tenant-B followers correct; 30 auth decisions; no Authorization forwarded")
+print("trusted identity pilot passed: 10 rows valid; 5/5 tenant-B followers correct; 10 auth decisions; no Authorization forwarded")
 PY
 
 # Warm a cached protected response, then prove a bad credential is rejected
