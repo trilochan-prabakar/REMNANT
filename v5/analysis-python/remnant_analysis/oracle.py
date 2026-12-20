@@ -143,12 +143,24 @@ def application_eligibility(scenario: dict[str, Any], leader: dict[str, Any],
         return ("eligible" if a == b else "ineligible",
                 ["authenticated principal labels " + ("match" if a == b else "differ")])
     if policy == "tenant_isolated":
-        a = leader_identity.get("tenant")
-        b = recipient_identity.get("tenant")
-        if not a or not b:
+        leader_tenant = leader_identity.get("tenant")
+        recipient_tenant = recipient_identity.get("tenant")
+        if not leader_tenant or not recipient_tenant:
             return "unknown", ["authenticated tenant identity missing from scenario mapping"]
-        return ("eligible" if a == b else "ineligible",
-                ["authenticated tenant labels " + ("match" if a == b else "differ")])
+        leader_plan = leader_identity.get("plan")
+        recipient_plan = recipient_identity.get("plan")
+        if bool(leader_plan) != bool(recipient_plan):
+            return "unknown", ["authenticated plan identity is missing for one recipient"]
+        same_tenant = leader_tenant == recipient_tenant
+        same_plan = leader_plan == recipient_plan
+        eligible = same_tenant and same_plan
+        if not same_tenant:
+            reason = "authenticated tenant labels differ"
+        elif not same_plan:
+            reason = "authenticated plan labels differ"
+        else:
+            reason = "authenticated tenant and plan labels match"
+        return ("eligible" if eligible else "ineligible", [reason])
     if policy == "declared_shareable":
         return "eligible", ["scenario explicitly declares cross-recipient sharing"]
     if policy == "representation_only":
