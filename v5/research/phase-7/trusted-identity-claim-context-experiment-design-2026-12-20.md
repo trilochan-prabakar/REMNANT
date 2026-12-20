@@ -97,4 +97,12 @@ A successful I03 result would support only that the tested Nginx auth-subrequest
 6. Run unit tests and a small pilot before any confirmatory repetitions.
 7. Inspect the complete artifact, verify provenance and report all invalid/inconclusive rows without relaxing acceptance criteria.
 
-**Status:** design only. No implementation, workflow execution or spoofing-resistance result is claimed by this document.
+## Implementation status (2026-12-20)
+
+The implementation is now present on the V5 Phase 6/7 working branch and Phase 8 is in live-pilot validation. The trusted identity adapter uses an argument-free Nginx auth subrequest URI (`/_remnant_auth`) and passes the original protected request URI through the gateway-overwritten `X-Remnant-Original-URI` header. The synthetic Go identity authority extracts the experiment scope from that URI, resolves the bearer credential, and returns the authenticated principal, tenant and plan in response headers. Nginx derives its cache key and forwarded representation context only from those authenticated values.
+
+A previous run failed because the configured auth-request URI included `?$args`. Nginx's auth-request module treats its configured URI as the subrequest URI rather than parsing the query portion into a separate argument vector. The malformed URI did not match the exact internal auth location, resulting in an unexpected upstream 404. This was a harness routing defect, not evidence of an authentication bypass or a missing Go handler.
+
+The code now includes tests for the gateway original-URI contract, explicit authentication-decision events, a boolean-only origin record for whether Authorization was forwarded, exact response-body digest checks, and an invalid-credential replay after cache warm-up. The pilot workflow has been triggered on the updated branch. Runtime success and experiment results remain pending until the completed workflow and uploaded evidence are inspected.
+
+**Status:** implementation committed; CI/pilot validation pending. No spoofing-resistance result is claimed until all acceptance gates pass.
