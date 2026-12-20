@@ -258,7 +258,8 @@
       "required": [
         "principal",
         "tenant",
-        "plan"
+        "plan",
+        "token"
       ],
       "properties": {
         "principal": {
@@ -274,6 +275,11 @@
         "plan": {
           "type": "string",
           "minLength": 1,
+          "maxLength": 128
+        },
+        "token": {
+          "type": "string",
+          "minLength": 16,
           "maxLength": 128
         }
       }
