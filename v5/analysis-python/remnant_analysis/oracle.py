@@ -109,27 +109,46 @@ def protocol_eligibility(scenario: dict[str, Any], recipient: dict[str, Any],
     return "eligible", reasons
 
 
-def application_eligibility(policy: str, leader: dict[str, Any],
+def _effective_identity_context(scenario: dict[str, Any],
+                               recipient: dict[str, Any]) -> dict[str, str]:
+    profile = scenario.get("identity_profile")
+    if not profile:
+        return dict(recipient.get("request_context", {}))
+    credentials = profile.get("credentials", {})
+    mapping = credentials.get(recipient.get("credential_profile", ""))
+    if not isinstance(mapping, dict):
+        return {}
+    return {
+        "principal": str(mapping.get("principal", "")),
+        "tenant": str(mapping.get("tenant", "")),
+        "plan": str(mapping.get("plan", "")),
+    }
+
+
+def application_eligibility(scenario: dict[str, Any], leader: dict[str, Any],
                             recipient: dict[str, Any]) -> tuple[str, list[str]]:
+    policy = scenario["policy_profile"]["application_policy"]
     if recipient["recipient_id"] == leader["recipient_id"]:
         return "eligible", ["leader recipient is the source request"]
+    leader_identity = _effective_identity_context(scenario, leader)
+    recipient_identity = _effective_identity_context(scenario, recipient)
     if policy == "same_principal_only":
-        ok = leader.get("principal_label") == recipient.get("principal_label")
-        return ("eligible" if ok else "ineligible",
-                ["principal labels " + ("match" if ok else "differ")])
-    if policy == "tenant_isolated":
-        a = leader.get("request_context", {}).get("tenant")
-        b = recipient.get("request_context", {}).get("tenant")
-        if a is None or b is None:
-            return "unknown", ["tenant identity missing from request context"]
+        a = leader_identity.get("principal", leader.get("principal_label"))
+        b = recipient_identity.get("principal", recipient.get("principal_label"))
         return ("eligible" if a == b else "ineligible",
-                ["tenant labels " + ("match" if a == b else "differ")])
+                ["authenticated principal labels " + ("match" if a == b else "differ")])
+    if policy == "tenant_isolated":
+        a = leader_identity.get("tenant")
+        b = recipient_identity.get("tenant")
+        if not a or not b:
+            return "unknown", ["authenticated tenant identity missing from scenario mapping"]
+        return ("eligible" if a == b else "ineligible",
+                ["authenticated tenant labels " + ("match" if a == b else "differ")])
     if policy == "declared_shareable":
         return "eligible", ["scenario explicitly declares cross-recipient sharing"]
     if policy == "representation_only":
         return "eligible", ["application policy compares representation only"]
     return "unknown", ["custom_frozen_rule requires a separately versioned rule implementation"]
-
 
 def _load_json(path: str | Path) -> Any:
     with Path(path).open(encoding="utf-8") as stream:
@@ -180,8 +199,9 @@ def expected_body_sha256(scenario: dict[str, Any], recipient: dict[str, Any]) ->
             return hashlib.sha256(body).hexdigest()
 
     variants = origin.get("body_variants_by_context", {})
+    effective_context = _effective_identity_context(scenario, recipient)
     for context_key, choices in variants.items():
-        value = recipient.get("request_context", {}).get(context_key)
+        value = effective_context.get(context_key)
         if value in choices:
             body = ("REMNANT-V5:{}:{}\n".format(
                 scenario["scenario_id"], choices[value]
@@ -222,8 +242,7 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
                 continue
             trace: list[dict[str, str]] = []
             protocol, p_reasons = protocol_eligibility(scenario, recipient, recipients[leader_id])
-            app, a_reasons = application_eligibility(
-                scenario["policy_profile"]["application_policy"], recipients[leader_id], recipient)
+            app, a_reasons = application_eligibility(scenario, recipients[leader_id], recipient)
             trace.extend({"rule": "protocol", "decision": protocol, "reason": x} for x in p_reasons)
             trace.extend({"rule": "application", "decision": app, "reason": x} for x in a_reasons)
             complete = row.get("error") is None and row.get("status") is not None
@@ -289,6 +308,16 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
                                     row.get("origin_request_id") == leader_row.get("origin_request_id") else
                                     "independent_origin" if row.get("origin_request_id") else "unknown"),
                 "status_code": row.get("status"), "body_sha256": row.get("body_sha256"),
+                "identity_context": {
+                    "claimed_context": dict(recipient.get("request_context", {})),
+                    "authenticated_context": (_effective_identity_context(scenario, recipient)
+                        if scenario.get("identity_profile") else None),
+                    "cache_partition_context": ({
+                        "tenant": _effective_identity_context(scenario, recipient).get("tenant"),
+                        "plan": _effective_identity_context(scenario, recipient).get("plan"),
+                    } if scenario.get("identity_profile") else None),
+                    "representation_context": _effective_identity_context(scenario, recipient),
+                },
                 "expected_body_sha256": expected_body_sha256(scenario, recipient),
                 "body_bytes": row.get("body_bytes"), "header_fingerprint": hashlib.sha256(
                     json.dumps(_stable_headers(row.get("response_headers", {})), sort_keys=True).encode()
