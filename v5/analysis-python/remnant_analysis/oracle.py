@@ -143,14 +143,21 @@ def application_eligibility(scenario: dict[str, Any], leader: dict[str, Any],
         return ("eligible" if a == b else "ineligible",
                 ["authenticated principal labels " + ("match" if a == b else "differ")])
     if policy == "tenant_isolated":
+        a = leader_identity.get("tenant")
+        b = recipient_identity.get("tenant")
+        if not a or not b:
+            return "unknown", ["authenticated tenant identity missing from scenario mapping"]
+        return ("eligible" if a == b else "ineligible",
+                ["authenticated tenant labels " + ("match" if a == b else "differ")])
+    if policy == "tenant_plan_isolated":
         leader_tenant = leader_identity.get("tenant")
         recipient_tenant = recipient_identity.get("tenant")
-        if not leader_tenant or not recipient_tenant:
-            return "unknown", ["authenticated tenant identity missing from scenario mapping"]
         leader_plan = leader_identity.get("plan")
         recipient_plan = recipient_identity.get("plan")
-        if bool(leader_plan) != bool(recipient_plan):
-            return "unknown", ["authenticated plan identity is missing for one recipient"]
+        if not leader_tenant or not recipient_tenant:
+            return "unknown", ["authenticated tenant identity missing from scenario mapping"]
+        if not leader_plan or not recipient_plan:
+            return "unknown", ["authenticated plan identity missing from scenario mapping"]
         same_tenant = leader_tenant == recipient_tenant
         same_plan = leader_plan == recipient_plan
         eligible = same_tenant and same_plan
