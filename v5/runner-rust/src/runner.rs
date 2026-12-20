@@ -1,4 +1,4 @@
-use crate::scenario::{Phase, Recipient, Scenario};
+use crate::scenario::{AuthenticatedIdentity, Phase, Recipient, Scenario};
 use anyhow::{anyhow, bail, Context, Result};
 use chrono::{DateTime, Utc};
 use futures_util::StreamExt;
@@ -147,6 +147,12 @@ struct OriginConfig<'a> {
     gate_after_first_chunk: bool,
 }
 
+#[derive(Serialize)]
+struct IdentityRegistration<'a> {
+    experiment_id: &'a str,
+    credentials: &'a BTreeMap<String, AuthenticatedIdentity>,
+}
+
 pub async fn execute(
     scenario: Scenario,
     proxy_url: &str,
@@ -170,6 +176,22 @@ pub async fn execute(
             let event_path = output_dir.join(format!("{}-{}.jsonl", trial_id, phase.as_str()));
             let events = EventLog::new(&event_path, experiment_id.clone(), trial_id.clone(), scenario.scenario_id.clone())?;
             events.emit("trial_started", None, None, json!({"phase":phase.as_str(),"repetition":repetition,"proxy_profile":scenario.proxy_profile}))?;
+
+            if let Some(identity) = &scenario.identity_profile {
+                let registration = IdentityRegistration {
+                    experiment_id: &experiment_id,
+                    credentials: &identity.credentials,
+                };
+                control_post(&client, control_url, token, "/v1/control/identities", Some(&registration))
+                    .await
+                    .context("register trusted synthetic identities")?;
+                events.emit(
+                    "trusted_identity_mapping_registered",
+                    None,
+                    None,
+                    json!({"mode":identity.mode,"credential_profiles":identity.credentials.len()}),
+                )?;
+            }
 
             let chunks = build_chunks(&scenario);
             let origin_config = OriginConfig {
