@@ -200,7 +200,8 @@ func(s *Service)response(w http.ResponseWriter,r *http.Request){
 func(s *Service)ControlHandler(token string)http.Handler{
  m:=http.NewServeMux()
  m.HandleFunc("/healthz",func(w http.ResponseWriter,r *http.Request){jsonOut(w,200,map[string]any{"status":"ok","component":"origin-go-control"})})
- m.HandleFunc("/v1/control/identities",s.registerIdentities)\n m.HandleFunc("/v1/control/experiments",func(w http.ResponseWriter,r *http.Request){
+ m.HandleFunc("/v1/control/identities",s.registerIdentities)
+ m.HandleFunc("/v1/control/experiments",func(w http.ResponseWriter,r *http.Request){
   if r.Method!="POST"{method(w);return};r.Body=http.MaxBytesReader(w,r.Body,1<<20);var c Config
   d:=json.NewDecoder(r.Body);d.DisallowUnknownFields();if err:=d.Decode(&c);err!=nil{jsonOut(w,400,map[string]string{"error":"invalid JSON: "+err.Error()});return}
   var extra any;if err:=d.Decode(&extra);err!=io.EOF{jsonOut(w,400,map[string]string{"error":"expected one JSON value"});return}
