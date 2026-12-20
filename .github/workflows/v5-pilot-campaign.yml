@@ -106,7 +106,7 @@ jobs:
               --origin-control-url http://127.0.0.1:8089 \
               --proxy-image nginx:1.30.8-alpine \
               --output-dir "$run_dir" \
-              --config compose.yaml --config nginx.conf
+              --config compose.yaml --config nginx.conf)
             local -a runner_files=("$run_dir"/trial-*.jsonl)
             local -a origin_files=("$run_dir"/origin-trial-*.jsonl)
             if [[ ! -e "${runner_files[0]}" || ! -e "${origin_files[0]}" ]]; then
