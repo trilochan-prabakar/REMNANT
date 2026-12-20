@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 9 Plan: Differential Trusted-Identity Matrix
 
-**Status:** I01, I02 and I04 scenario/oracle slice committed; isolated I06 adapter, scenario and CI pilot wiring committed; live validation pending  
+**Status:** I01/I02/I04 scenario/oracle slice committed; I06 isolated negative-control pilot passed and raw evidence audited; trusted-identity I01/I02/I04 execution is now wired into CI and awaits its first run  
 **Branch:** `research/v5-phase-6-advanced-proxies`  
 **Predecessor:** Phase 8 bounded I03 trusted-identity pilot  
 **Scope:** Synthetic credentials and isolated proxy test environments only
@@ -53,7 +53,7 @@ The I05 control must retain the existing cache-warm-up sequence. I06 must be iso
 ### P9.3 — Claim-keyed negative control
 - **Implementation committed:** `nginx-claimed-identity-negative-control` is a separate Nginx 1.30.8 adapter. It retains the authentication subrequest, canonical origin context and Authorization stripping, but deliberately keys the cache on client-claimed tenant/plan headers.
 - **I06 scenario committed:** leader and follower both claim tenant-A/basic; the follower credential authenticates as tenant-B/basic. T0 launches followers while the leader response headers are held.
-- The pilot workflow runs the isolated I06 treatment and checks all five follower rows against the authenticated tenant-B body expectation. This assertion is a predicted negative-control result, not an observed result until CI completes.
+- The pilot workflow runs the isolated I06 treatment and checks all five follower rows against the authenticated tenant-B body expectation. **Observed:** the passing pilot produced 10 valid recipient rows; all five tenant-B followers received the tenant-A canary on cache HIT, and the oracle classified all five as `unauthorized_reuse`. Raw recipient records, body digests, shared origin identifiers and the analysis report were independently inspected. Shared identifiers are correlation only, not direct internal follower-attachment proof.
 - Never expose this unsafe treatment as a deployment example or default.
 
 ### P9.4 — Oracle and evidence
@@ -117,3 +117,16 @@ Committed to the working branch:
 - Added oracle tests for authenticated plan isolation, claimed-plan spoofing, and the four I01–I04 scenario expectations.
 
 The I06 adapter and scenario are now committed, and the pilot workflow includes a dedicated isolated run with an explicit five-follower wrong-representation assertion. This remains implementation, not evidence: no live I06 result is claimed until the workflow completes and its raw artifact is audited. I01/I02/I04 CI validation is also pending.
+
+
+## 10. Execution update — I06 audited and trusted-key matrix wired
+
+The passing Pilot Campaign on source commit `8588878f7e5d3494fcdf0a1341ac54bab06e9ff4` completed the isolated I06 run. The uploaded artifact (ID `17380928364`, SHA-256 `ecaa76ee1d4e82bc4388cc5c2654670066dc47805c35fd38335f1ad2bcc6353f`) was downloaded and inspected.
+
+- I06: 5/5 valid repetitions; 10/10 valid recipient rows.
+- Each leader returned a cache MISS; each tenant-B follower claimed tenant A, authenticated as tenant B, and received HTTP 200 with cache HIT.
+- Each follower shared the leader's origin request identifier and body digest; the body digest differed from the oracle's expected tenant-B representation.
+- The deterministic oracle classified all five followers as `unauthorized_reuse`, with application and representation dimensions failing.
+- Evidence grade for attachment remains inferred/correlation-only. No direct internal coalescer attachment claim is made.
+
+The trusted-identity adapter now has an additive matrix-cell runner. The Pilot Campaign invokes it for I01 honest same-tenant, I02 honest cross-tenant and I04 spoofed-plan while the trusted-identity Nginx stack is running. It asserts 10 valid rows, five followers, authenticated and claimed context separation, oracle-matching body digests, successful per-recipient authentication decisions, and Authorization stripping. The first CI execution is pending; these cells are not yet counted as observed results. The existing I03 and I05 controls remain in the campaign.
