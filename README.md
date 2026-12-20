@@ -422,4 +422,8 @@ Read [Security and limitations](docs/security-and-limitations.md) before interpr
 
 V1, V2 and V3 remain preserved. V4 closes the agreed implementation and release scope while explicitly documenting the limits of the exploratory real-proxy matrix and the independent reviews/reproduction that remain future work. Future V5 work is intentionally not pre-scoped; it should follow additional research and evaluation rather than an arbitrary feature checklist.
 
+### V5 research status
+
+V5 Phase 8 is implementing a synthetic trusted-identity path that separates client-claimed context from credential-resolved identity. The Nginx trusted-identity pilot initially failed at the auth-subrequest routing layer; the root cause and failed-run provenance are recorded in [the Phase 8 diagnosis and pilot status report](v5/research/phase-8/trusted-identity-nginx-404-root-cause-and-pilot-status-2026-12-20.md). A targeted argument-free auth-subrequest correction and additional acceptance checks have been committed to the [open draft PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18). Post-fix CI/pilot validation is pending. No Phase 8 spoofing-resistance result is claimed yet.
+
 See [CHANGELOG.md](CHANGELOG.md) for release history.
