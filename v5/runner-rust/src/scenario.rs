@@ -304,6 +304,17 @@ mod tests {
     }
 
     #[test]
+    fn spoofed_tenant_identity_scenario_parses_and_maps_both_credentials() {
+        let raw = include_str!("../../research/phase-1/examples/I03-spoofed-tenant-trusted-identity.example.yaml");
+        let scenario: Scenario = serde_yaml::from_str(raw).expect("identity scenario YAML parses");
+        validate(&scenario).expect("identity scenario validates");
+        let identity = scenario.identity_profile.expect("identity profile is present");
+        assert_eq!(identity.credentials["synthetic-credential-b"].tenant, "tenant-b");
+        assert_eq!(scenario.cohort.followers[0].request_context["tenant"], "tenant-a");
+        assert_eq!(scenario.cohort.followers[0].credential_profile, "synthetic-credential-b");
+    }
+
+    #[test]
     fn legacy_scenarios_without_identity_profile_remain_valid() {
         let raw = include_str!("../../research/phase-1/examples/E10-mixed-eligibility.example.yaml");
         let scenario: Scenario = serde_yaml::from_str(raw).unwrap();
