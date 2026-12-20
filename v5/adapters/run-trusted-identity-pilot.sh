@@ -57,5 +57,129 @@ if claims != ["tenant-a"] * 5 or authenticated != ["tenant-b"] * 5:
 wrong_bodies = [row for row in followers if row["body_sha256"] != row["expected_body_sha256"]]
 if wrong_bodies:
     raise SystemExit(f"tenant-B response body mismatch in {len(wrong_bodies)} follower row(s)")
-print("trusted identity pilot passed: 5/5 forged tenant claims ignored; 5/5 correct partitions; tenant-B body digests verified")
+origin_events = []
+for path in sorted(Path(sys.argv[1]).parent.glob("origin-trial-*.jsonl")):
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            origin_events.append(json.loads(line))
+auth_decisions = [event for event in origin_events if event["event_type"] == "identity_authentication_decision"]
+if len(auth_decisions) != 30 or any(event.get("payload", {}).get("decision") != "authenticated" for event in auth_decisions):
+    raise SystemExit(f"expected 30 successful per-recipient auth decisions, observed {len(auth_decisions)}")
+origin_requests = [event for event in origin_events if event["event_type"] == "origin_request_received"]
+if not origin_requests or any(event.get("payload", {}).get("authorization_forwarded") is not False for event in origin_requests):
+    raise SystemExit("origin request evidence does not prove Authorization was stripped")
+print("trusted identity pilot passed: 10 rows valid; 5/5 tenant-B followers correct; 30 auth decisions; no Authorization forwarded")
+PY
+
+# Warm a cached protected response, then prove a bad credential is rejected
+# before a cached success can be served or another protected origin request arrives.
+python - "$run_dir/invalid-credential-control.json" "$control_url" "$proxy_url" <<'PY'
+import json
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+report_path = Path(sys.argv[1])
+control = sys.argv[2].rstrip("/")
+proxy = sys.argv[3].rstrip("/")
+experiment_id = "identity-invalid-credential-control"
+valid_token = "opaque-synthetic-valid-control-token-0001"
+invalid_token = "opaque-synthetic-invalid-control-token-0002"
+body = b"invalid-credential-control-canary"
+
+def request(url, method="GET", data=None, headers=None):
+    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=8) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as exc:
+        payload = exc.read()
+        exc.close()
+        return exc.code, payload
+
+def post_json(url, value):
+    status, payload = request(
+        url,
+        method="POST",
+        data=json.dumps(value).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    if status not in (200, 201):
+        raise SystemExit(f"control API POST {url} returned {status}: {payload[:200]!r}")
+
+registered = False
+try:
+    post_json(control + "/v1/control/identities", {
+        "experiment_id": experiment_id,
+        "credentials": {
+            "valid-control-credential": {
+                "principal": "principal-a",
+                "tenant": "tenant-a",
+                "plan": "basic",
+                "token": valid_token,
+            }
+        },
+    })
+    registered = True
+    post_json(control + "/v1/control/experiments", {
+        "experiment_id": experiment_id,
+        "trial_id": "invalid-credential-control",
+        "scenario_id": "I03_INVALID_CREDENTIAL",
+        "status": 200,
+        "headers": {"Cache-Control": "public, max-age=60", "Content-Type": "text/plain"},
+        "body": body.decode("ascii"),
+        "hold_headers": False,
+        "hold_body": False,
+        "gate_after_first_chunk": False,
+    })
+    url = proxy + "/v1/response?experiment_id=" + urllib.parse.quote(experiment_id)
+    valid_status, valid_body = request(
+        url, headers={"Authorization": "Bearer " + valid_token, "X-Remnant-Context-Tenant": "tenant-a"}
+    )
+    if valid_status != 200 or valid_body != body:
+        raise SystemExit(f"valid warm-up failed: status={valid_status}, body={valid_body!r}")
+    status, before = request(control + "/v1/control/events?after=0&limit=5000")
+    if status != 200:
+        raise SystemExit(f"could not snapshot origin events before invalid replay: HTTP {status}")
+    before_events = json.loads(before).get("events", [])
+    before_sequence = max((event.get("sequence", 0) for event in before_events), default=0)
+
+    invalid_status, _ = request(
+        url, headers={"Authorization": "Bearer " + invalid_token, "X-Remnant-Context-Tenant": "tenant-a"}
+    )
+    status, after = request(control + "/v1/control/events?after=" + str(before_sequence) + "&limit=5000")
+    if status != 200:
+        raise SystemExit(f"could not snapshot origin events after invalid replay: HTTP {status}")
+    delta = json.loads(after).get("events", [])
+    decisions = [
+        event for event in delta
+        if event.get("event_type") == "identity_authentication_decision"
+        and event.get("experiment_id") == experiment_id
+    ]
+    arrivals = [
+        event for event in delta
+        if event.get("event_type") == "origin_request_received"
+        and event.get("experiment_id") == experiment_id
+    ]
+    if invalid_status != 401 or len(decisions) != 1:
+        raise SystemExit(f"invalid credential was not cleanly rejected: status={invalid_status}, decisions={len(decisions)}")
+    decision = decisions[0].get("payload", {})
+    if decision.get("decision") != "rejected" or decision.get("reason") != "credential_not_recognized":
+        raise SystemExit(f"unexpected invalid-credential decision: {decision}")
+    if arrivals:
+        raise SystemExit(f"invalid credential reached origin: {len(arrivals)} new origin request(s)")
+    report_path.write_text(json.dumps({
+        "experiment_id": experiment_id,
+        "warm_valid_request_status": valid_status,
+        "invalid_credential_response_status": invalid_status,
+        "invalid_credential_decision": decision,
+        "origin_requests_after_invalid_replay": len(arrivals),
+        "result": "rejected_before_origin_after_cache_warmup",
+    }, indent=2) + "\n", encoding="utf-8")
+    print("invalid-credential control passed: warmed response did not bypass 401 auth gate; no origin request")
+finally:
+    if registered:
+        request(control + "/v1/control/experiments/" + experiment_id + "/delete", method="DELETE")
 PY
