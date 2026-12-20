@@ -167,7 +167,8 @@ func(s *Service)authenticate(w http.ResponseWriter,r *http.Request){
 func(s *Service)DataHandler()http.Handler{
  m:=http.NewServeMux()
  m.HandleFunc("/healthz",func(w http.ResponseWriter,r *http.Request){jsonOut(w,200,map[string]any{"status":"ok","component":"origin-go"})})
- m.HandleFunc("/v1/response",s.response)\n m.HandleFunc("/v1/auth",s.authenticate)
+ m.HandleFunc("/v1/response",s.response)
+ m.HandleFunc("/v1/auth",s.authenticate)
  return m
 }
 func(s *Service)response(w http.ResponseWriter,r *http.Request){
