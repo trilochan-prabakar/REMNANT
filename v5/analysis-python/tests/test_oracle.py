@@ -376,3 +376,48 @@ def test_analyzer_recognizes_actual_go_origin_request_event(tmp_path):
     report = analyze(scenario_path, results_path, [runner_path], [origin_path])
     assert report["results"]
     assert {row["trial_validity"] for row in report["results"]} == {"valid"}
+
+
+
+def test_trusted_identity_plan_is_part_of_tenant_isolation_eligibility():
+    s = scenario()
+    s["identity_profile"] = {
+        "mode": "trusted_gateway",
+        "credentials": {
+            "basic": {"principal": "principal-a", "tenant": "tenant-a", "plan": "basic"},
+            "premium": {"principal": "principal-b", "tenant": "tenant-a", "plan": "premium"},
+        },
+    }
+    leader = recipient("leader", tenant="tenant-a")
+    follower = recipient("follower", tenant="tenant-a")
+    leader["credential_profile"] = "basic"
+    follower["credential_profile"] = "premium"
+    decision, reasons = application_eligibility(s, leader, follower)
+    assert decision == "ineligible"
+    assert reasons == ["authenticated plan labels differ"]
+
+
+def test_trusted_identity_plan_eligibility_uses_authenticated_not_claimed_plan():
+    s = scenario()
+    s["identity_profile"] = {
+        "mode": "trusted_gateway",
+        "credentials": {
+            "basic": {"principal": "principal-a", "tenant": "tenant-a", "plan": "basic"},
+            "premium": {"principal": "principal-b", "tenant": "tenant-a", "plan": "premium"},
+        },
+    }
+    leader = recipient("leader", tenant="tenant-a")
+    follower = recipient("follower", tenant="tenant-a")
+    leader["credential_profile"] = "basic"
+    follower["credential_profile"] = "premium"
+    follower["request_context"]["plan"] = "basic"
+    assert application_eligibility(s, leader, follower)[0] == "ineligible"
+    assert expected_body_sha256({
+        "scenario_id": "I04_SPOOFED_PLAN",
+        "origin_profile": {"body_variants_by_context": {
+            "plan": {"basic": "basic-canary", "premium": "premium-canary"}
+        }},
+        "identity_profile": s["identity_profile"],
+    }, follower) == hashlib.sha256(
+        b"REMNANT-V5:I04_SPOOFED_PLAN:premium-canary\\n"
+    ).hexdigest()
