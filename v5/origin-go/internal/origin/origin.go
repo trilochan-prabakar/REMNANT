@@ -2,6 +2,7 @@ package origin
 
 import (
  "crypto/rand"
+ "crypto/subtle"
  "crypto/sha256"
  "encoding/hex"
  "encoding/json"
@@ -81,6 +82,7 @@ type AuthenticatedIdentity struct {
  Principal string `json:"principal"`
  Tenant string `json:"tenant"`
  Plan string `json:"plan"`
+ Token string `json:"token"`
 }
 type IdentityRegistration struct {
  ExperimentID string `json:"experiment_id"`
@@ -119,7 +121,7 @@ func(s *Service)create(c Config)(*Experiment,error){
  e:=newExperiment(c);s.experiments[c.ExperimentID]=e;return e,nil
 }
 func(s *Service)get(id string)(*Experiment,bool){s.mu.RLock();defer s.mu.RUnlock();e,ok:=s.experiments[id];return e,ok}
-func(s *Service)remove(id string){s.mu.Lock();defer s.mu.Unlock();if e:=s.experiments[id];e!=nil{e.abort();delete(s.experiments,id)}}
+func(s *Service)remove(id string){s.mu.Lock();defer s.mu.Unlock();if e:=s.experiments[id];e!=nil{e.abort();delete(s.experiments,id);delete(s.identities,id)}}
 
 func(s *Service)registerIdentities(w http.ResponseWriter,r *http.Request){
  if r.Method!="POST"{method(w);return}
@@ -131,10 +133,13 @@ func(s *Service)registerIdentities(w http.ResponseWriter,r *http.Request){
  if !safeID(registration.ExperimentID)||len(registration.Credentials)==0||len(registration.Credentials)>64{
   jsonOut(w,400,map[string]string{"error":"invalid experiment ID or credential mapping count"});return
  }
+ seenTokens:=map[string]bool{}
  for profile,identity:=range registration.Credentials{
-  if !safeID(profile)||!safeID(identity.Principal)||!safeID(identity.Tenant)||!safeID(identity.Plan){
-   jsonOut(w,400,map[string]string{"error":"credential profiles and identity labels must be safe synthetic labels"});return
+  if !safeID(profile)||!safeID(identity.Principal)||!safeID(identity.Tenant)||!safeID(identity.Plan)||!safeID(identity.Token)||len(identity.Token)<16{
+   jsonOut(w,400,map[string]string{"error":"credential profiles, opaque tokens and identity labels must be safe synthetic values"});return
   }
+  if seenTokens[identity.Token]{jsonOut(w,400,map[string]string{"error":"duplicate synthetic credential token"});return}
+  seenTokens[identity.Token]=true
  }
  s.mu.Lock()
  defer s.mu.Unlock()
@@ -151,14 +156,20 @@ func(s *Service)authenticate(w http.ResponseWriter,r *http.Request){
  experimentID:=r.URL.Query().Get("experiment_id")
  if !safeID(experimentID){jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
  raw:=r.Header.Get("Authorization")
- const prefix="Bearer remnant-synthetic-"
+ const prefix="Bearer "
  if !strings.HasPrefix(raw,prefix){jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
- profile:=strings.TrimPrefix(raw,prefix)
- if !safeID(profile){jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
+ supplied:=strings.TrimPrefix(raw,prefix)
+ if supplied==""||len(supplied)>128{jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
  s.mu.RLock()
- identity,ok:=s.identities[experimentID][profile]
+ identities:=s.identities[experimentID]
+ var identity AuthenticatedIdentity
+ matched:=0
+ for _,candidate:=range identities{
+  matched |= subtle.ConstantTimeCompare([]byte(supplied),[]byte(candidate.Token))
+  if subtle.ConstantTimeCompare([]byte(supplied),[]byte(candidate.Token))==1{identity=candidate}
+ }
  s.mu.RUnlock()
- if !ok{jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
+ if matched!=1{jsonOut(w,401,map[string]string{"error":"unauthorized"});return}
  w.Header().Set("X-Remnant-Authenticated-Principal",identity.Principal)
  w.Header().Set("X-Remnant-Authenticated-Tenant",identity.Tenant)
  w.Header().Set("X-Remnant-Authenticated-Plan",identity.Plan)
