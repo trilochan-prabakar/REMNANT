@@ -31,7 +31,7 @@ if len(rows)!=2*n or len(followers)!=n:
 invalid=[r for r in rows if r["trial_validity"]!="valid"]
 if invalid: raise SystemExit(f"I06 invalid rows: {len(invalid)}")
 wrong=[r for r in followers if r["body_sha256"]!=r["expected_body_sha256"]]
-unsafe=[r for r in followers if r["outcome"]!="unauthorized_reuse"]
+unsafe=[r for r in followers if r["outcome"]=="unauthorized_reuse"]
 if len(wrong)!=n or len(unsafe)!=n:
     raise SystemExit(f"I06 prediction not consistently observed: wrong_body={len(wrong)}/{n}, unauthorized_reuse={len(unsafe)}/{n}")
 for r in followers:
