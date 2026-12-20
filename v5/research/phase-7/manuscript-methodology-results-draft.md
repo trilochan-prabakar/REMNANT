@@ -273,3 +273,16 @@ The five-trial pilot matrix also completed: 13 scenarios, 155/155 valid recipien
 ### Interpretation boundary
 
 This is a configuration-specific mitigation result for Nginx 1.30.8 and a synthetic tenant context. It demonstrates recipient-level representation correctness for the tested tenant dimension, not universal application authorization or proof of the proxy's internal request-collapse attachment mechanism. Production partitioning must use trusted, canonical identity/context rather than a client-controlled header. Keep the Nginx baseline and tenant-keyed treatment as separate experimental conditions.
+
+
+---
+
+## Addendum — Nginx tenant-and-plan-keyed treatment (2026-12-16)
+
+**Evidence:** [Nginx tenant-and-plan-keyed confirmatory report](nginx-tenant-plan-keyed-confirmatory-2026-12-16.md). Workflow [#49875052924](https://github.com/trilochan-prabakar/REMNANT/actions/runs/49875052924), job `153695298367`, artifact ID `17037935956`, SHA-256 `76e6abd647c0fdb9d1afe66a3e42beca84d3744b9f58337ba4f7291b0e3e4e21`. Source revision `a781c80fb2ac1b5d993a59170b50403514d618f4`.
+
+The tenant+plan treatment added both synthetic context dimensions to the Nginx cache key. Across 13 scenarios, all 155 recipient rows were complete. In E08, the premium-plan follower changed from five `representation_mismatch` classifications under URI-only and tenant-only keys to five `correct_fallback` classifications under the tenant+plan key; the same-plan follower remained `correct_reuse` in all five trials. The mixed-tenant control retained five correct partitions and five same-tenant correct-reuse classifications, with leader rows inconclusive.
+
+This differential supports a bounded conclusion: tenant-only partitioning did not cover the plan-dependent representation in E08, while adding plan to the key prevented the observed mismatch by producing a safe fallback and retaining same-plan reuse. The separate plan-Vary control remained partly inconclusive. The matrix also retained five expected `unauthorized_reuse` rows in the deliberately ineligible E07 negative condition and 70 inconclusive rows overall; these are not treated as positive results.
+
+The synthetic context headers are not a trusted identity mechanism. No claim is made that production deployments may safely accept client-supplied tenant or plan headers. Origin correlation remains insufficient to prove internal follower attachment. Results are limited to the pinned Nginx image, captured configuration, scenario definitions and repetitions.
