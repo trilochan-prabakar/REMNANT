@@ -286,3 +286,14 @@ The tenant+plan treatment added both synthetic context dimensions to the Nginx c
 This differential supports a bounded conclusion: tenant-only partitioning did not cover the plan-dependent representation in E08, while adding plan to the key prevented the observed mismatch by producing a safe fallback and retaining same-plan reuse. The separate plan-Vary control remained partly inconclusive. The matrix also retained five expected `unauthorized_reuse` rows in the deliberately ineligible E07 negative condition and 70 inconclusive rows overall; these are not treated as positive results.
 
 The synthetic context headers are not a trusted identity mechanism. No claim is made that production deployments may safely accept client-supplied tenant or plan headers. Origin correlation remains insufficient to prove internal follower attachment. Results are limited to the pinned Nginx image, captured configuration, scenario definitions and repetitions.
+
+
+## Phase 8 — trusted identity versus client-claimed context (validation pending)
+
+Phase 8 introduces a synthetic credential-to-identity authority in the Go origin harness and an Nginx `auth_request` treatment. The runner sends a bearer credential independently of client-claimed tenant/principal/plan context. The authority resolves canonical identity; Nginx uses the returned tenant and plan in the cache key and overwrites representation-context headers before origin forwarding.
+
+The first live pilot attempt failed before the protected origin request. The configured auth subrequest URI included `?$args`; the Nginx auth-request module uses its configured URI as the subrequest URI and does not parse the query suffix into a separate argument vector. This prevented the intended exact internal auth location from matching and produced an unexpected 404, surfaced as HTTP 500 to the runner. This was a harness routing defect, not a security result. The correction keeps the internal URI argument-free and passes the original request URI in a gateway-overwritten header. See the [Phase 8 root-cause and pilot status record](phase-8/trusted-identity-nginx-404-root-cause-and-pilot-status-2026-12-20.md).
+
+The revised pilot now gates on 10 rows/5 followers, all rows valid, 5/5 correct follower partitions, tenant-A client claims separated from tenant-B authenticated identities, exact expected tenant-B body digests, 30 successful authentication-decision events, no Authorization forwarding to the protected origin, and a warmed-cache invalid-credential replay that must return 401 without a new origin request.
+
+**Result status:** post-fix CI/pilot validation pending at manuscript revision time. No successful spoofing-resistance, production-authentication, or direct internal follower-attachment claim is made.
