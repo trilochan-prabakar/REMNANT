@@ -223,6 +223,13 @@ pub async fn execute(
             let mut recipients = Vec::with_capacity(1 + scenario.cohort.followers.len());
             recipients.push(scenario.cohort.leader.clone());
             recipients.extend(scenario.cohort.followers.clone());
+            if let Some(identity) = &scenario.identity_profile {
+                for recipient in &mut recipients {
+                    let mapped = identity.credentials.get(&recipient.credential_profile)
+                        .context("recipient credential mapping disappeared after validation")?;
+                    recipient.credential_token = Some(mapped.token.clone());
+                }
+            }
             anyhow::ensure!(recipients.len() <= max_concurrency, "cohort size {} exceeds max-concurrency {}", recipients.len(), max_concurrency);
 
             let (header_tx, header_rx) = oneshot::channel();
@@ -646,7 +653,7 @@ async fn capture_request(
         .header("X-Remnant-Request-ID", &request_id)
         .header("X-Remnant-Principal", &recipient.principal_label)
         .header("X-Remnant-Credential-Profile", &recipient.credential_profile)
-        .header("Authorization", format!("Bearer remnant-synthetic-{}", recipient.credential_profile));
+        .header("Authorization", format!("Bearer {}", recipient.credential_token.as_deref().unwrap_or_else(|| "")));
     for (key,value) in &recipient.request_context {
         request = request.header(format!("X-Remnant-Context-{}", safe_header_suffix(key)), value);
     }
