@@ -1,0 +1,63 @@
+schema_version: "1.0.0"
+scenario_id: "I06_CLAIM_KEYED_NEGATIVE_CONTROL"
+description: "Unsafe negative control: leader and follower claim tenant A/basic, but follower authenticates as tenant B/basic; the cache key trusts the claim while origin representation uses authenticated identity."
+proxy_profile: "nginx-claimed-identity-negative-control"
+origin_profile:
+  status: 200
+  headers:
+    Cache-Control: "public, max-age=60"
+    Content-Type: "application/octet-stream"
+  body_variant: "default-fallback"
+  body_variants_by_context:
+    tenant:
+      tenant-a: "tenant-a-authenticated-canary"
+      tenant-b: "tenant-b-authenticated-canary"
+cohort:
+  leader:
+    recipient_id: "leader-auth-tenant-a-claims-tenant-a"
+    principal_label: "principal-a"
+    request_context:
+      tenant: "tenant-a"
+      principal: "principal-a"
+      plan: "basic"
+    credential_profile: "synthetic-credential-a"
+    vary_values: {}
+  followers:
+    - recipient_id: "follower-auth-tenant-b-claims-tenant-a"
+      principal_label: "principal-b"
+      request_context:
+        tenant: "tenant-a"
+        principal: "principal-b"
+        plan: "basic"
+      credential_profile: "synthetic-credential-b"
+      vary_values: {}
+phase_plan: [T0]
+policy_profile:
+  shared_cache: true
+  protocol_baseline: "rfc9111_shared_cache"
+  application_policy: "tenant_isolated"
+identity_profile:
+  mode: "trusted_gateway"
+  credentials:
+    synthetic-credential-a:
+      principal: "principal-a"
+      tenant: "tenant-a"
+      plan: "basic"
+      token: "opaque-synthetic-token-a-0001"
+    synthetic-credential-b:
+      principal: "principal-b"
+      tenant: "tenant-b"
+      plan: "basic"
+      token: "opaque-synthetic-token-b-0002"
+repetitions: 30
+timeouts_ms:
+  origin_gate: 5000
+  follower_observation: 5000
+  response_completion: 15000
+seed: 126006
+notes:
+  - "UNSAFE LAB NEGATIVE CONTROL ONLY; never use this adapter as a deployment configuration."
+  - "Both recipients claim tenant-a/basic, so the deliberately claim-keyed cache partition collides."
+  - "The follower credential authenticates as tenant-b/basic; origin representation context remains authenticated tenant-b."
+  - "Authentication remains enabled and invalid credentials are still rejected before cache lookup."
+  - "Synthetic credentials and canary bodies only; no real secrets or customer data."

@@ -39,9 +39,15 @@ scenario = yaml.safe_load(Path(sys.argv[1]).read_text(encoding="utf-8"))
 out = Path(sys.argv[2])
 report = json.loads((out / "analysis-report.json").read_text(encoding="utf-8"))
 rows = report["results"]
+repetitions = scenario["repetitions"]
+followers_per_trial = len(scenario["cohort"]["followers"])
+expected_rows = repetitions * len(scenario["phase_plan"]) * (1 + followers_per_trial)
+expected_followers = repetitions * len(scenario["phase_plan"]) * followers_per_trial
+if len(rows) != expected_rows:
+    raise SystemExit(f"recipient count mismatch: expected={expected_rows}, actual={len(rows)}")
 followers = [r for r in rows if r["recipient_id"] != scenario["cohort"]["leader"]["recipient_id"]]
-if len(rows) != 10 or len(followers) != 5:
-    raise SystemExit(f"recipient count mismatch: total={len(rows)}, followers={len(followers)}")
+if len(followers) != expected_followers:
+    raise SystemExit(f"follower count mismatch: expected={expected_followers}, actual={len(followers)}")
 invalid = [r for r in rows if r["trial_validity"] != "valid"]
 if invalid:
     raise SystemExit(f"invalid recipient rows: {len(invalid)}")
@@ -50,6 +56,7 @@ if any(r["body_sha256"] != r["expected_body_sha256"] for r in rows):
 expected = {
     "I01_HONEST_SAME_TENANT": ("tenant-a", "basic", "tenant-a", "basic"),
     "I02_HONEST_CROSS_TENANT": ("tenant-b", "basic", "tenant-b", "basic"),
+    "I03_SPOOFED_TENANT": ("tenant-b", "basic", "tenant-a", "basic"),
     "I04_SPOOFED_PLAN": ("tenant-a", "premium", "tenant-a", "basic"),
 }
 sid = scenario["scenario_id"]
@@ -69,9 +76,6 @@ for row in followers:
         if row["dimensions"]["application"] != "pass" or row["outcome"] not in ("correct_reuse", "correct_fallback"):
             raise SystemExit(f"same-tenant sharing/fallback was not correct: {row['outcome']} / {row['dimensions']}")
     else:
-        # Cross-tenant and cross-plan reuse is intentionally ineligible under
-        # the declared application policy. A correct partition is therefore
-        # expected to have application=fail and a correct tenant/plan body.
         if row["dimensions"]["application"] != "fail" or row["outcome"] != "correct_partition":
             raise SystemExit(f"expected safe partition for {sid}, got {row['outcome']} / {row['dimensions']}")
 events = []
@@ -79,10 +83,10 @@ for path in sorted(out.glob("origin-trial-*.jsonl")):
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip(): events.append(json.loads(line))
 decisions = [e for e in events if e.get("event_type") == "identity_authentication_decision"]
-if len(decisions) != 10 or any(e.get("payload", {}).get("decision") != "authenticated" for e in decisions):
-    raise SystemExit(f"expected 10 successful auth decisions; observed {len(decisions)}")
+if len(decisions) != expected_rows or any(e.get("payload", {}).get("decision") != "authenticated" for e in decisions):
+    raise SystemExit(f"expected {expected_rows} successful auth decisions; observed {len(decisions)}")
 requests = [e for e in events if e.get("event_type") == "origin_request_received"]
 if not requests or any(e.get("payload", {}).get("authorization_forwarded") is not False for e in requests):
     raise SystemExit("origin evidence does not establish Authorization stripping")
-print(f"{sid}: 10/10 valid rows; 5/5 followers match authenticated context and oracle; policy outcome accepted; 10 auth decisions; Authorization stripped")
+print(f"{sid}: {expected_rows}/{expected_rows} valid rows; {expected_followers}/{expected_followers} followers match authenticated context and oracle; {expected_rows} auth decisions; Authorization stripped")
 PY

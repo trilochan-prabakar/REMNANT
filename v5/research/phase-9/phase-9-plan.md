@@ -154,3 +154,8 @@ A separate Trickster PCF instrumentation positive control also passed in [run 31
 ## 12. Confirmatory protocol frozen
 
 The pilot is complete. Before expanding repetitions, the next step is governed by the pre-registered [Phase 9 Confirmatory Protocol](phase-9-confirmatory-protocol-2026-12-20.md). It fixes 30 independent repetitions per I01–I06 cell, separate I05 warm-cache rejection checks, acceptance criteria, invalid-trial handling, no outcome-based early stopping, provenance requirements and claim boundaries. The protocol must be amended in a dated commit before changing any criterion after execution begins.
+
+
+## 13. Confirmatory campaign implementation
+
+Committed the 30-repetition I01–I04 and I06 scenario definitions, generalized trusted-identity matrix validation, 30-sequence I05 invalid-credential warm-cache control, and dedicated [Phase 9 Confirmatory Campaign workflow](../../../.github/workflows/v5-phase9-confirmatory.yml). This is execution wiring only. Confirmatory outcomes remain pending until CI completes and the uploaded raw evidence is independently audited against the frozen protocol.

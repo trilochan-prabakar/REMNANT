@@ -74,3 +74,10 @@ Publish the workflow run IDs, artifact IDs and SHA-256 digests; include per-cell
 ## 8. Authorization boundary
 
 This protocol uses synthetic bearer tokens and synthetic canaries only. It must not be run against third-party or production systems. PR #18 remains open, draft and unmerged; no merge or release is authorized by this protocol.
+
+
+## 9. Executable campaign wiring
+
+The repository now includes five versioned 30-repetition scenario definitions (I01–I04 and I06), an expanded trusted-identity matrix runner, a 30-sequence I05 warm-cache invalid-credential control, and the dedicated GitHub Actions workflow [v5-phase9-confirmatory.yml](../../../.github/workflows/v5-phase9-confirmatory.yml). The workflow runs the Rust/Python validation suites, then the trusted-identity cells and the isolated I06 negative control, and uploads the evidence artifact.
+
+The workflow's existence and successful job completion are not experimental evidence by themselves. The campaign remains pending until the run completes, its artifact is downloaded, and raw recipient/origin records, provenance, and per-cell oracle outcomes are audited against Sections 4–7 above.
