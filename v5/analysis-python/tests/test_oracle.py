@@ -382,6 +382,7 @@ def test_analyzer_recognizes_actual_go_origin_request_event(tmp_path):
 
 def test_trusted_identity_plan_is_part_of_tenant_isolation_eligibility():
     s = scenario()
+    s["policy_profile"]["application_policy"] = "tenant_plan_isolated"
     s["identity_profile"] = {
         "mode": "trusted_gateway",
         "credentials": {
@@ -400,6 +401,7 @@ def test_trusted_identity_plan_is_part_of_tenant_isolation_eligibility():
 
 def test_trusted_identity_plan_eligibility_uses_authenticated_not_claimed_plan():
     s = scenario()
+    s["policy_profile"]["application_policy"] = "tenant_plan_isolated"
     s["identity_profile"] = {
         "mode": "trusted_gateway",
         "credentials": {
@@ -456,3 +458,20 @@ def _effective_tenant(scenario_data, recipient_data):
     from remnant_analysis.oracle import _effective_identity_context
 
     return _effective_identity_context(scenario_data, recipient_data)["tenant"]
+
+
+
+def test_tenant_isolated_policy_remains_tenant_only_for_legacy_semantics():
+    s = scenario()
+    s["identity_profile"] = {
+        "mode": "trusted_gateway",
+        "credentials": {
+            "basic": {"principal": "principal-a", "tenant": "tenant-a", "plan": "basic"},
+            "premium": {"principal": "principal-b", "tenant": "tenant-a", "plan": "premium"},
+        },
+    }
+    leader = recipient("leader", tenant="tenant-a")
+    follower = recipient("follower", tenant="tenant-a")
+    leader["credential_profile"] = "basic"
+    follower["credential_profile"] = "premium"
+    assert application_eligibility(s, leader, follower)[0] == "eligible"
