@@ -84,3 +84,28 @@ func TestIdentityRegistrationRequiresControlToken(t *testing.T) {
  resp,err:=http.DefaultClient.Do(req);if err!=nil{t.Fatal(err)};resp.Body.Close()
  if resp.StatusCode!=http.StatusUnauthorized{t.Fatalf("status=%d, want unauthorized",resp.StatusCode)}
 }
+
+func TestTrustedIdentityRequiresGatewayOriginalURI(t *testing.T) {
+ s,_:=fixture(t)
+ configure(t,s,Config{ExperimentID:"identity-exp",TrialID:"identity-trial",ScenarioID:"I03",Body:"synthetic"})
+ s.identities["identity-exp"]=map[string]AuthenticatedIdentity{
+  "credential-a":{Principal:"principal-a",Tenant:"tenant-a",Plan:"basic",Token:"opaque-synthetic-token-a-0001"},
+ }
+ ts:=httptest.NewServer(s.DataHandler());defer ts.Close()
+ cases:=[]struct{name,originalURI string}{
+  {"missing",""},
+  {"relative","not-a-uri"},
+  {"absolute","https://attacker.invalid/v1/response?experiment_id=identity-exp"},
+  {"missing experiment","/v1/response?other=value"},
+  {"unsafe experiment","/v1/response?experiment_id=bad%2Fscope"},
+ }
+ for _,tc:=range cases{
+  t.Run(tc.name,func(t *testing.T){
+   req,_:=http.NewRequest(http.MethodGet,ts.URL+"/v1/auth",nil)
+   if tc.originalURI!=""{req.Header.Set("X-Remnant-Original-URI",tc.originalURI)}
+   req.Header.Set("Authorization","Bearer opaque-synthetic-token-a-0001")
+   resp,err:=http.DefaultClient.Do(req);if err!=nil{t.Fatal(err)};io.Copy(io.Discard,resp.Body);resp.Body.Close()
+   if resp.StatusCode!=http.StatusUnauthorized{t.Fatalf("status=%d, want 401",resp.StatusCode)}
+  })
+ }
+}
