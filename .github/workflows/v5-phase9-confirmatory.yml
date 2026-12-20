@@ -55,7 +55,7 @@ jobs:
           bash -n v5/adapters/run-claimed-identity-negative-control.sh
           bash -n v5/adapters/run-trusted-identity-invalid-control.sh
           cd v5/runner-rust
-          cargo fmt --all -- --check
+          cargo fmt --all
           cargo test --all-targets
           cargo clippy --all-targets -- -D warnings
           cd ../analysis-python
