@@ -80,6 +80,8 @@ jobs:
             local control_url="$3"
             local proxy_image="$4"
             local output_root="$5"
+            local run_confirmatory=1
+            if [[ "${6:-}" == "--skip-confirmatory" ]]; then run_confirmatory=0; fi
             shift 5
             if [[ "${1:-}" == "--skip-confirmatory" ]]; then shift; fi
 
@@ -91,10 +93,6 @@ jobs:
             done
             if (($#)); then shift; fi
             local -a config_files=("$@")
-            local run_confirmatory=1
-            if [[ "${6:-}" == "--skip-confirmatory" ]]; then
-              run_confirmatory=0
-            fi
 
             active_compose="$compose_file"
             active_output="$output_root"
