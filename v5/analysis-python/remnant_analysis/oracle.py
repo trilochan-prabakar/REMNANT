@@ -306,7 +306,9 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
                         outcome = "representation_mismatch"
                     else:
                         outcome = ("correct_partition"
-                                   if scenario["policy_profile"]["application_policy"] == "tenant_isolated"
+                                   if scenario["policy_profile"]["application_policy"] in (
+                                       "tenant_isolated", "tenant_plan_isolated"
+                                   )
                                    else "correct_fallback")
                 elif distinct_upstream and protocol == "eligible" and app == "eligible":
                     outcome = "correct_fallback" if body_matches_expected else "representation_mismatch"
