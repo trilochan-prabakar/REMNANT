@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 9 Plan: Differential Trusted-Identity Matrix
 
-**Status:** Planned; implementation not started  
+**Status:** Initial I01, I02 and I04 scenario definitions and deterministic oracle coverage committed; CI validation pending  
 **Branch:** `research/v5-phase-6-advanced-proxies`  
 **Predecessor:** Phase 8 bounded I03 trusted-identity pilot  
 **Scope:** Synthetic credentials and isolated proxy test environments only
@@ -38,7 +38,7 @@ The I05 control must retain the existing cache-warm-up sequence. I06 must be iso
 ## 4. Work packages
 
 ### P9.1 — Freeze semantics and scenario definitions
-- Review the Phase 1 scenario schema and current I03 mapping.
+- Review the Phase 1 scenario schema and current I03 mapping. **Done:** I01 honest same-tenant, I02 honest cross-tenant and I04 spoofed-plan examples are added using the existing 1.0.0 identity profile.
 - Define exact leader/follower identities, request attributes, response canaries, cacheability and phase schedule for each new cell.
 - Keep each scenario versioned and backward-compatible; do not silently change frozen E01–E10 definitions.
 - Add schema and runner validation for missing, duplicate or ambiguous credential mappings.
@@ -105,3 +105,15 @@ Workflow success alone is not an experiment result. A cell with an invalid or in
 ## 8. Exit criteria
 
 Phase 9 closes only when every planned cell is marked valid, invalid, unsupported or inconclusive with a reason; accepted cells have independently audited evidence; and the manuscript/README distinguish Phase 8 pilot results from Phase 9 matrix results. If a treatment cannot be implemented faithfully, document the limitation rather than substituting a different experiment.
+
+
+## 9. Implementation update — first scenario/oracle slice
+
+Committed to the working branch:
+- I01 honest same-tenant scenario: two principals map to tenant A/basic.
+- I02 honest cross-tenant scenario: leader maps to tenant A/basic and follower maps to tenant B/basic.
+- I04 spoofed-plan scenario: follower claims tenant A/basic while its credential maps to tenant A/premium.
+- The deterministic oracle's `tenant_isolated` rule now compares authenticated tenant **and plan**. A plan mismatch is ineligible even when tenant labels match; legacy scenarios with no plan on either identity retain the previous tenant-only comparison behavior.
+- Added oracle tests for authenticated plan isolation, claimed-plan spoofing, and the four I01–I04 scenario expectations.
+
+This slice does not implement the claim-keyed I06 adapter, and no live-proxy Phase 9 results are claimed. The new scenario and oracle tests must pass CI before these definitions are treated as validated.
