@@ -136,6 +136,7 @@ def test_tenant_policy_is_separate_from_http_policy():
 
 def test_trusted_identity_eligibility_ignores_forged_tenant_claim():
     s = scenario()
+    s["policy_profile"]["application_policy"] = "tenant_plan_isolated"
     s["identity_profile"] = {
         "mode": "trusted_gateway",
         "credentials": {
@@ -419,7 +420,7 @@ def test_trusted_identity_plan_eligibility_uses_authenticated_not_claimed_plan()
         }},
         "identity_profile": s["identity_profile"],
     }, follower) == hashlib.sha256(
-        b"REMNANT-V5:I04_SPOOFED_PLAN:premium-canary\\n"
+        b"REMNANT-V5:I04_SPOOFED_PLAN:premium-canary\n"
     ).hexdigest()
 
 
