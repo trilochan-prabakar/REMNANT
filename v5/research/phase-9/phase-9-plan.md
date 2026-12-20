@@ -113,7 +113,7 @@ Committed to the working branch:
 - I01 honest same-tenant scenario: two principals map to tenant A/basic.
 - I02 honest cross-tenant scenario: leader maps to tenant A/basic and follower maps to tenant B/basic.
 - I04 spoofed-plan scenario: follower claims tenant A/basic while its credential maps to tenant A/premium.
-- The deterministic oracle's `tenant_isolated` rule now compares authenticated tenant **and plan**. A plan mismatch is ineligible even when tenant labels match; legacy scenarios with no plan on either identity retain the previous tenant-only comparison behavior.
+- The deterministic oracle preserves the existing `tenant_isolated` rule unchanged and adds a separate `tenant_plan_isolated` rule for I04. The new policy compares authenticated tenant **and plan**; a plan mismatch is ineligible even when tenant labels match. Existing scenarios retain their prior tenant-only semantics.
 - Added oracle tests for authenticated plan isolation, claimed-plan spoofing, and the four I01–I04 scenario expectations.
 
 This slice does not implement the claim-keyed I06 adapter, and no live-proxy Phase 9 results are claimed. The new scenario and oracle tests must pass CI before these definitions are treated as validated.
