@@ -77,6 +77,9 @@ Additive extension opened after the original ten-phase roadmap closed. The exist
 
 The 30-attempt-per-cell campaign is complete and audited: 61 valid trial reports and 59 incomplete attempts across 120 scheduled attempts. Completed reports consistently show correct same-tenant reuse and cross-tenant unauthorized reuse in the tested unpartitioned VCL; the leader first-chunk barrier timed out in every incomplete attempt, including the no-follower control. See the [confirmatory execution and evidence audit](research/phase-11/phase-11-confirmatory-execution-and-evidence-audit-2026-12-21.md).
 
+### Phase 12 — Leader first-chunk barrier isolation
+A no-follower diagnostic sweep is queued across 8, 16, 24 and 32 KiB origin first-chunk variants, holding the pinned Varnish image, VCL, topology and timeout settings fixed. Thirty attempts are scheduled per size. See the [Phase 12 plan](research/phase-12/phase-12-plan.md) and [barrier-sweep workflow](../.github/workflows/v5-phase12-varnish-t2-barrier.yml).
+
 ## Research interpretation and limitations
 
 - Request collapsing, streaming miss, cache-key partitioning and tenant isolation are established prior art.
