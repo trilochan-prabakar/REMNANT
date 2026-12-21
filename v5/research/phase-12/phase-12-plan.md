@@ -1,39 +1,38 @@
 # REMNANT V5 — Phase 12 Plan
 
 **Phase:** 12 — Varnish T2 leader first-chunk barrier isolation  
-**Status:** Diagnostic campaign queued  
-**Date opened:** 2026-12-21
+**Status:** First diagnostic campaign complete; bounded size association observed; internal cause unresolved  
+**Date opened:** 2026-12-21  
+**Execution audit:** [Phase 12 execution and evidence audit](phase-12-execution-and-evidence-audit-2026-12-21.md)
 
 ## Motivation
 
-Phase 11 scheduled 30 attempts in each of four cohorts. Only 61/120 attempts produced analysis-valid trial reports; 59 timed out waiting for the leader's first client-visible body chunk before T2 followers were dispatched. The same timeout occurred in the no-follower control.
-
-Earlier Phase 7 diagnostics completed selected 24 KiB and 32 KiB first-chunk schedules, while several 8 KiB/16 KiB/24 KiB schedules did not. Those experiments differed in cohort and diagnostic configuration, so they do not isolate chunk size.
+Phase 11 scheduled 30 attempts in each of four cohorts. The first execution produced 61/120 valid reports; 59 timed out waiting for the leader's first client-visible body chunk before T2 followers were dispatched. The same timeout occurred in the no-follower control. Two corrected repeat executions produced 76/120 and 86/120 valid reports, respectively, confirming substantial run-to-run variability in barrier completion.
 
 ## Research question
 
 With no followers present and all other settings fixed, how does the origin first-chunk payload size relate to client-visible T2 barrier completion on the pinned Varnish 9.1.0 setup?
 
-## Frozen diagnostic matrix
+## Frozen diagnostic matrix and result
 
-| Cell | First-chunk variant |
-|---|---:|
-| V12-8K | 8 KiB baseline |
-| V12-16K | 16 KiB |
-| V12-24K | 24 KiB |
-| V12-32K | 32 KiB |
+| Cell | First-chunk variant | Valid reports / scheduled | Incomplete |
+|---|---:|---:|---:|
+| V12-8K | 8 KiB | 22/30 | 8 |
+| V12-16K | 16 KiB | 20/30 | 10 |
+| V12-24K | 24 KiB | 27/30 | 3 |
+| V12-32K | 32 KiB | 30/30 | 0 |
 
-All four cells use no followers, the same leader/tenant-A identity, later chunks and release gates, Varnish image, Compose topology, VCL and runner timeouts (5 s origin gate, 5 s follower observation, 15 s response completion). Only the first tenant-A body variant length changes. Thirty attempts are scheduled per size; no outcome-based stopping or replacement is allowed.
+All four cells used no followers, the same leader/tenant-A identity, later chunks and release gates, Varnish image, Compose topology, VCL and runner timeouts (5 s origin gate, 5 s follower observation, 15 s response completion). Only the first tenant-A body variant length changed. Thirty attempts were scheduled per size; no outcome-based stopping or replacement occurred.
+
+All 21 incomplete attempts recorded the first client-visible chunk after the five-second barrier timed out. The late chunk did not retroactively pass the barrier. All 99 valid reports completed the expected leader-first-chunk/T2 barrier sequence.
+
+## Interpretation
+
+The pinned no-follower fixture shows an association between first-chunk size and barrier completion. The results are not strictly monotonic across 8, 16 and 24 KiB, while 32 KiB completed 30/30. This is a bounded observation, not a universal size threshold or proof of Varnish's internal buffering/fetch mechanism.
 
 ## Captured measures
 
-For every attempt, preserve schedule exit status, analysis-report presence, runner JSONL, origin JSONL, provenance and scenario snapshot. Reconcile:
-- valid trial reports and incomplete attempts;
-- barrier timeout events;
-- first client-observed chunk latency from runner monotonic timestamps;
-- whether the first chunk was observed after the barrier timeout.
-
-A late chunk does not retroactively pass the barrier. Missing reports are incomplete attempts, not correctness failures.
+For every attempt, the artifact preserves schedule exit status, analysis-report presence, runner JSONL, origin JSONL, provenance and scenario snapshot. Reconciliation counts valid trial reports and incomplete attempts separately and retains late first-chunk observations.
 
 ## Interpretation limits
 
@@ -44,4 +43,4 @@ A late chunk does not retroactively pass the barrier. Missing reports are incomp
 
 ## Next decision
 
-If chunk size is associated with barrier completion, a later phase may test a specific streaming/fetch mechanism with targeted native traces. If not, instrument the runner/origin event ordering and transport path before attributing the issue to Varnish.
+Proceed to a targeted trace-completeness and transport/origin timing diagnostic. Establish clock-domain alignment and capture completeness before testing one candidate streaming/fetch mechanism at a time. Preserve the 8/16/24/32 KiB controls and do not change follower cohorts or infer internal waiter attachment from shared origin events.
