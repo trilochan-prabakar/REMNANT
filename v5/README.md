@@ -61,6 +61,8 @@ Repository-side closeout complete. Deliverables:
 - [Related-work and standards update](research/phase-10/phase-10-related-work-update-2026-12-21.md)
 - [Evidence and reproduction index](research/phase-10/phase-10-evidence-and-reproduction-index-2026-12-21.md)
 - [Final Phase 10 audit](research/phase-10/phase-10-final-audit-2026-12-21.md)
+- [Machine-readable bibliography](research/phase-10/references.bib)
+- [Pre-submission readiness checklist](research/phase-10/phase-10-pre-submission-readiness-checklist.md)
 
 The manuscript is an internal-review draft, not a submitted or accepted paper. Independent external replication, final authorship/venue decisions and external review remain outside this repository closeout.
 
