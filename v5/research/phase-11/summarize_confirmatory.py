@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize Phase 11's fixed-attempt Varnish T2 follower-isolation campaign."""
+"""Summarize Phase 11 fixed-attempt Varnish T2 evidence without conflating rows and trials."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ import json
 from pathlib import Path
 
 CELLS = {
-    "none": "E10-T2-follower-matrix-none-8k",
-    "same_only": "E10-T2-follower-matrix-same-only-8k",
-    "cross_only": "E10-T2-follower-matrix-cross-only-8k",
-    "both": "E10-T2-follower-matrix-both-8k",
+    "none": ("E10-T2-follower-matrix-none-8k", 1),
+    "same_only": ("E10-T2-follower-matrix-same-only-8k", 2),
+    "cross_only": ("E10-T2-follower-matrix-cross-only-8k", 2),
+    "both": ("E10-T2-follower-matrix-both-8k", 3),
 }
 OUTCOME_KEYS = (
     "correct_reuse",
@@ -28,17 +28,21 @@ OUTCOME_KEYS = (
 
 
 def summarize(root: Path, attempts: int) -> dict:
-    cells = {}
-    for cell, scenario in CELLS.items():
+    cells: dict[str, dict] = {}
+    for cell, (scenario, expected_rows) in CELLS.items():
         record = {
             "scenario": scenario,
+            "expected_recipient_rows_per_valid_report": expected_rows,
             "scheduled_attempts": attempts,
             "attempt_records": 0,
             "analysis_reports": 0,
+            "valid_trial_reports": 0,
+            "invalid_trial_reports": 0,
+            "incomplete_attempts": 0,
             "runner_nonzero": 0,
-            "valid_trials": 0,
-            "invalid_trials": 0,
             "recipient_rows": 0,
+            "valid_recipient_rows": 0,
+            "invalid_recipient_rows": 0,
             "outcomes": {key: 0 for key in OUTCOME_KEYS},
         }
         for attempt in range(1, attempts + 1):
@@ -51,19 +55,38 @@ def summarize(root: Path, attempts: int) -> dict:
                 if schedule.get("runner_exit_code") != 0:
                     record["runner_nonzero"] += 1
             if not report_path.exists():
+                record["incomplete_attempts"] += 1
                 continue
+
             report = json.loads(report_path.read_text(encoding="utf-8"))
             record["analysis_reports"] += 1
+            rows = report.get("results", [])
             summary = report.get("summary", {})
             validity = summary.get("trial_validity", {})
-            record["valid_trials"] += int(validity.get("valid", 0))
-            record["invalid_trials"] += sum(
+            valid_rows = int(validity.get("valid", 0))
+            invalid_rows = sum(
                 int(value) for key, value in validity.items() if key != "valid"
             )
-            record["recipient_rows"] += int(summary.get("recipient_results", 0))
-            for key, value in summary.get("outcomes", {}).items():
-                if key in record["outcomes"]:
-                    record["outcomes"][key] += int(value)
+            record["recipient_rows"] += len(rows)
+            record["valid_recipient_rows"] += valid_rows
+            record["invalid_recipient_rows"] += invalid_rows
+
+            report_valid = (
+                report.get("scenario_id") == scenario.upper().replace("-", "_")
+                and len(rows) == expected_rows
+                and valid_rows == expected_rows
+                and invalid_rows == 0
+            )
+            if report_valid:
+                record["valid_trial_reports"] += 1
+            else:
+                record["invalid_trial_reports"] += 1
+
+            for row in rows:
+                outcome = row.get("outcome", "unclassified")
+                if outcome in record["outcomes"]:
+                    record["outcomes"][outcome] += 1
+
         cells[cell] = record
     return {"expected_attempts_per_cell": attempts, "cells": cells}
 
@@ -72,28 +95,32 @@ def render_markdown(data: dict) -> str:
     lines = [
         "# Phase 11 Varnish T2 confirmatory campaign summary",
         "",
-        f"Expected scheduled attempts per cell: **{data['expected_attempts_per_cell']}**.",
-        "A missing analysis report is retained as an incomplete attempt, not a correctness failure.",
+        f"Scheduled attempts per cell: **{data['expected_attempts_per_cell']}**.",
+        "Trial reports, recipient rows and incomplete attempts are counted separately.",
         "",
-        "| Cell | Attempt records | Analysis reports | Runner nonzero | Valid trials | Invalid trials | Recipient rows |",
+        "| Cell | Scheduled | Reports | Valid trial reports | Incomplete | Runner nonzero | Recipient rows |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for cell, record in data["cells"].items():
         lines.append(
-            f"| {cell} | {record['attempt_records']} | {record['analysis_reports']} | "
-            f"{record['runner_nonzero']} | {record['valid_trials']} | "
-            f"{record['invalid_trials']} | {record['recipient_rows']} |"
+            f"| {cell} | {record['scheduled_attempts']} | {record['analysis_reports']} | "
+            f"{record['valid_trial_reports']} | {record['incomplete_attempts']} | "
+            f"{record['runner_nonzero']} | {record['recipient_rows']} |"
         )
     lines.extend(["", "## Recipient outcome totals", ""])
     for cell, record in data["cells"].items():
-        nonzero = {k: v for k, v in record["outcomes"].items() if v}
-        lines.append(f"- **{cell}:** " + (", ".join(f"{k}={v}" for k, v in nonzero.items()) or "no classified rows"))
+        nonzero = {key: value for key, value in record["outcomes"].items() if value}
+        lines.append(
+            f"- **{cell}:** "
+            + (", ".join(f"{key}={value}" for key, value in nonzero.items()) or "no classified rows")
+        )
     lines.extend([
         "",
         "## Interpretation guardrails",
         "",
+        "- A trial report may contain multiple recipient rows; these are not independent trials.",
+        "- A missing analysis report is an incomplete attempt, not a correctness failure.",
         "- Trial validity and recipient correctness are separate dimensions.",
-        "- Do not treat recipient rows within a cohort as independent trials.",
         "- Shared origin IDs and response correlation are not direct proof of Varnish waiter attachment.",
         "- Keep all partial, timed-out and invalid attempts in the evidence archive.",
         "",
