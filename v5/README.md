@@ -71,8 +71,10 @@ Additive extension opened after the original ten-phase roadmap closed. The exist
 
 - [Phase 11 plan and frozen confirmatory protocol](research/phase-11/phase-11-plan.md)
 - [Phase 11 pilot execution and evidence audit](research/phase-11/phase-11-pilot-execution-and-evidence-audit-2026-12-21.md)
+- [Phase 11 confirmatory evidence summarizer](research/phase-11/summarize_confirmatory.py)
+- [Phase 11 confirmatory workflow](../.github/workflows/v5-phase11-varnish-t2-confirmatory.yml)
 
-The 30-attempt-per-cell confirmatory campaign is pending. The pilot is not presented as confirmatory evidence.
+A separate workflow now schedules 30 independent attempts per cell, archives incomplete attempts, and reconciles recipient outcomes without treating workflow success as experiment success. The confirmatory campaign has been added but its result is pending.
 
 ## Research interpretation and limitations
 
