@@ -20,6 +20,8 @@ This closeout does not merge PR #18, publish a V5 release, create a release tag,
 | Related-work and standards update | phase-10-related-work-update-2026-12-21.md | Complete as focused review |
 | Evidence and reproduction index | phase-10-evidence-and-reproduction-index-2026-12-21.md | Complete |
 | Final audit | phase-10-final-audit-2026-12-21.md | Complete |
+| Machine-readable bibliography | references.bib | Complete |
+| Pre-submission readiness checklist | phase-10-pre-submission-readiness-checklist.md | Prepared for author/venue decisions |
 
 ## 3. Research status carried into the manuscript
 
