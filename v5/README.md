@@ -66,6 +66,14 @@ Repository-side closeout complete. Deliverables:
 
 The manuscript is an internal-review draft, not a submitted or accepted paper. Independent external replication, final authorship/venue decisions and external review remain outside this repository closeout.
 
+### Phase 11 — Varnish T2 follower-count and eligibility isolation
+Additive extension opened after the original ten-phase roadmap closed. The existing five-attempt pilot isolates no-follower, same-tenant-only, cross-tenant-only and mixed-follower cohorts under the pinned Varnish 9.1.0 T2 fixture. Fourteen of 20 scheduled attempts produced valid reports; six incomplete attempts remain preserved. In valid follower rows, seven same-tenant followers were classified `correct_reuse` and six cross-tenant followers `unauthorized_reuse`. Attachment evidence is inferred (grade C), not direct Varnish waiter-registration proof.
+
+- [Phase 11 plan and frozen confirmatory protocol](research/phase-11/phase-11-plan.md)
+- [Phase 11 pilot execution and evidence audit](research/phase-11/phase-11-pilot-execution-and-evidence-audit-2026-12-21.md)
+
+The 30-attempt-per-cell confirmatory campaign is pending. The pilot is not presented as confirmatory evidence.
+
 ## Research interpretation and limitations
 
 - Request collapsing, streaming miss, cache-key partitioning and tenant isolation are established prior art.
