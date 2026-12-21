@@ -3,12 +3,14 @@ name: REMNANT V5 Phase 12 Varnish T2 Leader Barrier Sweep
 on:
   push:
     paths:
-      - "v5/research/phase-12/**"
+      - "v5/research/phase-12/summarize_barrier_sweep.py"
+      - "v5/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml"
       - "v5/research/phase-1/examples/V12-no-follower-t2-first-chunk-*.example.yaml"
       - ".github/workflows/v5-phase12-varnish-t2-barrier.yml"
   pull_request:
     paths:
-      - "v5/research/phase-12/**"
+      - "v5/research/phase-12/summarize_barrier_sweep.py"
+      - "v5/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml"
       - "v5/research/phase-1/examples/V12-no-follower-t2-first-chunk-*.example.yaml"
       - ".github/workflows/v5-phase12-varnish-t2-barrier.yml"
   workflow_dispatch:
