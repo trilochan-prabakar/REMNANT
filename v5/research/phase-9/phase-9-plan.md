@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 9 Plan: Differential Trusted-Identity Matrix
 
-**Status:** I01–I06 five-repetition pilot executed; raw evidence audited; next gate is a predeclared confirmatory protocol  
+**Status:** I01–I06 pilot and 30-repetition confirmatory campaign executed; confirmatory artifact independently audited  
 **Branch:** `research/v5-phase-6-advanced-proxies`  
 **Predecessor:** Phase 8 bounded I03 trusted-identity pilot  
 **Scope:** Synthetic credentials and isolated proxy test environments only
@@ -159,3 +159,21 @@ The pilot is complete. Before expanding repetitions, the next step is governed b
 ## 13. Confirmatory campaign implementation
 
 Committed the 30-repetition I01–I04 and I06 scenario definitions, generalized trusted-identity matrix validation, 30-sequence I05 invalid-credential warm-cache control, and dedicated [Phase 9 Confirmatory Campaign workflow](../../../.github/workflows/v5-phase9-confirmatory.yml). This is execution wiring only. Confirmatory outcomes remain pending until CI completes and the uploaded raw evidence is independently audited against the frozen protocol.
+
+
+## 14. Confirmatory execution and independent audit complete
+
+The frozen 30-repetition campaign completed successfully in [Phase 9 Confirmatory Campaign run #6](https://github.com/trilochan-prabakar/REMNANT/actions/runs/50672412530). Artifact `17384698440` (581,679 bytes; SHA-256 `e0e877ead17513604986848cb817743df7ccf542876081e7c39c51803d289867`) was downloaded, hashed and independently inspected.
+
+- I01: 30/30 follower rows `correct_reuse`, expected representation.
+- I02: 30/30 `correct_partition`, tenant-B representation.
+- I03: 30/30 `correct_partition`, authenticated tenant-B representation despite tenant-A claim.
+- I04: 30/30 `correct_partition`, authenticated premium representation despite basic-plan claim.
+- I05: 30/30 warmed-cache invalid replays returned 401, were rejected as `credential_not_recognized`, and caused zero protected-origin requests.
+- I06: 30/30 unsafe negative-control followers were `unauthorized_reuse` and received the wrong tenant-A representation.
+
+I01–I04 and I06 each contain 60 valid recipient rows (30 leaders and 30 followers), 30 unique experiment IDs, and repetitions 1–30. The five cells contain 300 valid recipient rows total. Raw origin logs confirm 60 authentication decisions per cell and that Authorization was not forwarded to the protected origin.
+
+The complete artifact and claim-boundary audit is recorded in [Phase 9 confirmatory execution and evidence audit](phase-9-confirmatory-execution-and-evidence-audit-2026-12-20.md). The Nginx shared-origin correlation remains inferred evidence, not direct internal follower-attachment proof. Results are specific to the pinned synthetic Nginx adapters and scenarios.
+
+**Phase 9 confirmatory execution and evidence audit: complete.**
