@@ -283,6 +283,9 @@ The work supports a narrow contribution claim around recipient-level differentia
 
 ## References
 
+A machine-readable bibliography is maintained in [references.bib](references.bib).
+
+
 [1] R. Fielding, M. Nottingham and J. Reschke, “HTTP Caching,” RFC 9111, June 2022. https://www.rfc-editor.org/rfc/rfc9111.html
 
 [2] S. A. Mirheidari, S. Arshad, K. Onarlioglu, B. Crispo, E. Kirda and W. Robertson, “Cached and Confused: Web Cache Deception in the Wild,” 29th USENIX Security Symposium, 2020, pp. 665–682. https://www.usenix.org/conference/usenixsecurity20/presentation/mirheidari
