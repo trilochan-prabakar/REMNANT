@@ -55,7 +55,7 @@ The corrected Phase 11 summarizer was executed in two additional workflow runs a
 | Corrected push rerun, run 50843666435 | 76 | 44 | 147 |
 | Corrected pull-request rerun, run 50843680249 | 86 | 34 | 168 |
 
-Across both corrected reruns, all completed same-tenant follower rows were classified `correct_reuse` (43 + 21? See exact cell totals below), and all completed cross-tenant follower rows were classified `unauthorized_reuse`. Per-run valid report counts varied, showing that barrier completion is not stable across executions even with the frozen scenario matrix. These executions are retained as separate runs, not pooled as independent trials.
+Across both corrected reruns, 77 completed same-tenant follower rows were classified `correct_reuse`, and 76 completed cross-tenant follower rows were classified `unauthorized_reuse`. Per-run valid report counts varied, showing that barrier completion is not stable across executions even with the frozen scenario matrix. These executions are retained as separate runs, not pooled as independent trials.
 
 Exact corrected-run outcome counts:
 - Push rerun: same-only 20 `correct_reuse`; mixed 14 `correct_reuse` and 14 `unauthorized_reuse`.
