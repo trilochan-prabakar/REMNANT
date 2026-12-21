@@ -1,7 +1,7 @@
 # REMNANT V5 — Phase 12 Plan
 
 **Phase:** 12 — Varnish T2 leader first-chunk barrier isolation  
-**Status:** First diagnostic campaign complete; bounded size association observed; internal cause unresolved  
+**Status:** First diagnostic campaign complete; fixed-order confound identified; balanced-order replication required  
 **Date opened:** 2026-12-21  
 **Execution audit:** [Phase 12 execution and evidence audit](phase-12-execution-and-evidence-audit-2026-12-21.md)
 
@@ -26,9 +26,9 @@ All four cells used no followers, the same leader/tenant-A identity, later chunk
 
 All 21 incomplete attempts recorded the first client-visible chunk after the five-second barrier timed out. The late chunk did not retroactively pass the barrier. All 99 valid reports completed the expected leader-first-chunk/T2 barrier sequence.
 
-## Interpretation
+## Interpretation and confound
 
-The pinned no-follower fixture shows an association between first-chunk size and barrier completion. The results are not strictly monotonic across 8, 16 and 24 KiB, while 32 KiB completed 30/30. This is a bounded observation, not a universal size threshold or proof of Varnish's internal buffering/fetch mechanism.
+The initial campaign ran all four scenarios in the same order (8, 16, 24, 32 KiB) in every attempt block. Chunk size is confounded with execution position, elapsed campaign time and possible warm-up/state effects. The 32 KiB 30/30 result is descriptive only; this campaign cannot attribute the outcome difference to chunk size. No universal threshold or Varnish internal buffering/fetch mechanism is established.
 
 ## Captured measures
 
@@ -43,4 +43,4 @@ For every attempt, the artifact preserves schedule exit status, analysis-report 
 
 ## Next decision
 
-Proceed to a targeted trace-completeness and transport/origin timing diagnostic. Establish clock-domain alignment and capture completeness before testing one candidate streaming/fetch mechanism at a time. Preserve the 8/16/24/32 KiB controls and do not change follower cohorts or infer internal waiter attachment from shared origin events.
+First run a balanced-order replication: use a four-position Latin-square rotation across 30 blocks so each size appears in each execution position seven or eight times. Keep the no-follower setup and all proxy/VCL/timeout settings unchanged. After order effects are controlled, proceed to targeted trace-completeness and transport/origin timing diagnostics with validated clock-domain alignment. Do not change follower cohorts or infer internal waiter attachment from shared origin events.
