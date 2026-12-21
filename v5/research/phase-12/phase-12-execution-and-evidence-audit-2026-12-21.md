@@ -41,9 +41,9 @@ The maxima for the first three cells include late observations after the five-se
 
 ## 4. Interpretation
 
-Within this pinned no-follower setup, first-chunk size was associated with a material change in observed barrier completion: 32 KiB completed 30/30, compared with 22/30 at 8 KiB, 20/30 at 16 KiB and 27/30 at 24 KiB. The sequence is not strictly monotonic across 8, 16 and 24 KiB. The data therefore support a bounded association in this fixture, not a universal threshold or a proven internal Varnish mechanism.
+Within this pinned no-follower setup, first-chunk size was associated with a material change in observed barrier completion: 32 KiB completed 30/30, compared with 22/30 at 8 KiB, 20/30 at 16 KiB and 27/30 at 24 KiB. The sequence is not strictly monotonic across 8, 16 and 24 KiB. More importantly, the workflow invoked all four scenarios in the same fixed order (8, 16, 24, 32 KiB) within every attempt block. Chunk size is therefore confounded with execution position, elapsed campaign time and possible warm-up/state effects. The observed difference cannot be attributed to chunk size from this campaign alone. The 32 KiB 30/30 result is descriptive and requires balanced-order replication.
 
-Because no followers were present, the campaign isolates the leader's client-visible barrier from follower-count and tenant-eligibility effects. Runner timestamps describe client observation only. They do not reveal Varnish's internal buffering, fetch scheduling, waiter state or attachment semantics.
+Because no followers were present, the campaign isolates the leader's client-visible barrier from follower-count and tenant-eligibility effects. However, fixed scenario order prevents a clean chunk-size causal comparison. Runner timestamps describe client observation only. They do not reveal Varnish's internal buffering, fetch scheduling, waiter state or attachment semantics.
 
 ## 5. Phase 11 repeat-run reconciliation
 
@@ -77,6 +77,6 @@ This confirms the conditional follower classification in the completed reports w
 
 ## 7. Disposition and next diagnostic
 
-Phase 12's first campaign is complete. The observed size association justifies a narrower follow-up, but not a mechanism claim. The next diagnostic should preserve the 32 KiB success and 8/16/24 KiB intermittent cases while collecting a targeted, time-correlated transport/origin trace around the leader's first response chunk. It should first validate trace completeness and clock-domain alignment, then test one candidate streaming/fetch mechanism at a time. It must not alter follower cohorts or infer internal waiter attachment from shared origin events.
+Phase 12's first campaign is complete as a descriptive diagnostic, but its chunk-size interpretation is confounded by fixed execution order. The next experiment must use a balanced four-position order (Latin-square rotation) so every size occupies each execution position seven or eight times across 30 blocks. Preserve the same pinned image, VCL, topology, timeout settings and no-follower design. Only after balanced-order replication should a targeted, time-correlated transport/origin trace be used to test a candidate streaming/fetch mechanism. Do not infer internal waiter attachment from shared origin events.
 
 The Phase 11 and Phase 12 raw artifacts remain separate, immutable execution records.
