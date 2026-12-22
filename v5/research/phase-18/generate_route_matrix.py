@@ -20,7 +20,7 @@ SOURCES = {
 }
 ROUTES = ("direct_origin", "varnish")
 BLOCKS = 30
-SEED = 20261223
+SEED = 20261224
 
 
 def git_blob_sha(path: Path) -> str:
