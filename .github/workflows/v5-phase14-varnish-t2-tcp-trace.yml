@@ -79,6 +79,7 @@ jobs:
               sudo kill -INT "$capture_pid" 2>/dev/null || true
               wait "$capture_pid" 2>/dev/null || true
             fi
+            rm -f "$output/temporary-host-traffic.pcap"
             docker compose -f "$compose" logs --no-color > "$output/docker-compose.log" 2>&1 || true
             docker compose -f "$compose" images > "$output/images.txt" 2>&1 || true
             docker compose -f "$compose" down -v || true
