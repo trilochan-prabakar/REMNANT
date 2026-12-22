@@ -127,7 +127,29 @@ jobs:
           sudo chown "$USER":"$USER" "$output/temporary-host-traffic.pcap"
           chmod 644 "$output/temporary-host-traffic.pcap"
           ls -l "$output/temporary-host-traffic.pcap"
-          sudo tshark -r "$output/temporary-host-traffic.pcap" -T fields -E header=y -E separator=$'\t' -E quote=d \
+          # The capture is now runner-owned and mode 0644; parse it as the runner, not root.
+          tshark -r "$output/temporary-host-traffic.pcap" -T fields -E header=y -E separator=            -e frame.time_epoch -e ip.src -e ip.dst \
+            -e tcp.srcport -e tcp.dstport -e tcp.stream -e tcp.seq -e tcp.ack \
+            -e tcp.len -e tcp.flags -e tcp.analysis.retransmission > "$output/tcp-packets.tsv"
+          rm -f "$output/temporary-host-traffic.pcap"
+          sudo chown -R "$USER":"$USER" "$output"
+          sha256sum "$output/tcp-packets.tsv" > "$output/tcp-packets.sha256"
+          docker compose -f "$compose" ps > "$output/compose-ps.txt"
+      - name: Reconcile attempts, UTC offsets and TCP observations
+        if: always()
+        run: |
+          python v5/research/phase-14/summarize_tcp_trace.py \
+            --root v5/research/phase-14/artifacts/varnish-t2-tcp-trace \
+            --blocks 30
+      - name: Upload Phase 14 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v5-phase14-varnish-t2-tcp-trace
+          path: v5/research/phase-14/artifacts/varnish-t2-tcp-trace/
+          if-no-files-found: warn
+          retention-days: 30
+\t' -E quote=d \
             -e frame.time_epoch -e ip.src -e ip.dst \
             -e tcp.srcport -e tcp.dstport -e tcp.stream -e tcp.seq -e tcp.ack \
             -e tcp.len -e tcp.flags -e tcp.analysis.retransmission > "$output/tcp-packets.tsv"
