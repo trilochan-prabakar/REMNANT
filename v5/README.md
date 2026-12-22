@@ -1,6 +1,6 @@
 # REMNANT V5 — Research and Implementation
 
-**Status:** The Phase 16 documentation revision passed all 18 PR workflows. Phase 17's 160-attempt timeout-sensitivity campaign is now queued/running on the current branch head; its results are pending. PR #18 remains open, draft and unmerged.
+**Status:** Phase 17's T2 observation-timeout campaign completed in two same-commit workflow executions and both artifacts passed independent evidence reconciliation. The bounded result is chunk-size-dependent: 8 KiB completion improves with longer observation windows in both runs, 32 KiB is stable, and 16/24 KiB are non-monotonic. PR #18 remains open, draft and unmerged.
 
 **Research candidate:** *Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.*
 
@@ -107,18 +107,21 @@ A new offline reconciler was tested against both the earlier successful Phase 14
 
 This narrows the observation to late body-stream reads relative to the runner's five-second deadline. TCP metadata does not decode HTTP body bytes, and the capture host clock is not independently calibrated to process clocks; no internal Varnish mechanism is inferred. See the [Phase 16 per-attempt chronology audit](research/phase-16/phase-16-per-attempt-runner-tcp-chronology-audit-2026-12-22.md) and [reconciliation script](research/phase-16/reconcile_tcp_attempts.py).
 
-### Phase 17 — T2 observation-timeout sensitivity — campaign pending
+### Phase 17 — T2 observation-timeout sensitivity — execution audited
 
-The Phase 17 design isolates the runner's client-observation deadline in the pinned Varnish 9.1.0 no-follower T2 fixture. It uses four existing first-chunk sizes (8, 16, 24 and 32 KiB), four observation windows (5,000, 6,000, 7,500 and 10,000 ms), and ten randomized cyclic blocks: 160 scheduled attempts total.
+Two workflow executions on the same frozen commit completed successfully: [push run #51120028410](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51120028410) and [pull-request run #51120042607](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51120042607). Each executed the full 160-attempt, 16-cell, ten-block matrix. Both artifacts were downloaded and independently inspected; each contains all attempt rows and manifests, with zero summarizer integrity errors.
 
-Only `timeouts_ms.follower_observation` is varied. Because the runner applies this setting to both leader-header and first-body-chunk observation, the summarizer records header events and timeout reasons separately. All incomplete attempts remain in their scheduled denominators. The campaign does not infer Varnish internal buffering or waiter state.
+The bounded finding is chunk-size-dependent. For 8 KiB, valid reports rose with the observation deadline in both runs (push: 2/10, 2/10, 5/10, 6/10; PR: 0/10, 2/10, 5/10, 6/10). The 32 KiB condition completed 10/10 at every deadline in both runs. The 16 and 24 KiB conditions were non-monotonic, so the results do not establish a universal longer-timeout benefit.
+
+All 320 attempts observed leader headers and an origin first-chunk write/flush event. The 117 incomplete attempts were specifically first-body-chunk observation timeouts. In 112 of those, the runner recorded `response_chunk_observed` about 1–2 ms after its timeout event; five had no client response-chunk event before cleanup. These observations implicate the client-observation boundary in this fixture but do not establish packet delivery timing or an internal Varnish mechanism. The two runs share a commit and deterministic block schedule; they are reported separately, not pooled as independent trials.
 
 - [Phase 17 design and reproduction plan](research/phase-17/phase-17-design-and-reproduction-plan-2026-12-22.md)
+- [Phase 17 execution and evidence audit](research/phase-17/phase-17-execution-and-evidence-audit-2026-12-22.md)
 - [Hash-pinned timeout matrix generator](research/phase-17/generate_timeout_matrix.py)
 - [Attempt-level timeout summarizer](research/phase-17/summarize_timeout_matrix.py)
 - [Phase 17 GitHub Actions workflow](../.github/workflows/v5-phase17-t2-timeout-sensitivity.yml)
 
-The workflow is queued/running; no Phase 17 experimental result is claimed until its artifact has been inspected and reconciled.
+The execution audit records both artifact IDs, SHA-256 digests, per-cell results and interpretation limits. The result is diagnostic, not a production timeout recommendation.
 
 ## Research interpretation and limitations
 
