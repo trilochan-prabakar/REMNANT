@@ -1,6 +1,6 @@
 # REMNANT V5 — Research and Implementation
 
-**Status:** The latest PR-triggered CI set (18 workflows on commit `ba1827c`) passed. Phases 11–14 have fresh artifacts reconciled in the Phase 15 cross-run audit; substantial incomplete-attempt and run-to-run variability remains under investigation. PR #18 remains open, draft and unmerged.
+**Status:** The Phase 16 documentation revision passed all 18 PR workflows. Phase 17's 160-attempt timeout-sensitivity campaign is now queued/running on the current branch head; its results are pending. PR #18 remains open, draft and unmerged.
 
 **Research candidate:** *Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.*
 
@@ -106,6 +106,19 @@ See the [Phase 15 cross-run stability and evidence reconciliation audit](researc
 A new offline reconciler was tested against both the earlier successful Phase 14 run #25 and the latest PR-triggered Phase 14 artifact. In the latest run, 39 attempts missed the five-second T2 barrier; all 39 had nonzero TCP segment-payload observations on the published port 8084 tuple. In 35/39, the runner recorded `response_chunk_observed` only 1.186–1.686 ms after `schedule_observation_failed`; none emitted `leader_first_chunk_observed`. The earlier run showed the same event-order pattern in 13/15 timeouts.
 
 This narrows the observation to late body-stream reads relative to the runner's five-second deadline. TCP metadata does not decode HTTP body bytes, and the capture host clock is not independently calibrated to process clocks; no internal Varnish mechanism is inferred. See the [Phase 16 per-attempt chronology audit](research/phase-16/phase-16-per-attempt-runner-tcp-chronology-audit-2026-12-22.md) and [reconciliation script](research/phase-16/reconcile_tcp_attempts.py).
+
+### Phase 17 — T2 observation-timeout sensitivity — campaign pending
+
+The Phase 17 design isolates the runner's client-observation deadline in the pinned Varnish 9.1.0 no-follower T2 fixture. It uses four existing first-chunk sizes (8, 16, 24 and 32 KiB), four observation windows (5,000, 6,000, 7,500 and 10,000 ms), and ten randomized cyclic blocks: 160 scheduled attempts total.
+
+Only `timeouts_ms.follower_observation` is varied. Because the runner applies this setting to both leader-header and first-body-chunk observation, the summarizer records header events and timeout reasons separately. All incomplete attempts remain in their scheduled denominators. The campaign does not infer Varnish internal buffering or waiter state.
+
+- [Phase 17 design and reproduction plan](research/phase-17/phase-17-design-and-reproduction-plan-2026-12-22.md)
+- [Hash-pinned timeout matrix generator](research/phase-17/generate_timeout_matrix.py)
+- [Attempt-level timeout summarizer](research/phase-17/summarize_timeout_matrix.py)
+- [Phase 17 GitHub Actions workflow](../.github/workflows/v5-phase17-t2-timeout-sensitivity.yml)
+
+The workflow is queued/running; no Phase 17 experimental result is claimed until its artifact has been inspected and reconciled.
 
 ## Research interpretation and limitations
 
