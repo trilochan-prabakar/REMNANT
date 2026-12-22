@@ -1,6 +1,6 @@
 # Phase 17 — T2 Observation-Timeout Sensitivity Experiment
 
-**Status:** Design and automation committed; campaign pending execution  
+**Status:** Two same-commit workflow executions completed and audited; see the [execution and evidence audit](phase-17-execution-and-evidence-audit-2026-12-22.md)  
 **Date:** 2026-12-22  
 **Branch:** `research/v5-phase-6-advanced-proxies`  
 **Proxy:** Varnish 9.1.0, pinned image digest  
@@ -104,4 +104,4 @@ Phase 17 is complete only when:
 - per-cell valid/incomplete and header/first-chunk timeout counts are published;
 - artifact identity and workflow provenance are recorded.
 
-A green workflow by itself is not a research finding. The evidence audit must be completed before updating the manuscript.
+A green workflow by itself is not a research finding. Both same-commit workflow artifacts have now been independently inspected; the execution audit records the per-cell outcomes, late stream observations, artifact hashes and bounded interpretation. The manuscript should use that audit and must not claim a general timeout remedy.
