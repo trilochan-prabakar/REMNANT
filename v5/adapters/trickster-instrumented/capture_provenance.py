@@ -72,6 +72,8 @@ def main() -> None:
         root / "v5/adapters/trickster/instrumentation/apply_instrumentation.py",
         root / "v5/adapters/trickster/instrumentation/remnant_pcf.go",
         root / "v5/adapters/trickster-instrumented/verify_pcf_events.py",
+        root / "v5/adapters/trickster-instrumented/verify_heterogeneous_pcf.py",
+        root / "v5/adapters/trickster-instrumented/compare_heterogeneous_pcf.py",
     ]
     configs = []
     for path in args.config:
