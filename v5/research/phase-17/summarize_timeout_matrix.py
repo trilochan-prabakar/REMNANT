@@ -49,6 +49,8 @@ def main() -> int:
             report_path = attempt_dir / "analysis-report.json"
             runner_files = sorted(attempt_dir.glob("trial-*.jsonl"))
             origin_files = sorted(attempt_dir.glob("origin-trial-*.jsonl"))
+            execution_path = attempt_dir / "schedule-execution.json"
+            execution = json.loads(execution_path.read_text()) if execution_path.is_file() else {}
             report_valid = False
             if report_path.is_file():
                 report = json.loads(report_path.read_text())
@@ -68,10 +70,14 @@ def main() -> int:
             timeout_time = utc(timeout_event.get("occurred_at_utc")) if timeout_event else None
             response_time = utc(response_event.get("occurred_at_utc")) if response_event else None
             late_ms = (response_time - timeout_time).total_seconds() * 1000 if timeout_time and response_time else None
-            if not (attempt_dir / "schedule-execution.json").is_file():
+            if not execution_path.is_file():
                 errors.append(f"{block}/{cell}: schedule-execution.json missing")
-            if not runner_files:
-                errors.append(f"{block}/{cell}: runner event file missing")
+            elif execution.get("scenario") != cell:
+                errors.append(f"{block}/{cell}: schedule-execution scenario identity mismatch")
+            if len(runner_files) != 1:
+                errors.append(f"{block}/{cell}: expected exactly one runner event file, found {len(runner_files)}")
+            if len(origin_files) != 1:
+                errors.append(f"{block}/{cell}: expected exactly one origin event file, found {len(origin_files)}")
             rows.append({
                 "block": block,
                 "position": int(planned["position"]),
@@ -79,6 +85,9 @@ def main() -> int:
                 "size": planned["size"],
                 "follower_observation_ms": int(planned["follower_observation_ms"]),
                 "report_valid": report_valid,
+                "runner_exit_code": execution.get("runner_exit_code"),
+                "analysis_present": execution.get("analysis_present", False),
+                "origin_request_received": first(origin, "origin_request_received") is not None,
                 "barrier_passed": leader_event is not None,
                 "barrier_timeout": timeout_event is not None,
                 "timeout_reason": (timeout_event.get("payload", {}).get("reason", "") if timeout_event else ""),
@@ -119,6 +128,7 @@ def main() -> int:
             "other_timeouts": sum(row["barrier_timeout"] and "first body chunk" not in row["timeout_reason"] and "response headers" not in row["timeout_reason"] for row in group),
             "late_response_chunks_after_timeout": sum(row["response_chunk_after_timeout"] for row in group),
             "origin_first_chunk_events": sum(row["origin_first_chunk_event"] for row in group),
+            "origin_request_events": sum(row["origin_request_received"] for row in group),
             "late_response_chunk_delay_ms": {
                 "n": len(late),
                 "min": round(min(late), 3) if late else None,
