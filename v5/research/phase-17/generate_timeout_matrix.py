@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import random
-import subprocess
 from pathlib import Path
 
 import yaml
@@ -25,8 +25,7 @@ SEED = 20261222
 
 def git_blob_sha(path: Path) -> str:
     payload = path.read_bytes()
-    header = f"blob {len(payload)}\\0".encode()
-    import hashlib
+    header = f"blob {len(payload)}".encode() + b"\x00"
     return hashlib.sha1(header + payload).hexdigest()
 
 
@@ -85,9 +84,8 @@ def main() -> int:
                 "source_git_blob_sha": expected_blob_sha,
             })
 
-    # One randomized base permutation, then cyclic rotations. Every cell is
-    # assigned a different execution position in each block; all 16 positions
-    # are represented once per block.
+    # One seeded base permutation, then cyclic rotations. Every cell occupies
+    # a different position in each block; every block contains all 16 cells.
     ordered = cells.copy()
     random.Random(SEED).shuffle(ordered)
     schedule = {
@@ -108,7 +106,7 @@ def main() -> int:
         block_number = block + 1
         txt = out / f"block-{block_number:02d}.txt"
         jsonl = out / f"block-{block_number:02d}-order.jsonl"
-        txt.write_text("".join(f"{cell['scenario_path']}\\n" for cell in block_cells))
+        txt.write_text("".join(f"{cell['scenario_path']}\n" for cell in block_cells))
         with jsonl.open("w") as handle:
             for position, cell in enumerate(block_cells):
                 handle.write(json.dumps({
@@ -117,13 +115,13 @@ def main() -> int:
                     "cell": cell["cell"],
                     "size": cell["size"],
                     "follower_observation_ms": cell["follower_observation_ms"],
-                }, sort_keys=True) + "\\n")
+                }, sort_keys=True) + "\n")
         schedule["blocks_detail"].append({
             "block": block_number,
             "order_file": str(txt.relative_to(ROOT)),
             "order_jsonl": str(jsonl.relative_to(ROOT)),
         })
-    (out / "phase17-schedule.json").write_text(json.dumps(schedule, indent=2, sort_keys=True) + "\\n")
+    (out / "phase17-schedule.json").write_text(json.dumps(schedule, indent=2, sort_keys=True) + "\n")
     print(json.dumps({
         "phase": 17,
         "cells": len(cells),
