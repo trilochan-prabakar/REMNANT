@@ -83,11 +83,10 @@ First 120-attempt no-follower diagnostic campaign completed and audited. Valid r
 ### Phase 13 — Balanced-order Varnish T2 replication
 A 120-attempt no-follower replication completed with a four-position Latin-square rotation. Position balance was verified with zero order-integrity errors. Valid reports: 8 KiB 21/30, 16 KiB 23/30, 24 KiB 29/30, 32 KiB 30/30; 17 attempts were incomplete. The outcome gradient persists after balancing execution position, supporting a bounded association in the pinned fixture—not a universal threshold or proven internal Varnish mechanism. See the [Phase 13 plan](research/phase-13/phase-13-plan.md) and [execution and evidence audit](research/phase-13/phase-13-execution-and-evidence-audit-2026-12-21.md).
 
-### Phase 14 — Synchronized Varnish T2 TCP delivery trace
-The first 120-attempt campaign ran with balanced order and retained all attempt evidence, but failed at offline PCAP extraction. tcpdump recorded 10,820 packets with zero kernel drops; tshark could not read the root-created temporary PCAP, leaving an empty TSV. The artifact contains no usable packet-level metadata, so backend/client delivery cannot yet be compared and no Varnish internal-state inference is supported. A corrective rerun will use privileged tshark reading. Phase 14 remains open.
+### Phase 14 — Synchronized Varnish T2 TCP delivery trace — complete
+The successful corrective campaign [run #25](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51088385451) completed all 120 balanced-order attempts; all ten workflow steps passed. The inspected artifact (ID 17561345592; ZIP SHA-256 83b73573fecd21d3ec5b21e45e48066ab97c362a84e8d4e7811e6f1bc409e78b) contains 11,518 packet metadata rows, 30 attempt directories, zero reconciliation integrity errors and no retained PCAP. tcpdump reported zero kernel drops. Backend and client TCP payload observations were present in both directions for 29/30 8 KiB attempts and 30/30 attempts at each of 16, 24 and 32 KiB. Valid runner reports: 8 KiB 26/30, 16 KiB 23/30, 24 KiB 26/30, 32 KiB 30/30. These are fixture-bounded packet observations, not proof of Varnish internal buffering/waiter state or a product defect. Earlier extraction failures remain preserved in the audit history.
 
-- [Phase 14 execution and evidence audit — run #9](research/phase-14/phase-14-execution-and-evidence-audit-2026-12-22.md)
-
+- [Phase 14 execution and evidence audit](research/phase-14/phase-14-execution-and-evidence-audit-2026-12-22.md)
 - [Phase 14 plan](research/phase-14/phase-14-plan.md)
 - [Phase 14 TCP trace reconciler](research/phase-14/summarize_tcp_trace.py)
 - [Phase 14 workflow](../.github/workflows/v5-phase14-varnish-t2-tcp-trace.yml)
