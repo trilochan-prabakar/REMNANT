@@ -116,7 +116,7 @@ def main() -> int:
             # The later T2 wait-entry marker is deliberately not used for latency.
             response_headers = first_event(runner_events, "response_headers_observed")
             first_chunk = first_event(runner_events, "response_chunk_observed")
-            wait_entry = first_event(runner_events, "t2_first_chunk_wait_started")
+            wait_entry = first_event(runner_events, "t2_first_chunk_barrier_wait_entered")
             barrier = first_event(runner_events, "leader_first_chunk_observed")
             failed = first_event(runner_events, "schedule_observation_failed")
             origin_received = first_event(origin_events, "origin_request_received")
@@ -218,7 +218,7 @@ def main() -> int:
         "timing_method": (
             "Header-to-first-chunk latency uses response_headers_observed and the first response_chunk_observed "
             "from the same runner capture_request task. Pass-only latency is reported separately from chunks "
-            "observed after a T2 timeout. The t2_first_chunk_wait_started event is a later control-flow marker "
+            "observed after a T2 timeout. The t2_first_chunk_barrier_wait_entered event is a later control-flow marker "
             "and is not used as a first-chunk timing origin."
         ),
         "interpretation_limit": (
@@ -248,7 +248,7 @@ def main() -> int:
         "",
         "Pass latency is measured from response_headers_observed to the first response_chunk_observed event in the same runner request task. Late-chunk delay is measured from schedule_observation_failed to the first subsequent response_chunk_observed event. These are client-side observations, not proxy-internal timings.",
         "",
-        "The t2_first_chunk_wait_started event is emitted after response headers have been observed by the coordinator; the request task may already have read the first body chunk. It is therefore a control-flow marker and is not used as the timing origin.",
+        "The t2_first_chunk_barrier_wait_entered event is emitted after response headers have been observed by the coordinator; the request task may already have read the first body chunk. It is therefore a control-flow marker and is not used as the timing origin.",
         "",
         "Incomplete attempts remain in scheduled denominators. Direct-origin is a harness/path control, not a proxy capability result. Origin write/flush events do not prove delivery to the proxy or client.",
         "",
