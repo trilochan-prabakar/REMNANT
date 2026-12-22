@@ -124,12 +124,35 @@ jobs:
           sudo kill -INT "$capture_pid"
           wait "$capture_pid" || true
           capture_pid=""
-          sudo chown "$USER":"$USER" "$output/temporary-host-traffic.pcap"
-          chmod 644 "$output/temporary-host-traffic.pcap"
-          ls -l "$output/temporary-host-traffic.pcap"
-          # The capture is runner-owned and mode 0644; parse it as the runner, not root.
-          if ! tshark -r "$output/temporary-host-traffic.pcap" -T fields \
-            -E header=y -E separator=$'\\t' -E quote=d \
+          pcap_path="$output/temporary-host-traffic.pcap"
+          # Stage the privileged capture in /tmp to avoid workspace path access restrictions.
+          sudo install -o "$USER" -g "$USER" -m 0644 "$pcap_path" /tmp/remnant-phase14-host-traffic.pcap
+          namei -l /tmp/remnant-phase14-host-traffic.pcap
+          stat /tmp/remnant-phase14-host-traffic.pcap
+          if ! test -r /tmp/remnant-phase14-host-traffic.pcap; then
+            echo "runner cannot read staged PCAP" >&2
+            exit 1
+          fi
+          if ! tshark -r /tmp/remnant-phase14-host-traffic.pcap -T fields \
+            -E header=y -E separator=
+          sudo chown -R "$USER":"$USER" "$output"
+          sha256sum "$output/tcp-packets.tsv" > "$output/tcp-packets.sha256"
+          docker compose -f "$compose" ps > "$output/compose-ps.txt"
+      - name: Reconcile attempts, UTC offsets and TCP observations
+        if: always()
+        run: |
+          python v5/research/phase-14/summarize_tcp_trace.py \
+            --root v5/research/phase-14/artifacts/varnish-t2-tcp-trace \
+            --blocks 30
+      - name: Upload Phase 14 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v5-phase14-varnish-t2-tcp-trace
+          path: v5/research/phase-14/artifacts/varnish-t2-tcp-trace/
+          if-no-files-found: warn
+          retention-days: 30
+\\t' -E quote=d \
             -e frame.time_epoch -e ip.src -e ip.dst \
             -e tcp.srcport -e tcp.dstport -e tcp.stream -e tcp.seq -e tcp.ack \
             -e tcp.len -e tcp.flags -e tcp.analysis.retransmission \
@@ -138,7 +161,7 @@ jobs:
             exit 1
           fi
           test -s "$output/tcp-packets.tsv"
-          rm -f "$output/temporary-host-traffic.pcap"
+          rm -f /tmp/remnant-phase14-host-traffic.pcap "$pcap_path"
           sudo chown -R "$USER":"$USER" "$output"
           sha256sum "$output/tcp-packets.tsv" > "$output/tcp-packets.sha256"
           docker compose -f "$compose" ps > "$output/compose-ps.txt"
