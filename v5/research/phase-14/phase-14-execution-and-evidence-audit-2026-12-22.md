@@ -68,3 +68,25 @@ Commit `540c74fabfaa56417a8f0e590761964c702cff74` repairs the workflow file:
 - Kept raw PCAP excluded from uploaded artifacts.
 
 The runner-user approach is a hypothesis-driven correction; it has not yet been validated by a successful Phase 14 run. The exact cause of the earlier permission failure is not claimed as established. The workflow is now awaiting execution and artifact review. Phase 14 remains incomplete.
+
+
+## Corrected workflow run #16 — 2026-12-22
+
+**Execution:** [GitHub Actions run #16](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51078470724)  
+**Source revision:** `540c74fabfaa56417a8f0e590761964c702cff74`  
+**Artifact:** [Phase 14 run #16 evidence](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51078470724/artifacts/17555242792)  
+**Artifact ID:** `17555242792`; ZIP SHA-256: `35e8315b0a84a88dd1fb9424974fe32864398a7a01151d8d81ad2596921457ee`.
+
+Runner/oracle tests and all four scenario validations passed. The 120 scheduled attempts ran and their attempt evidence was uploaded. The extraction step still failed: after `chown` and mode 0644, `ls -l` showed the PCAP as runner-owned and readable, but `tshark` still reported that it did not have permission to read the workspace path. Reconciliation correctly rejected the empty TSV. This run provides no packet-path evidence.
+
+The runner/oracle campaign outcomes were:
+- 8 KiB: 6 valid, 24 incomplete/barrier timeouts.
+- 16 KiB: 23 valid, 7 incomplete/barrier timeouts.
+- 24 KiB: 26 valid, 4 incomplete/barrier timeouts.
+- 32 KiB: 30 valid, 0 incomplete/barrier timeouts.
+
+The capture file was 1,059,944 bytes before cleanup. The artifact contains no usable packet metadata; zero packet observations in the summary mean missing metadata, not absence of network payload.
+
+### Follow-up extraction correction
+
+Commit `6ab12e75c6a8a2a5d2088af3baeca87f4da100b3` stages the temporary PCAP at `/tmp/remnant-phase14-host-traffic.pcap` using `sudo install` with explicit runner ownership and mode, logs path permissions with `namei`/ `stat`, checks runner readability, and then invokes tshark against the staged path. This isolates the next test from the repository-workspace path. It is a diagnostic correction, not yet validated; Phase 14 remains incomplete.
