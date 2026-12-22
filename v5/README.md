@@ -123,6 +123,20 @@ All 320 attempts observed leader headers and an origin first-chunk write/flush e
 
 The execution audit records both artifact IDs, SHA-256 digests, per-cell results and interpretation limits. The result is diagnostic, not a production timeout recommendation.
 
+### Phase 18 — Direct-origin versus Varnish first-chunk route control — implementation underway
+
+Phase 18 freezes a blocked 240-attempt comparison: four existing no-follower T2 first-chunk sizes (8/16/24/32 KiB) × two routes (direct origin and pinned Varnish 9.1.0), with 30 randomized blocks and a fixed five-second first-chunk observation deadline. The direct-origin route is a harness/path control, not a proxy capability result. The same controlled origin and runner are used; only the request route changes.
+
+The runner now emits `t2_first_chunk_wait_started` immediately before the T2 first-client-chunk wait. Its process-monotonic timestamp can be compared with the existing `response_chunk_observed` event without comparing clocks across processes. No timeout behavior or response handling is changed.
+
+- [Phase 18 design and reproduction plan](research/phase-18/phase-18-design-and-reproduction-plan-2026-12-22.md)
+- [Hash-pinned route matrix generator](research/phase-18/generate_route_matrix.py)
+- [Attempt-level route reconciler](research/phase-18/summarize_route_matrix.py)
+- [Phase 18 workflow](../.github/workflows/v5-phase18-route-control.yml)
+- [Direct-origin Compose port override](../adapters/varnish/compose.phase18-direct-origin.yaml)
+
+Execution, artifact reconciliation and interpretation are pending. No Phase 18 result is claimed yet.
+
 ## Research interpretation and limitations
 
 - Request collapsing, streaming miss, cache-key partitioning and tenant isolation are established prior art.
