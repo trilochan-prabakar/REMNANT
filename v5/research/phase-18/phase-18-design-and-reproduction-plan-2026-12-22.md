@@ -37,7 +37,7 @@ Two route arms are used:
 1. **Varnish path:** runner requests `http://127.0.0.1:8084`, through the pinned Varnish 9.1.0 listener.
 2. **Direct-origin control:** runner requests `http://127.0.0.1:8088`, published only for this workflow through a Compose override. The same controlled origin and control API are used; Varnish remains running for environment parity but is bypassed for this request.
 
-The only experimental treatment is route. Chunk size is a stratification factor. The runner, origin image, origin scenario, timeout values, host, workflow image and control plane remain fixed. Unique experiment IDs prevent cross-attempt cache-key reuse. The Varnish configuration and direct-origin routing must be recorded separately in every attempt's route manifest.
+The only experimental treatment is route. Chunk size is a stratification factor. The runner, origin image, origin scenario, timeout values, host, workflow image and control plane remain fixed. The workflow records the selected route and URL in a per-attempt route manifest. Unique experiment IDs prevent cross-attempt cache-key reuse. The Varnish configuration and direct-origin routing must be recorded separately in every attempt's route manifest.
 
 ## 4. Design and workload
 
