@@ -48,3 +48,23 @@ The follow-up workflow invokes `sudo tshark` to read the root-created PCAP. Reru
 ## Interpretation boundary
 
 This is a synthetic no-follower fixture using the pinned Varnish 9.1.0 image and GitHub Actions network topology. It tests delivery-path observability only; it makes no follower eligibility, authorization or internal proxy-state claim.
+
+
+## Corrective rerun #11 — 2026-12-22
+
+**Execution:** [GitHub Actions run #11](https://github.com/trilochan-prabakar/REMNANT/actions/runs/50991888162)  
+**Source revision:** `a9b8cf6ba1200b7482f764ae50fb4c8723004775`
+
+The 120-attempt campaign and capture completed, but the packet extraction again failed with a PCAP permission error. This run used `sudo tshark`; elevated execution did not resolve the read failure. The packet TSV therefore remained unusable, and no packet-path inference is added. This failed correction is retained as a separate processing failure.
+
+## Current workflow repair — 2026-12-22
+
+Commit `540c74fabfaa56417a8f0e590761964c702cff74` repairs the workflow file:
+
+- Removed a duplicated, malformed trailing copy of the final extraction/reconciliation/upload steps.
+- Retained unprivileged `tshark` after `chown` transfers the temporary PCAP to the runner account and sets mode 0644.
+- Made the TSV delimiter explicit as a tab and enabled quoted field output.
+- Made extraction failure fatal and added a non-empty TSV gate before deleting the temporary PCAP.
+- Kept raw PCAP excluded from uploaded artifacts.
+
+The runner-user approach is a hypothesis-driven correction; it has not yet been validated by a successful Phase 14 run. The exact cause of the earlier permission failure is not claimed as established. The workflow is now awaiting execution and artifact review. Phase 14 remains incomplete.
