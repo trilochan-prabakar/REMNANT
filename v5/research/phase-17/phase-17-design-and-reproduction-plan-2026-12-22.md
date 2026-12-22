@@ -33,14 +33,14 @@ Four source scenarios are hash-pinned to their existing Git blob IDs:
 
 Each source has one leader, zero followers, T2 only, an origin gate of 5,000 ms, and a response-completion timeout of 15,000 ms. The generator verifies these invariants and refuses to run if a source file changes.
 
-The only edited scenario field is `timeouts_ms.follower_observation`:
+The only changed experimental configuration field is `timeouts_ms.follower_observation`. The generator also sets per-cell metadata (`scenario_id`, `description`, `notes`) and fixes each generated execution to one repetition so the block schedule controls the attempt count:
 
 - 5,000 ms — repeat of the original observation window.
 - 6,000 ms.
 - 7,500 ms.
 - 10,000 ms.
 
-The runner applies this setting to both its leader-header observation and its first-body-chunk observation. The summarizer therefore records header arrival and classifies the failure reason separately; a timeout before headers is not misreported as a first-chunk timeout.
+The runner also uses this setting for leader-dispatch, leader-header and first-body-chunk waits (and follower waits, though this design has no followers). It is therefore a per-wait timeout parameter, not one single end-to-end deadline. The summarizer records header arrival and the exact failure reason separately; leader-dispatch or header timeouts are not misreported as first-chunk timeouts. Interpretation of a body-chunk deadline effect requires conditioning on successful dispatch, origin arrival and header observation.
 
 ## 4. Design and workload
 
