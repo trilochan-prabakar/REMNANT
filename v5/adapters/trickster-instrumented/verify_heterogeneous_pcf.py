@@ -41,8 +41,13 @@ def fail(message: str) -> None:
 
 
 def artifact_cell_name(scenario_path: Path) -> str:
-    """Map diagnostic fixture names to the stable workflow artifact directory."""
-    return scenario_path.stem.replace("-large-first-chunk", "")
+    """Map scenario filenames to the stable workflow artifact directory."""
+    name = scenario_path.name
+    for suffix in (".example.yaml", ".yaml"):
+        if name.endswith(suffix):
+            name = name[: -len(suffix)]
+            break
+    return name.removesuffix("-large-first-chunk")
 
 
 def verify_scenario(cell: Path, scenario_path: Path, proxy_events: list[dict]) -> dict:
