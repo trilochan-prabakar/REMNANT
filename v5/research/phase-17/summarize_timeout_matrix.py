@@ -57,6 +57,7 @@ def main() -> int:
             runner = events(runner_files[0]) if runner_files else []
             origin = events(origin_files[0]) if origin_files else []
             timeout_event = first(runner, "schedule_observation_failed")
+            headers_event = first(runner, "leader_headers_observed")
             response_event = first(runner, "response_chunk_observed")
             leader_event = first(runner, "leader_first_chunk_observed")
             origin_event = next(
@@ -80,6 +81,8 @@ def main() -> int:
                 "report_valid": report_valid,
                 "barrier_passed": leader_event is not None,
                 "barrier_timeout": timeout_event is not None,
+                "timeout_reason": (timeout_event.get("payload", {}).get("reason", "") if timeout_event else ""),
+                "leader_headers_observed": headers_event is not None,
                 "response_chunk_observed": response_event is not None,
                 "response_chunk_after_timeout": bool(late_ms is not None and late_ms > 0),
                 "response_chunk_after_timeout_ms": round(late_ms, 3) if late_ms is not None else None,
@@ -110,6 +113,10 @@ def main() -> int:
             "incomplete_reports": sum(not row["report_valid"] for row in group),
             "barrier_passes": sum(row["barrier_passed"] for row in group),
             "barrier_timeouts": sum(row["barrier_timeout"] for row in group),
+            "header_observations": sum(row["leader_headers_observed"] for row in group),
+            "first_chunk_wait_timeouts": sum(row["barrier_timeout"] and "first body chunk" in row["timeout_reason"] for row in group),
+            "header_wait_timeouts": sum(row["barrier_timeout"] and "response headers" in row["timeout_reason"] for row in group),
+            "other_timeouts": sum(row["barrier_timeout"] and "first body chunk" not in row["timeout_reason"] and "response headers" not in row["timeout_reason"] for row in group),
             "late_response_chunks_after_timeout": sum(row["response_chunk_after_timeout"] for row in group),
             "origin_first_chunk_events": sum(row["origin_first_chunk_event"] for row in group),
             "late_response_chunk_delay_ms": {
@@ -155,13 +162,13 @@ def main() -> int:
         "",
         f"Scheduled attempts: **{expected}**; valid reports: **{summary['valid_reports']}**; incomplete reports: **{summary['incomplete_reports']}**.",
         "",
-        "| First chunk | Observation deadline | Valid | Incomplete | Barrier passes | Barrier timeouts | Late stream reads after timeout |",
+        "| First chunk | Observation deadline | Valid | Incomplete | Header observed | First-chunk wait timeouts | Late stream reads after timeout |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for cell in cells:
         lines.append(
             f"| {cell['size']} | {cell['follower_observation_ms']} ms | {cell['valid_reports']} | "
-            f"{cell['incomplete_reports']} | {cell['barrier_passes']} | {cell['barrier_timeouts']} | "
+            f"{cell['incomplete_reports']} | {cell['header_observations']} | {cell['first_chunk_wait_timeouts']} | "
             f"{cell['late_response_chunks_after_timeout']} |"
         )
     lines += [
