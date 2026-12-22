@@ -1,6 +1,6 @@
 # Phase 18 — Varnish-Path Versus Direct-Origin First-Chunk Observation
 
-**Status:** Design frozen; implementation and execution pending  
+**Status:** Design frozen; matrix generator, route-control workflow, summarizer and additive runner wait-start event implemented; execution and artifact audit pending  
 **Date:** 2026-12-22  
 **Branch:** `research/v5-phase-6-advanced-proxies`  
 **Proxy:** Varnish Cache 9.1.0, pinned image digest `a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff`
