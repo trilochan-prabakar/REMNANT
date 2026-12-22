@@ -1,6 +1,6 @@
 # REMNANT V5 — Research and Implementation
 
-**Status:** Phase 10 repository-side research preparation is complete. The manuscript, focused related-work update, evidence index and final audit are available below. PR #18 remains open, draft and unmerged.
+**Status:** Phase 10 repository-side research preparation is complete. Phase 14 synchronized Varnish TCP trace collection is now running; its plan and reconciler are available below. PR #18 remains open, draft and unmerged.
 
 **Research candidate:** *Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.*
 
@@ -82,6 +82,13 @@ First 120-attempt no-follower diagnostic campaign completed and audited. Valid r
 
 ### Phase 13 — Balanced-order Varnish T2 replication
 A 120-attempt no-follower replication completed with a four-position Latin-square rotation. Position balance was verified with zero order-integrity errors. Valid reports: 8 KiB 21/30, 16 KiB 23/30, 24 KiB 29/30, 32 KiB 30/30; 17 attempts were incomplete. The outcome gradient persists after balancing execution position, supporting a bounded association in the pinned fixture—not a universal threshold or proven internal Varnish mechanism. See the [Phase 13 plan](research/phase-13/phase-13-plan.md) and [execution and evidence audit](research/phase-13/phase-13-execution-and-evidence-audit-2026-12-21.md).
+
+### Phase 14 — Synchronized Varnish T2 TCP delivery trace
+Execution is underway. This additive no-follower campaign repeats the four Phase 13 first-chunk variants in balanced order while capturing bounded TCP metadata for the origin backend and Varnish client paths. Raw packet payloads and PCAP files are not retained in the artifact. The analysis will correlate packet timestamps with runner/origin UTC events and explicitly avoid comparing process-relative monotonic clocks across components. No result or root-cause claim is made until the workflow and artifact audit complete.
+
+- [Phase 14 plan](research/phase-14/phase-14-plan.md)
+- [Phase 14 TCP trace reconciler](research/phase-14/summarize_tcp_trace.py)
+- [Phase 14 workflow](../.github/workflows/v5-phase14-varnish-t2-tcp-trace.yml)
 
 ## Research interpretation and limitations
 
