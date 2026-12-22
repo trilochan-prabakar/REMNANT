@@ -51,3 +51,16 @@ def test_equivalence_rejects_body_digest_drift(tmp_path: Path) -> None:
     report(b, digest="bbb")
     with pytest.raises(SystemExit, match="equivalence failed"):
         MODULE.compare(a, b)
+
+
+VERIFY_SPEC = importlib.util.spec_from_file_location("verify_heterogeneous_pcf", ROOT / "verify_heterogeneous_pcf.py")
+VERIFY_MODULE = importlib.util.module_from_spec(VERIFY_SPEC)
+assert VERIFY_SPEC.loader is not None
+VERIFY_SPEC.loader.exec_module(VERIFY_MODULE)
+
+
+def test_diagnostic_fixture_resolves_to_stable_artifact_directory() -> None:
+    mixed = Path("E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml")
+    all_ineligible = Path("E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml")
+    assert VERIFY_MODULE.artifact_cell_name(mixed) == "E10-mixed-eligibility-progressive-t2"
+    assert VERIFY_MODULE.artifact_cell_name(all_ineligible) == "E10-all-ineligible-progressive-t2"
