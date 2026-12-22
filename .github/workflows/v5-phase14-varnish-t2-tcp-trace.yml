@@ -124,7 +124,10 @@ jobs:
           sudo kill -INT "$capture_pid"
           wait "$capture_pid" || true
           capture_pid=""
-          sudo tshark -r "$output/temporary-host-traffic.pcap" -T fields -E header=y -E separator=$'\t' -E quote=d \
+          sudo chown "$USER":"$USER" "$output/temporary-host-traffic.pcap"
+          chmod 644 "$output/temporary-host-traffic.pcap"
+          ls -l "$output/temporary-host-traffic.pcap"
+          tshark -r "$output/temporary-host-traffic.pcap" -T fields -E header=y -E separator=$'\t' -E quote=d \
             -e frame.time_epoch -e ip.src -e ip.dst \
             -e tcp.srcport -e tcp.dstport -e tcp.stream -e tcp.seq -e tcp.ack \
             -e tcp.len -e tcp.flags -e tcp.analysis.retransmission > "$output/tcp-packets.tsv"
