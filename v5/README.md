@@ -1,6 +1,6 @@
 # REMNANT V5 — Research and Implementation
 
-**Status:** Phases 5–13 are documented and audited. Phase 14 first execution (run #9) completed its 120-attempt campaign but failed during PCAP-to-TSV extraction; a corrective rerun is pending. PR #18 remains open, draft and unmerged.
+**Status:** The latest PR-triggered CI set (18 workflows on commit `ba1827c`) passed. Phases 11–14 have fresh artifacts reconciled in the Phase 15 cross-run audit; substantial incomplete-attempt and run-to-run variability remains under investigation. PR #18 remains open, draft and unmerged.
 
 **Research candidate:** *Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.*
 
@@ -90,6 +90,16 @@ The successful corrective campaign [run #25](https://github.com/trilochan-prabak
 - [Phase 14 plan](research/phase-14/phase-14-plan.md)
 - [Phase 14 TCP trace reconciler](research/phase-14/summarize_tcp_trace.py)
 - [Phase 14 workflow](../.github/workflows/v5-phase14-varnish-t2-tcp-trace.yml)
+
+### Phase 15 — PR-triggered rerun and cross-run evidence reconciliation — complete
+
+All 18 workflows triggered by the latest PR commit completed successfully. The four Varnish T2 campaigns scheduled 480 attempts in total and produced 355 valid reports and 125 incomplete attempts; these are distinct experiments and must not be pooled as independent observations. Latest valid reports: Phase 11 86/120, Phase 12 82/120, Phase 13 106/120, Phase 14 81/120. The latest run-to-run differences are material and are retained rather than replacing earlier executions.
+
+The latest Phase 14 TCP artifact contains 11,923 packet metadata rows, zero reconciliation integrity errors, measured UTC alignment for 120 attempts, and backend/client payload observations in all 120 attempts. Runner-level barrier outcomes still include 39 incomplete attempts. Packet presence does not prove application consumption or Varnish internal buffering/waiter state.
+
+The separate Trickster instrumentation run directly recorded ten follower registrations across five T2 trials, all before origin gate release. Registration is direct call-site evidence, not proof of complete stream delivery. Instrumented/uninstrumented functional outcomes matched in this small comparison; latency deltas are descriptive only.
+
+See the [Phase 15 cross-run stability and evidence reconciliation audit](research/phase-15/phase-15-cross-run-stability-and-evidence-reconciliation-2026-12-22.md) for run IDs, artifact digests, per-cell outcomes and interpretation limits. The next research priority is per-attempt reconciliation of runner, origin and TCP timelines, followed by a claim-driven audit of unsupported E01–E10 × proxy × phase cells.
 
 ## Research interpretation and limitations
 
