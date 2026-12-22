@@ -1,7 +1,7 @@
 # REMNANT V5 — Phase 14 Plan
 
 **Phase:** 14 — Varnish T2 synchronized backend/client TCP delivery trace  
-**Status:** First execution and first correction failed; workflow syntax/extraction command repaired; validation rerun pending  
+**Status:** Three executions attempted; packet extraction still failing; /tmp staging correction pending validation  
 **Date opened:** 2026-12-22  
 **Depends on:** Phase 13 balanced-order replication
 
@@ -67,4 +67,4 @@ The phase is complete only if the workflow:
 
 ## First execution audit — 2026-12-22
 
-See [Phase 14 execution and evidence audit](phase-14-execution-and-evidence-audit-2026-12-22.md). All 120 schedules ran and balanced ordering was preserved. tcpdump recorded 10,820 packets with zero kernel drops, but offline tshark extraction failed on PCAP read permissions; the TSV is empty and no packet-path conclusion is available. The artifact was retained, including all partial/incomplete attempt records. A first correction using privileged tshark also failed (run #11); that approach was superseded. The current workflow parses as the runner after transferring PCAP ownership and mode 0644, uses an explicit tab separator, fails immediately on extraction errors, and rejects an empty TSV. A malformed duplicate tail in the workflow file was also removed. Phase 14 remains open pending a successful rerun and artifact audit.
+See [Phase 14 execution and evidence audit](phase-14-execution-and-evidence-audit-2026-12-22.md). All 120 schedules ran and balanced ordering was preserved. tcpdump recorded 10,820 packets with zero kernel drops, but offline tshark extraction failed on PCAP read permissions; the TSV is empty and no packet-path conclusion is available. The artifact was retained, including all partial/incomplete attempt records. A first correction using privileged tshark also failed (run #11). Run #16 then showed that runner ownership/mode 0644 did not resolve tshark's workspace-path read denial, despite a successful campaign. The current follow-up stages the PCAP under /tmp with explicit runner ownership, records path permissions, checks readability, and parses the staged copy. This remains unvalidated. Phase 14 remains open pending a successful rerun and artifact audit.
