@@ -220,7 +220,12 @@ def main() -> None:
     counts = collections.Counter(e.get("remnant_event") for e in events)
     cells = []
     for scenario_path in args.scenario:
-        cell = args.artifact_root / scenario_path.stem.replace(".example", "")
+        # Workflow cell labels intentionally omit the diagnostic fixture suffix.
+        # Resolve that stable label explicitly instead of looking beside the scenario filename.
+        cell_name = scenario_path.stem.replace("-large-first-chunk", "")
+        cell = args.artifact_root / cell_name
+        if not cell.is_dir():
+            fail(f"{scenario_path.name}: artifact cell directory not found: {cell}")
         cells.append(verify_scenario(cell, scenario_path, events))
     result = {
         "schema_version": "1.0.0",
