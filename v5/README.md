@@ -95,11 +95,17 @@ The successful corrective campaign [run #25](https://github.com/trilochan-prabak
 
 All 18 workflows triggered by the latest PR commit completed successfully. The four Varnish T2 campaigns scheduled 480 attempts in total and produced 355 valid reports and 125 incomplete attempts; these are distinct experiments and must not be pooled as independent observations. Latest valid reports: Phase 11 86/120, Phase 12 82/120, Phase 13 106/120, Phase 14 81/120. The latest run-to-run differences are material and are retained rather than replacing earlier executions.
 
-The latest Phase 14 TCP artifact contains 11,923 packet metadata rows, zero reconciliation integrity errors, measured UTC alignment for 120 attempts, and backend/client payload observations in all 120 attempts. Runner-level barrier outcomes still include 39 incomplete attempts. Packet presence does not prove application consumption or Varnish internal buffering/waiter state.
+The latest Phase 14 TCP artifact contains 11,923 packet metadata rows, zero reconciliation integrity errors, measured UTC alignment for 120 attempts, and nonzero TCP segment-payload observations on the monitored backend and client-facing tuples in all 120 attempts. These are not decoded HTTP body observations. Runner-level barrier outcomes still include 39 incomplete attempts. Packet presence does not prove application consumption or Varnish internal buffering/waiter state.
 
 The separate Trickster instrumentation run directly recorded ten follower registrations across five T2 trials, all before origin gate release. Registration is direct call-site evidence, not proof of complete stream delivery. Instrumented/uninstrumented functional outcomes matched in this small comparison; latency deltas are descriptive only.
 
 See the [Phase 15 cross-run stability and evidence reconciliation audit](research/phase-15/phase-15-cross-run-stability-and-evidence-reconciliation-2026-12-22.md) for run IDs, artifact digests, per-cell outcomes and interpretation limits. The next research priority is per-attempt reconciliation of runner, origin and TCP timelines, followed by a claim-driven audit of unsupported E01–E10 × proxy × phase cells.
+
+### Phase 16 — Per-attempt runner/TCP chronology audit — complete
+
+A new offline reconciler was tested against both the earlier successful Phase 14 run #25 and the latest PR-triggered Phase 14 artifact. In the latest run, 39 attempts missed the five-second T2 barrier; all 39 had nonzero TCP segment-payload observations on the published port 8084 tuple. In 35/39, the runner recorded `response_chunk_observed` only 1.186–1.686 ms after `schedule_observation_failed`; none emitted `leader_first_chunk_observed`. The earlier run showed the same event-order pattern in 13/15 timeouts.
+
+This narrows the observation to late body-stream reads relative to the runner's five-second deadline. TCP metadata does not decode HTTP body bytes, and the capture host clock is not independently calibrated to process clocks; no internal Varnish mechanism is inferred. See the [Phase 16 per-attempt chronology audit](research/phase-16/phase-16-per-attempt-runner-tcp-chronology-audit-2026-12-22.md) and [reconciliation script](research/phase-16/reconcile_tcp_attempts.py).
 
 ## Research interpretation and limitations
 
