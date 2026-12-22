@@ -105,6 +105,6 @@ The first run is one bounded execution. A second execution with a different rand
 - [Route matrix generator](generate_route_matrix.py)
 - [Corrected attempt reconciler](summarize_route_matrix.py)
 - [Workflow](../../../.github/workflows/v5-phase18-route-control.yml)
-- [Direct-origin Compose override](../../../adapters/varnish/compose.phase18-direct-origin.yaml)
+- [Direct-origin Compose override](../../adapters/varnish/compose.phase18-direct-origin.yaml)
 
 The corrected reconciler uses response-header and first-body-chunk events from the same runner task for pass latency, and reports late client-chunk observations separately. The initial workflow's wait-entry-based latency field is superseded by this audit.
