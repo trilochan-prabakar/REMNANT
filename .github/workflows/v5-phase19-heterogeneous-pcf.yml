@@ -11,7 +11,7 @@ on:
       - "v5/runner-rust/**"
       - "v5/origin-go/**"
       - "v5/analysis-python/**"
-      - "v5/research/phase-1/examples/E10-*-progressive-t2.example.yaml"
+      - "v5/research/phase-1/examples/E10-*-progressive-t2*.example.yaml"
       - ".github/workflows/v5-phase19-heterogeneous-pcf.yml"
   pull_request:
     paths:
@@ -23,7 +23,7 @@ on:
       - "v5/runner-rust/**"
       - "v5/origin-go/**"
       - "v5/analysis-python/**"
-      - "v5/research/phase-1/examples/E10-*-progressive-t2.example.yaml"
+      - "v5/research/phase-1/examples/E10-*-progressive-t2*.example.yaml"
       - ".github/workflows/v5-phase19-heterogeneous-pcf.yml"
 
 permissions:
@@ -61,8 +61,8 @@ jobs:
           cargo clippy --manifest-path v5/runner-rust/Cargo.toml --all-targets -- -D warnings
           ruff check v5/analysis-python/remnant_analysis v5/analysis-python/tests
           pytest v5/analysis-python
-          cargo run --manifest-path v5/runner-rust/Cargo.toml -- validate --scenario v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml
-          cargo run --manifest-path v5/runner-rust/Cargo.toml -- validate --scenario v5/research/phase-1/examples/E10-all-ineligible-progressive-t2.example.yaml
+          cargo run --manifest-path v5/runner-rust/Cargo.toml -- validate --scenario v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml
+          cargo run --manifest-path v5/runner-rust/Cargo.toml -- validate --scenario v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml
           python -m py_compile v5/adapters/trickster-instrumented/capture_provenance.py v5/adapters/trickster-instrumented/verify_pcf_events.py v5/adapters/trickster-instrumented/verify_heterogeneous_pcf.py v5/adapters/trickster-instrumented/compare_heterogeneous_pcf.py
           pytest -q v5/adapters/trickster-instrumented/tests
 
@@ -106,8 +106,8 @@ jobs:
               remnant-analyze "${args[@]}" || true
             fi
           }
-          run_cell v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml E10-mixed-eligibility-progressive-t2
-          run_cell v5/research/phase-1/examples/E10-all-ineligible-progressive-t2.example.yaml E10-all-ineligible-progressive-t2
+          run_cell v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml E10-mixed-eligibility-progressive-t2
+          run_cell v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml E10-all-ineligible-progressive-t2
 
       - name: Build isolated instrumented Trickster v2.2.0 and origin
         run: |
@@ -165,8 +165,8 @@ jobs:
               remnant-analyze "${args[@]}" || true
             fi
           }
-          run_cell v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml E10-mixed-eligibility-progressive-t2
-          run_cell v5/research/phase-1/examples/E10-all-ineligible-progressive-t2.example.yaml E10-all-ineligible-progressive-t2
+          run_cell v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml E10-mixed-eligibility-progressive-t2
+          run_cell v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml E10-all-ineligible-progressive-t2
 
       - name: Capture final instrumented logs and stop lab
         if: always()
@@ -182,8 +182,8 @@ jobs:
           python v5/adapters/trickster-instrumented/verify_heterogeneous_pcf.py \
             --artifact-root v5/adapters/trickster-instrumented/artifacts/pcf-instrumented \
             --proxy-log v5/adapters/trickster-instrumented/artifacts/pcf-instrumented/docker-compose.log \
-            --scenario v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2.example.yaml \
-            --scenario v5/research/phase-1/examples/E10-all-ineligible-progressive-t2.example.yaml \
+            --scenario v5/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v5/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
             --output v5/adapters/trickster-instrumented/artifacts/pcf-instrumented/heterogeneous-registration-verification.json
 
       - name: Verify instrumented/uninstrumented outcome and body equivalence
