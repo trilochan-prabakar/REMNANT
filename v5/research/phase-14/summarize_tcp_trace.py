@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Reconcile Phase 14 Varnish T2 packet metadata with runner/origin events."""
+"""Reconcile Phase 14 Varnish T2 packet metadata with runner/origin events.
+
+The workflow generates this TSV with an unprivileged tshark process after
+transferring the temporary capture to the runner account.
+"""
 from __future__ import annotations
 
 import argparse
