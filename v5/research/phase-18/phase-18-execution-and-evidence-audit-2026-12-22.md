@@ -1,7 +1,7 @@
 # Phase 18 — Execution and Evidence Audit
 
 **Date:** 2026-12-22  
-**Status:** First execution completed and artifact inspected; corrected timing reconciliation committed; randomized replication queued  
+**Status:** Complete — first execution and two same-seed repeat executions audited; PR-triggered checks passed  
 **Research question:** Does first-client-chunk observation differ between the direct-origin control and the pinned Varnish route under the same no-follower T2 fixture?
 
 ## 1. Execution provenance
@@ -99,7 +99,42 @@ Origin `origin_chunk_sent` records an origin-side write/flush event; it does not
 
 The first run is one bounded execution. A second execution with a different randomized block seed is being run as a replication. Its outcomes will be reported separately rather than pooled as 480 independent attempts.
 
-## 6. Reproduction and audit files
+## 6. Replication executions and evidence reconciliation
+
+Two additional Phase 18 workflow executions completed successfully on source commit `7569ab7b0fab65997d3de731fde93d8e6c53bbba`. Both completed the full 240-attempt matrix and uploaded artifacts. The push and pull-request workflows each reported success; all 20 PR-triggered V5 workflow runs on this commit completed successfully.
+
+| Execution | Workflow run | Artifact ID | ZIP size | ZIP SHA-256 | Varnish T2 passes |
+|---|---:|---:|---:|---|---:|
+| First execution (seed 20261223) | [51129433089](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51129433089) | 17578757469 | 2,221,120 | `9c9fa5842621f0f91f2d431839c8595e770a79180eb18af4ccd6d6b74e2f18b5` | 73/120 |
+| Repeat execution — push (seed 20261224) | [51135252142](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51135252142) | 17581600147 | 2,334,795 | `5b6000e94084eaefc514b539ce4817d76b50ee1e77ac540f6fa01ee84fef9fd3` | 103/120 |
+| Repeat execution — pull request (seed 20261224) | [51135271609](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51135271609) | 17580921195 | 2,237,271 | `45ba2638f0f45d536485392bc9535bd19b1c47369b3aad3895fe944d6ad67ee7` | 77/120 |
+
+Both repeat executions had 120/120 direct-origin passes. Their Varnish outcomes were:
+
+| First chunk | Push repeat | Pull-request repeat |
+|---|---:|---:|
+| 8 KiB | 20/30 | 19/30 |
+| 16 KiB | 24/30 | 6/30 |
+| 24 KiB | 29/30 | 22/30 |
+| 32 KiB | 30/30 | 30/30 |
+| **Total** | **103/120** | **77/120** |
+
+Each repeat artifact contains 240 attempt rows, 30 complete eight-cell blocks, 120 direct-origin and 120 Varnish route assignments, and the expected per-cell execution-position balance. All 240 route manifests, provenance manifests, run manifests and schedule-execution records were parsed and checked. All attempts retained runner and origin event files; all route manifests identify the pinned Varnish image digest. The two workflow runs used distinct controlled-origin image IDs, while retaining the same pinned Varnish image. Both workflow summaries reported zero integrity errors.
+
+The push repeat retained 223 analysis reports and 17 incomplete attempts; the pull-request repeat retained 197 analysis reports and 43 incomplete attempts. Every incomplete attempt in both artifacts failed at the same T2 first-client-body-chunk observation barrier. Incomplete attempts remain in the scheduled denominators and are not recast as correctness failures.
+
+**Schedule-independence qualification:** both repeat workflows used seed `20261224` and their generated schedule files have the same SHA-256 (`d5ecf29c3f6442d58a00ad3c262b005b09571525f73fb12f91e7e6463528b2dd`). They are two separate executions of the same seeded order, not two independently randomized schedules. The original execution used seed `20261223`. Results are therefore reported separately; no 720-attempt pooled estimate or independent-sample claim is made.
+
+### Phase 18 conclusion
+
+Across all three executions, the direct-origin control passed 120/120 attempts each time. The Varnish route showed repeatable but variable T2 observation-timeout behavior: 73/120 in the first execution, 103/120 in the push repeat and 77/120 in the pull-request repeat. The 32 KiB Varnish cell passed 30/30 in all three executions; smaller-size outcomes varied, particularly at 16 KiB. This supports a bounded route-associated observation in the pinned fixture, not a deterministic chunk-size threshold.
+
+The contrast remains limited to the controlled origin, runner, pinned Varnish 9.1.0 image, Compose topology, no-follower T2 scenarios and five-second observation deadline. It does not identify an internal Varnish mechanism, establish a product defect, or support a production timeout recommendation.
+
+Phase 18 execution, replication review, artifact reconciliation and documentation closeout are complete.
+
+## 7. Reproduction and audit files
+
 
 - [Phase 18 design and reproduction plan](phase-18-design-and-reproduction-plan-2026-12-22.md)
 - [Route matrix generator](generate_route_matrix.py)
