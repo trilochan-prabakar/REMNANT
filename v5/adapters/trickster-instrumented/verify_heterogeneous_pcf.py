@@ -40,6 +40,11 @@ def fail(message: str) -> None:
     raise SystemExit(message)
 
 
+def artifact_cell_name(scenario_path: Path) -> str:
+    """Map diagnostic fixture names to the stable workflow artifact directory."""
+    return scenario_path.stem.replace("-large-first-chunk", "")
+
+
 def verify_scenario(cell: Path, scenario_path: Path, proxy_events: list[dict]) -> dict:
     scenario = yaml.safe_load(scenario_path.read_text(encoding="utf-8"))
     report_path = cell / "analysis-report.json"
@@ -222,7 +227,7 @@ def main() -> None:
     for scenario_path in args.scenario:
         # Workflow cell labels intentionally omit the diagnostic fixture suffix.
         # Resolve that stable label explicitly instead of looking beside the scenario filename.
-        cell_name = scenario_path.stem.replace("-large-first-chunk", "")
+        cell_name = artifact_cell_name(scenario_path)
         cell = args.artifact_root / cell_name
         if not cell.is_dir():
             fail(f"{scenario_path.name}: artifact cell directory not found: {cell}")
