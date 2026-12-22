@@ -42,7 +42,21 @@ def fail(message: str) -> None:
 
 def verify_scenario(cell: Path, scenario_path: Path, proxy_events: list[dict]) -> dict:
     scenario = yaml.safe_load(scenario_path.read_text(encoding="utf-8"))
-    report = json.loads((cell / "analysis-report.json").read_text(encoding="utf-8"))
+    report_path = cell / "analysis-report.json"
+    if not report_path.is_file():
+        execution_path = cell / "schedule-execution.json"
+        execution = json.loads(execution_path.read_text(encoding="utf-8")) if execution_path.is_file() else {}
+        failures = []
+        for event_file in sorted(cell.glob("trial-*.jsonl")):
+            for event in jsonl(event_file):
+                if event.get("event_type") == "schedule_observation_failed":
+                    failures.append(event.get("payload", {}).get("reason", "unspecified schedule observation failure"))
+        reason = "; ".join(dict.fromkeys(failures)) or "no recipient analysis report was produced"
+        fail(
+            f"{scenario['scenario_id']}: incomplete schedule evidence; "
+            f"runner_exit_code={execution.get('runner_exit_code', 'unknown')}; {reason}"
+        )
+    report = json.loads(report_path.read_text(encoding="utf-8"))
     summary = report["summary"]
     cohort = scenario["cohort"]
     leader = cohort["leader"]
