@@ -333,6 +333,12 @@ pub async fn execute(
                         Err(error) => return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await,
                     };
                     events.emit("leader_headers_observed", Some(&leader_id), None, json!({"status":header_info.status}))?;
+                    events.emit("t2_first_chunk_wait_started", Some(&leader_id), None, json!({
+                        "barrier":"leader_first_client_body_chunk",
+                        "timeout_ms":scenario.timeouts_ms.follower_observation,
+                        "leader_response_headers_observed":true,
+                        "origin_first_chunk_event_observed":true
+                    }))?;
                     let first_info = match wait_signal(first_rx, scenario.timeouts_ms.follower_observation, "leader client first body chunk before T2 followers").await {
                         Ok(value) => value,
                         Err(error) => return fail_trial(TrialFailure { client: &client, base: control_url, token, experiment_id: &experiment_id, output_dir, trial_id: &trial_id, phase: phase.as_str(), events: &events }, error).await,
