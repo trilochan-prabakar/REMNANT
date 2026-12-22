@@ -90,3 +90,33 @@ The capture file was 1,059,944 bytes before cleanup. The artifact contains no us
 ### Follow-up extraction correction
 
 Commit `6ab12e75c6a8a2a5d2088af3baeca87f4da100b3` stages the temporary PCAP at `/tmp/remnant-phase14-host-traffic.pcap` using `sudo install` with explicit runner ownership and mode, logs path permissions with `namei`/ `stat`, checks runner readability, and then invokes tshark against the staged path. This isolates the next test from the repository-workspace path. It is a diagnostic correction, not yet validated; Phase 14 remains incomplete.
+
+
+
+## Successful corrective execution — 2026-12-22 (run #25)
+
+**Execution:** [GitHub Actions run #25](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51088385451)  
+**Source revision:** a5913ea9d06cd7f647349fe4bf0cbec63e8827ff  
+**Artifact ID:** 17561345592  
+**Artifact ZIP SHA-256:** 83b73573fecd21d3ec5b21e45e48066ab97c362a84e8d4e7811e6f1bc409e78b
+
+All ten workflow steps passed. The campaign executed all 120 scheduled attempts in 30 balanced-order blocks; reconciliation and artifact upload passed. The downloaded artifact was independently inspected:
+
+- 953 files; 30 attempt directories.
+- tcp-packets.tsv present, 1,119,513 bytes and 11,518 packet metadata rows (plus header).
+- No raw PCAP retained.
+- Machine-readable summary reports metadata_present=true and zero integrity errors.
+- tcpdump: 11,518 packets captured, 13,529 received by filter, zero dropped by kernel.
+- TSV SHA-256: 7de2db7c2d614577cf49f0925fbae6eca72e2bb9a99cc49e621b9300540bbb22.
+- Clock alignment: 120 samples; min 1.038 ms, median 1.327 ms, max 2.94 ms.
+
+| First chunk | Valid reports | Incomplete / barrier timeouts | Backend payload observed | Client payload observed | Both paths observed |
+|---|---:|---:|---:|---:|---:|
+| 8 KiB | 26/30 | 4 | 29/30 | 29/30 | 29/30 |
+| 16 KiB | 23/30 | 7 | 30/30 | 30/30 | 30/30 |
+| 24 KiB | 26/30 | 4 | 30/30 | 30/30 | 30/30 |
+| 32 KiB | 30/30 | 0 | 30/30 | 30/30 | 30/30 |
+
+The first 8 KiB attempt had neither backend nor client payload metadata observed within its reconciled interval; this remains an explicit observation, not an assumed absence of all network activity. All other attempts show payload observations on both paths. Capture on the any interface can observe packets more than once; segment counts are observations, not unique wire counts. Packet metadata does not establish Varnish internal buffering, waiter/fetch state, or a product defect. The summary's runner_body_bytes_observed field is event-derived and is not a literal byte count.
+
+**Disposition:** Phase 14 completion gate is satisfied. Earlier extraction failures remain documented and preserved; run #25 is the successful corrective execution and the artifact was inspected.
