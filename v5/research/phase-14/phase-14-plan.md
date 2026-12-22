@@ -1,7 +1,7 @@
 # REMNANT V5 — Phase 14 Plan
 
 **Phase:** 14 — Varnish T2 synchronized backend/client TCP delivery trace  
-**Status:** Prepared for execution  
+**Status:** First execution completed; packet extraction failed; corrective rerun pending  
 **Date opened:** 2026-12-22  
 **Depends on:** Phase 13 balanced-order replication
 
@@ -63,3 +63,8 @@ The phase is complete only if the workflow:
 4. reconciles all attempt directories and clock-offset samples;
 5. uploads runner/origin logs, packet metadata, capture diagnostics and a machine-readable summary.
 
+
+
+## First execution audit — 2026-12-22
+
+See [Phase 14 execution and evidence audit](phase-14-execution-and-evidence-audit-2026-12-22.md). All 120 schedules ran and balanced ordering was preserved. tcpdump recorded 10,820 packets with zero kernel drops, but offline tshark extraction failed on PCAP read permissions; the TSV is empty and no packet-path conclusion is available. The artifact was retained, including all partial/incomplete attempt records. The corrective workflow uses privileged tshark reading. Phase 14 remains open pending a successful rerun and artifact audit.
