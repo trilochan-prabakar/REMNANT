@@ -33,7 +33,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
-    out = args.output_dir
+    out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
 
     cells: list[dict] = []
