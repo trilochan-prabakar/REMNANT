@@ -79,6 +79,11 @@ def verify_scenario(cell: Path, scenario_path: Path, proxy_events: list[dict]) -
                 fail(f"{trial_id}: {recipient_id} expected {outcome}/complete, got {rows[recipient_id]}")
         if rows[leader["recipient_id"]]["outcome"] != "inconclusive":
             fail(f"{trial_id}: leader must remain a baseline/inconclusive row")
+        for rid, row in rows.items():
+            if row["completion"] != "complete" or row.get("status_code") != 200 or not row.get("body_bytes"):
+                fail(f"{trial_id}: {rid} did not deliver a complete HTTP 200 body")
+            if row.get("body_sha256") != row.get("expected_body_sha256"):
+                fail(f"{trial_id}: {rid} body digest differs from its scenario-defined representation")
 
         barrier = next((e for e in runner if e["event_type"] == "t2_client_first_chunk_barrier_observed"), None)
         if not barrier or barrier.get("payload", {}).get("client_first_chunk_visibility_required") is not True:
@@ -99,6 +104,11 @@ def verify_scenario(cell: Path, scenario_path: Path, proxy_events: list[dict]) -
         if len(release_events) < 1:
             fail(f"{trial_id}: origin evidence has no chunk_gate_released event")
         first_release = min(timestamp(e["occurred_at_utc"]) for e in release_events)
+        origin_by_runner_request = {
+            e.get("payload", {}).get("runner_request_id"): e
+            for e in origin if e["event_type"] == "origin_request_received"
+            and e.get("payload", {}).get("runner_request_id")
+        }
 
         experiment_ids = {e.get("experiment_id") for e in runner if e.get("experiment_id")}
         if len(experiment_ids) != 1:
@@ -114,6 +124,9 @@ def verify_scenario(cell: Path, scenario_path: Path, proxy_events: list[dict]) -
         if len(sessions) != 1:
             fail(f"{trial_id}: expected one leader PCF session event, got {len(sessions)}")
         session = sessions[0]
+        leader_origin = origin_by_runner_request.get(leader_request)
+        if not leader_origin or rows[leader["recipient_id"]].get("origin_response_id") != leader_origin.get("request_id"):
+            fail(f"{trial_id}: leader origin request cannot be cross-correlated")
         leader_regs = [e for e in trial_proxy if e.get("remnant_event") == "pcf_client_registered"
                        and e.get("remnant_request_id") == leader_request
                        and e.get("remnant_recipient_id") == leader["recipient_id"]]
@@ -133,10 +146,20 @@ def verify_scenario(cell: Path, scenario_path: Path, proxy_events: list[dict]) -
                              and e.get("remnant_recipient_id") == rid]
             shared = [e for e in registrations if e.get("remnant_flight_id_hash") == session.get("remnant_flight_id_hash")]
             eligible = expected[rid] == "correct_reuse"
-            if eligible and len(shared) != 1:
-                fail(f"{trial_id}: eligible follower {rid} lacks exactly one direct registration with leader flight")
-            if not eligible and shared:
-                fail(f"{trial_id}: ineligible follower {rid} registered with leader flight")
+            origin_event = origin_by_runner_request.get(request_id)
+            origin_id = rows[rid].get("origin_response_id")
+            if eligible:
+                if origin_event is not None or origin_id != rows[leader["recipient_id"]].get("origin_response_id"):
+                    fail(f"{trial_id}: eligible follower {rid} unexpectedly used an independent origin request")
+                if len(shared) != 1 or not str(shared[0].get("remnant_role", "")).startswith("follower"):
+                    fail(f"{trial_id}: eligible follower {rid} lacks exactly one direct registration with leader flight")
+            else:
+                if origin_event is None or origin_id != origin_event.get("request_id"):
+                    fail(f"{trial_id}: ineligible follower {rid} lacks a distinct correlated origin request")
+                if origin_id == rows[leader["recipient_id"]].get("origin_response_id"):
+                    fail(f"{trial_id}: ineligible follower {rid} reused the leader origin response")
+                if shared:
+                    fail(f"{trial_id}: ineligible follower {rid} registered with leader flight")
             if len(registrations) > 1:
                 fail(f"{trial_id}: duplicate AddClient registrations for {rid}: {len(registrations)}")
             for event in registrations:
