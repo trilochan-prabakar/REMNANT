@@ -71,7 +71,7 @@ The latest PR-triggered run completed all 120 scheduled attempts and produced pa
 - 11,923 packet metadata rows; no reconciliation integrity errors.
 - Clock alignment: 120 samples; minimum 0.774 ms, median 1.097 ms, maximum 2.682 ms.
 - No raw PCAP retained in the artifact.
-- Backend and client TCP payload observations were present in all 30/30 attempts in each chunk-size cell.
+- Nonzero TCP segment-payload observations were present on the monitored backend and client-facing tuples in all 30/30 attempts in each chunk-size cell. The retained metadata does not decode HTTP response-body bytes.
 - Valid runner reports: 8 KiB 10/30, 16 KiB 20/30, 24 KiB 21/30, 32 KiB 30/30; 39 attempts were incomplete/barrier timeouts.
 - Origin first-chunk flush events were recorded in all 30 attempts per size.
 
