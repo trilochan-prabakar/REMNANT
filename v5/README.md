@@ -123,13 +123,15 @@ All 320 attempts observed leader headers and an origin first-chunk write/flush e
 
 The execution audit records both artifact IDs, SHA-256 digests, per-cell results and interpretation limits. The result is diagnostic, not a production timeout recommendation.
 
-### Phase 18 — Direct-origin versus Varnish first-chunk route control — first execution audited; replication underway
+### Phase 18 — Direct-origin versus Varnish first-chunk route control — complete
 
-The first 240-attempt execution compared four no-follower T2 first-chunk sizes (8/16/24/32 KiB) across direct-origin and pinned Varnish 9.1.0 routes. All 120 direct-origin attempts passed. Varnish passed 73/120: 8 KiB 8/30, 16 KiB 12/30, 24 KiB 23/30 and 32 KiB 30/30. All 47 Varnish timeouts occurred at the T2 first-client-body-chunk barrier after response headers had been observed.
+Phase 18 is complete. Three 240-attempt executions compared four no-follower T2 first-chunk sizes (8/16/24/32 KiB) across direct-origin and pinned Varnish 9.1.0 routes. Direct-origin passed 120/120 in every execution. Varnish passed 73/120 in the first execution, 103/120 in the push repeat and 77/120 in the pull-request repeat. The 32 KiB Varnish condition passed 30/30 in all three; smaller-size outcomes varied, particularly at 16 KiB.
 
-The raw event audit rejected the initial wait-entry-based latency calculation because the request task can read the first body chunk before the coordinator emits that later marker. The corrected reconciler measures response-header-to-first-body-chunk time from two events in the same runner request task, and separately records client chunks observed after the timeout. Forty of the 47 Varnish timeouts had a client body-chunk read recorded about 1.3 ms after the timeout; seven had no such event before cleanup.
+Both repeat artifacts were downloaded and independently reconciled: 240 attempt rows each, complete 30 × 8 block matrices, balanced execution positions, all route/provenance/run/schedule manifests parsed, all runner and origin event files present, pinned Varnish image identity consistent, and zero integrity errors. Incomplete attempts remain in their scheduled denominators and were all T2 first-client-body-chunk observation timeouts.
 
-The first execution's 240 rows, route manifests, scenario snapshots and provenance were independently reconciled with zero integrity errors. The second execution uses a different randomized seed and is reported separately, not pooled with the first run.
+The two repeat workflows used the same seed (20261224) and identical generated schedule hash. They are separate executions of the same seeded order, not independent randomized schedules; they are reported separately and not pooled. The original execution used seed 20261223.
+
+The corrected timing analysis uses response-header and first-body-chunk events from the same runner request task. The earlier coordinator wait-entry-based latency calculation was rejected. The result is a bounded observation of the Varnish-path/topology interaction in this pinned fixture; it does not identify an internal Varnish mechanism, establish a product defect or support a production timeout recommendation.
 
 - [Phase 18 design and reproduction plan](research/phase-18/phase-18-design-and-reproduction-plan-2026-12-22.md)
 - [Phase 18 execution and evidence audit](research/phase-18/phase-18-execution-and-evidence-audit-2026-12-22.md)
@@ -137,8 +139,6 @@ The first execution's 240 rows, route manifests, scenario snapshots and provenan
 - [Corrected attempt-level route reconciler](research/phase-18/summarize_route_matrix.py)
 - [Phase 18 GitHub Actions workflow](../.github/workflows/v5-phase18-route-control.yml)
 - [Direct-origin Compose port override](../adapters/varnish/compose.phase18-direct-origin.yaml)
-
-The finding is limited to this pinned synthetic fixture and the added Varnish-path/topology interaction. It does not establish an internal Varnish mechanism, a product defect or a production timeout recommendation.
 
 ## Research interpretation and limitations
 
