@@ -105,10 +105,10 @@ jobs:
               --config compose.yaml
               --config default.vcl
             )
-            for scenario in ${scenarios[@]}; do
+            for scenario in "${scenarios[@]}"; do
               args+=(--scenario "$scenario")
             done
-            bash v5/adapters/run-phase6-schedule.sh ${args[@]}
+            bash v5/adapters/run-phase6-schedule.sh "${args[@]}"
           done
 
       - name: Reconcile every attempt and preserve incomplete trials
