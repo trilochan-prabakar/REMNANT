@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 import importlib.util
 from pathlib import Path
 
@@ -14,6 +15,6 @@ def test_expected_phase_and_outcomes_are_proxy_specific():
     assert MODULE.EXPECTED[("trickster", "E10_P20_MIXED_T2")][1]["follower-same-tenant"] == "correct_reuse"
 
 def test_every_follower_has_a_predeclared_safe_outcome():
-    for (_, _), (_, outcomes) in MODULE.EXPECTED.items():
+    for _, outcomes in MODULE.EXPECTED.values():
         assert len(outcomes) == 2
         assert all(value in {"correct_reuse", "correct_fallback", "correct_partition"} for value in outcomes.values())
