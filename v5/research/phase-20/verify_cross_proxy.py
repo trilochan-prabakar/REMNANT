@@ -1,6 +1,7 @@
 """Independent recipient-level audit for the Phase 20 cross-proxy campaign."""
 
 from __future__ import annotations
+
 import argparse
 import collections
 import json
