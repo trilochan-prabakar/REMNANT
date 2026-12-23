@@ -420,11 +420,11 @@ Read [Security and limitations](docs/security-and-limitations.md) before interpr
 
 **Latest published release: [REMNANT v4.0.0 — PRISM-Cache](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v4.0.0).** V4 is merged into `main`, tagged as `v4.0.0`, and publicly released on 7 December 2026. The tag resolves to the release commit. The final V4 CI workflow passed all nine jobs; Nginx and Varnish validation workflows also passed.
 
-V1, V2 and V3 remain preserved. V4 closes the agreed implementation and release scope while explicitly documenting the limits of the exploratory real-proxy matrix and the independent reviews/reproduction that remain future work. Future V5 work is intentionally not pre-scoped; it should follow additional research and evaluation rather than an arbitrary feature checklist.
+V1, V2 and V3 remain preserved. V4 closes the agreed implementation and release scope while explicitly documenting the limits of the exploratory real-proxy matrix and the independent reviews/reproduction that remain future work. Further work beyond the released REMNANT V4 scope is intentionally not pre-scoped; it should follow additional research and evaluation rather than an arbitrary feature checklist.
 
-### V5 research status
+### REMNANT V4 research continuation
 
-REMNANT V5 Phase 10 repository-side research preparation is complete. The V5 implementation and evidence are organized across the Go controlled origin, Rust runner, Python recipient oracle and selected proxy adapters. The bounded experiments cover NGINX, Squid, Trickster, Varnish and Apache Traffic Server, with explicit configuration and phase limitations.
+The REMNANT V4 research continuation has completed Phases 1–20 and passed the Phase 21 evidence and claim audit. Its implementation and evidence are organized across the Go controlled origin, Rust runner, Python recipient oracle and selected proxy adapters. The bounded experiments cover NGINX, Squid, Trickster, Varnish and Apache Traffic Server, with explicit configuration and phase limitations.
 
 - **Phase 5:** Initial proxy adapters; 75 audited reports and 3,775 valid recipient rows.
 - **Phase 6:** Varnish 9.1.0 and Apache Traffic Server 10.2.1 integrations, T0 confirmatory controls and ATS open-read-retry controls.
@@ -432,7 +432,7 @@ REMNANT V5 Phase 10 repository-side research preparation is complete. The V5 imp
 - **Phase 8:** Five-repetition synthetic NGINX trusted-identity pilot and invalid-credential warm-cache control.
 - **Phase 9:** Frozen 30-repetition I01–I06 NGINX trusted-identity confirmatory campaign. I01–I04 met their expected recipient outcomes; I05 rejected all 30 invalid replays after warm-up with zero protected-origin requests; I06 reproduced 30/30 wrong-representation outcomes in the isolated claim-keyed negative control. The raw artifact was downloaded and independently audited.
 
-The consolidated research package is available in the [V5 README](v5/README.md) and [Phase 10 manuscript](v5/research/phase-10/remnant-v5-research-manuscript-2026-12-21.md). The [related-work update](v5/research/phase-10/phase-10-related-work-update-2026-12-21.md), [evidence and reproduction index](v5/research/phase-10/phase-10-evidence-and-reproduction-index-2026-12-21.md), and [final audit](v5/research/phase-10/phase-10-final-audit-2026-12-21.md) preserve the evidence and claim boundaries.
+The consolidated research package is available in the [V4 research README](v5/README.md) and [Phase 10 manuscript](v5/research/phase-10/remnant-v5-research-manuscript-2026-12-21.md). The [related-work update](v5/research/phase-10/phase-10-related-work-update-2026-12-21.md), [evidence and reproduction index](v5/research/phase-10/phase-10-evidence-and-reproduction-index-2026-12-21.md), and [final audit](v5/research/phase-10/phase-10-final-audit-2026-12-21.md) preserve the evidence and claim boundaries.
 
 These are synthetic, configuration-specific findings. Client-visible response correlation does not prove internal follower attachment; direct Trickster PCF registration evidence applies only to the instrumented AddClient call site and does not prove complete stream delivery. The full E01–E10 × proxy × phase matrix is not complete, and Varnish T2 remains unresolved.
 

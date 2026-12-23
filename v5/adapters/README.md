@@ -1,4 +1,4 @@
-# REMNANT V5 Proxy Adapters
+# REMNANT V4 Research — Proxy Adapters
 
 Adapters are version- and configuration-specific. A directory is not considered research-validated merely because its proxy starts.
 

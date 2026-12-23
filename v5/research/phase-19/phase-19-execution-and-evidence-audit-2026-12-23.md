@@ -1,4 +1,4 @@
-# REMNANT V5 — Phase 19 Execution and Evidence Audit
+# REMNANT V4 Research — Phase 19 Execution and Evidence Audit
 
 **Date:** 2026-12-23  
 **Status:** Complete — final workflow passed and artifact independently inspected  
@@ -10,7 +10,7 @@
 - Workflow conclusion: success; all 15 job steps completed successfully.
 - Source revision: `5ad298ce3516e6a8b02eff8c9a881b3c8144f6f2`
 - Artifact ID: `17588795338`
-- Artifact name: `remnant-v5-phase19-heterogeneous-trickster-pcf`
+- Artifact name: `remnant-v4-research-phase19-heterogeneous-trickster-pcf`
 - ZIP size: 145,743 bytes
 - Independently computed ZIP SHA-256: `867c663e96572791b09a711401bbb90caa4b7e6794149fdbe40a3182bd348677`
 

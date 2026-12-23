@@ -1,10 +1,10 @@
 # Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing
 
-**REMNANT V5 — Full Research Manuscript Draft**  
+**REMNANT V4 Research — Full Research Manuscript Draft**  
 **Version:** 2026-12-21  
 **Status:** Consolidated internal-review draft; not yet submitted or externally reviewed  
 **Authors:** To be finalized by the project owner before submission  
-**Primary implementation branch:** research/v5-phase-6-advanced-proxies
+**Primary implementation:** REMNANT V4 research continuation (tracked in PR #18)
 
 ---
 
@@ -12,7 +12,7 @@
 
 HTTP proxies and shared caches can collapse concurrent requests so that one upstream operation serves multiple recipients. This reduces origin load, but a response can be reused only when it is appropriate for each recipient. A cohort may contain requests that share a resource identifier while differing in application-level eligibility or representation context. Evaluating only origin request counts or cache-hit indicators can therefore miss recipient-visible correctness failures.
 
-We present REMNANT V5, a reproducible experimental framework for phase-controlled differential testing of concurrent HTTP response reuse. The framework combines a Go controlled origin, a Rust concurrent request runner and a Python deterministic recipient oracle. The oracle evaluates protocol reuse permission, declared application policy and representation compatibility separately. It checks each recipient's expected response body and preserves evidence grades that distinguish direct internal registration from client-visible correlation.
+We present REMNANT V4 Research, a reproducible experimental framework for phase-controlled differential testing of concurrent HTTP response reuse. The framework combines a Go controlled origin, a Rust concurrent request runner and a Python deterministic recipient oracle. The oracle evaluates protocol reuse permission, declared application policy and representation compatibility separately. It checks each recipient's expected response body and preserves evidence grades that distinguish direct internal registration from client-visible correlation.
 
 We report three bounded bodies of evidence. First, proxy adapter campaigns across NGINX, Squid, Trickster, Varnish and Apache Traffic Server exercise selected cache-key, Vary, Authorization, response-phase and mixed-eligibility conditions. Second, a cross-proxy E10 study includes eight valid five-trial cells (40 trials and 120 recipient rows) and a 100-trial-per-cell Varnish T1 baseline/tenant-key treatment comparison. In that Varnish comparison, the deliberately unpartitioned test VCL produced unauthorized reuse in all 100 mixed-cohort and all 100 all-ineligible trials; the tenant-partitioned VCL produced zero such trials in each cohort while retaining same-tenant reuse. Several Varnish T2 schedules remain intermittent or invalid and are not treated as correctness outcomes. Third, a separate NGINX trusted-identity campaign evaluated 30 repetitions each for honest same-tenant, honest cross-tenant, spoofed-tenant, spoofed-plan and unsafe claim-keyed negative-control cells, plus 30 invalid-credential warm-cache sequences. The trusted-identity cells met their predeclared recipient-level expectations in the captured synthetic environment; the unsafe negative control reproduced the predicted wrong-tenant representation in all 30 repetitions.
 
@@ -28,7 +28,7 @@ The correctness question is not simply whether a proxy performs one upstream req
 
 This distinction motivates a recipient-level evaluation. For each request in a logical concurrent cohort, the experiment must separately establish: (i) whether HTTP caching rules permit reuse, (ii) whether the declared application policy permits sharing with that recipient, and (iii) whether the delivered representation is the one expected for that recipient. It must also distinguish a response observed at a client from proof that the client joined an internal in-flight operation.
 
-REMNANT V5 implements this approach using deterministic scenarios, client-observable response-phase barriers, synthetic identities and canary bodies, a controlled origin, a concurrent runner and a deterministic analysis oracle. The framework is applied to selected configurations of five proxy families. A later, separate experiment adds a trusted-identity NGINX adapter to distinguish authenticated context from client-claimed headers.
+REMNANT V4 Research implements this approach using deterministic scenarios, client-observable response-phase barriers, synthetic identities and canary bodies, a controlled origin, a concurrent runner and a deterministic analysis oracle. The framework is applied to selected configurations of five proxy families. A later, separate experiment adds a trusted-identity NGINX adapter to distinguish authenticated context from client-claimed headers.
 
 The paper makes three contributions as implementation/evaluation claims:
 
@@ -120,7 +120,7 @@ These grades describe evidence type, not a probability. Only grade A supports a 
 
 ### 5.1 System architecture
 
-REMNANT V5 separates the origin, runner and analysis components:
+REMNANT V4 Research separates the origin, runner and analysis components:
 
 - **Go controlled origin:** separate data/control listeners, synthetic identity authority, response/header/body/chunk gates, and structured origin events.
 - **Rust runner:** concurrent leader/follower cohorts, deterministic phase scheduling, request/response capture, body digests and runner event JSONL.
@@ -275,7 +275,7 @@ Artifacts are retained in GitHub Actions and referenced by workflow/run identifi
 
 ## 10. Conclusion
 
-REMNANT V5 provides a controlled method for evaluating recipient-level correctness during selected concurrent HTTP response-reuse scenarios. Its results show that tested cache-key and identity-context treatments can materially change recipient-visible outcomes, and that a complete response or reduced origin-fetch count is not by itself evidence of correct reuse.
+REMNANT V4 Research provides a controlled method for evaluating recipient-level correctness during selected concurrent HTTP response-reuse scenarios. Its results show that tested cache-key and identity-context treatments can materially change recipient-visible outcomes, and that a complete response or reduced origin-fetch count is not by itself evidence of correct reuse.
 
 The strongest quantitative result is the 100-trial-per-cell Varnish T1 comparison: the deliberately tenant-unpartitioned test VCL produced unauthorized reuse in all trials in both mixed and all-ineligible cohorts, while the tenant-partitioned treatment produced none and preserved same-tenant reuse. The separate 30-repetition NGINX trusted-identity campaign met its predeclared outcomes and reproduced the wrong-representation behavior in the intentionally claim-keyed negative control. The cross-proxy pilot demonstrates implementation-specific response paths, while unresolved Varnish T2 and other unsupported schedules remain explicitly unvalidated.
 

@@ -1,12 +1,12 @@
-# REMNANT V5 — Research and Implementation
+# REMNANT V4 Research — Research and Implementation
 
-**Status:** Phases 19–20 are complete and artifact-audited. Phase 19 established bounded heterogeneous Trickster PCF AddClient registration evidence; Phase 20 completed 180/180 confirmatory trials and 540/540 valid recipient rows across six ATS/Trickster cells. Phases 21–22 are the final claim audit and manuscript/release-preparation closure. PR #18 remains open, draft and unmerged.
+**Status:** Phases 19–20 are complete and artifact-audited. Phase 21's final evidence and claim audit passed CI and its uploaded audit artifact confirms 20 indexed phases, 10 bounded claims, 180/180 Phase 20 trials, 540/540 recipient rows and zero broken README links. Phase 22 is the final manuscript, documentation and repository closure. PR #18 remains open, draft and unmerged.
 
 **Research candidate:** *Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.*
 
 ## Architecture
 
-V5 separates three responsibilities:
+The REMNANT V4 research implementation separates three responsibilities:
 
 | Language | Component | Responsibility |
 |---|---|---|

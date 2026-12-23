@@ -1,4 +1,4 @@
-name: REMNANT V5 Phase 21 Final Evidence and Claim Audit
+name: REMNANT V4 Research — Phase 21 Final Evidence and Claim Audit
 
 on:
   push:
@@ -44,7 +44,7 @@ jobs:
       - name: Upload Phase 21 audit results
         uses: actions/upload-artifact@v4
         with:
-          name: remnant-v5-phase21-final-evidence-audit
+          name: remnant-v4-research-phase21-final-evidence-audit
           path: v5/research/phase-21/phase21-audit-results.json
           if-no-files-found: error
           retention-days: 30

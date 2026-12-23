@@ -1,4 +1,4 @@
-name: REMNANT V5 Phase 20 Cross-Proxy Confirmatory Validation
+name: REMNANT V4 Research — Phase 20 Cross-Proxy Confirmatory Validation
 
 on:
   push:
@@ -141,7 +141,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: remnant-v5-phase20-cross-proxy-confirmatory
+          name: remnant-v4-research-phase20-cross-proxy-confirmatory
           path: v5/research/phase-20/artifacts/
           if-no-files-found: warn
           retention-days: 30

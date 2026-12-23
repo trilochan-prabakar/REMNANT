@@ -1,17 +1,17 @@
-# REMNANT V5 — Phase 21: Final Evidence and Claim Audit
+# REMNANT V4 Research — Phase 21: Final Evidence and Claim Audit
 
 **Status:** Protocol frozen; execution pending.  
-**Scope:** Repository-wide audit of the completed V5 research track through Phase 20. This is an evidence and wording audit, not a new proxy experiment.
+**Scope:** Repository-wide audit of the completed V4 research track through Phase 20. This is an evidence and wording audit, not a new proxy experiment.
 
 ## 1. Objectives
 
 1. Build a complete phase-by-phase evidence index for Phases 1–20.
 2. Maintain a claim ledger that separates recipient-visible outcomes, proxy-internal attachment evidence, interpretation and limitations.
 3. Verify every indexed evidence path exists in the branch.
-4. Verify internal links in the V5 README and adapter README.
+4. Verify internal links in the V4 research README and adapter README.
 5. Reconcile the machine-readable Phase 20 summary against its acceptance totals.
 6. Review the Phase 10 manuscript's publication status and novelty language.
-7. Confirm the repository's version boundary: V4.0.0 is the released project version; the active PR #18 work is the V5 research continuation.
+7. Confirm the repository's version boundary: V4.0.0 is the released project version; the active PR #18 work is the V4 research continuation.
 8. Record the PR #18 state without merging, closing or publishing anything.
 
 ## 2. Evidence model
@@ -30,7 +30,7 @@ Grade A is reserved for direct Trickster ProgressiveCollapseForwarder.AddClient 
 - `claims-ledger.yaml`: bounded claims, evidence type/grade, scope, allowed wording and prohibited extensions.
 - Phase 19 execution audit and Phase 20 execution audit.
 - Phase 20 machine-readable result summary.
-- V5 README and adapter README.
+- V4 research README and adapter README.
 - Phase 10 manuscript, related-work update and final audit.
 
 ## 4. Acceptance gates
@@ -41,7 +41,7 @@ Phase 21 closes only if:
 3. Every claim has evidence paths, a defined scope, explicit limitations and allowed wording.
 4. No claim upgrades client-visible outcomes into proof of internal attachment.
 5. Phase 20 totals reconcile to 180/180 trials and 540/540 valid recipient rows, with zero invalid rows/timeouts/unauthorized reuse.
-6. All internal links in the V5 README and adapter README resolve.
+6. All internal links in the V4 research README and adapter README resolve.
 7. The manuscript is still labelled an internal-review draft, not submitted or accepted.
 8. The V4/V5 version distinction is explicit.
 9. PR #18 remains open, draft and unmerged; no merge, release or tag operation is performed.

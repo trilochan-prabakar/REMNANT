@@ -1,4 +1,4 @@
-"""Validate the V5 final evidence index, claim ledger, Phase 20 totals and README links."""
+"""Validate the V4 research final evidence index, claim ledger, Phase 20 totals and README links."""
 from __future__ import annotations
 
 import argparse
@@ -67,7 +67,7 @@ def audit(root: Path) -> dict:
     if "not yet submitted" not in manuscript.lower() and "not submitted" not in manuscript.lower():
         raise ValueError("Phase 10 manuscript submission status is not explicitly internal/unsubmitted")
     root_readme = (root / "README.md").read_text(encoding="utf-8")
-    if "V4.0.0" not in root_readme or "V5" not in (root / "v5/README.md").read_text(encoding="utf-8"):
+    if "V4.0.0" not in root_readme or "V4 Research" not in (root / "v5/README.md").read_text(encoding="utf-8"):
         raise ValueError("V4/V5 version boundary is not explicit")
     return {
         "schema_version": "1.0.0",
@@ -78,7 +78,7 @@ def audit(root: Path) -> dict:
         "internal_links_checked": len(["v5/README.md", "v5/adapters/README.md"]),
         "broken_internal_links": 0,
         "manuscript_status": "internal-review draft; not submitted",
-        "version_boundary": "V4.0.0 released; PR #18 is V5 research continuation",
+        "version_boundary": "V4.0.0 released baseline; PR #18 is the V4 research continuation",
         "claim_boundary": "No universal proxy guarantee, production security claim, complete-stream claim from AddClient registration, or absolute novelty/priority claim.",
     }
 

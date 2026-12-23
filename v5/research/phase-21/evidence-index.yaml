@@ -1,5 +1,5 @@
 schema_version: "1.0.0"
-project: "REMNANT V5 research continuation"
+project: "REMNANT V4 research continuation"
 phase_count: 20
 phases:
   - id: 1

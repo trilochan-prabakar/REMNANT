@@ -1,4 +1,4 @@
-# REMNANT V5 — Phase 10 Final Audit and Closeout
+# REMNANT V4 Research — Phase 10 Final Audit and Closeout
 
 **Date:** 2026-12-21  
 **Phase:** 10 — Research synthesis, reproducibility package and publication preparation  
@@ -9,7 +9,7 @@
 
 **Phase 10 repository-side research preparation is complete.** The manuscript, focused related-work update, evidence/reproduction index and final project status are assembled in the repository. The manuscript is a consolidated internal-review draft, not a submitted, accepted or externally reviewed paper.
 
-This closeout does not merge PR #18, publish a V5 release, create a release tag, or claim independent external replication. PR #18 remains open, draft and unmerged.
+This closeout does not merge PR #18, publish a separate versioned release, create a release tag, or claim independent external replication. PR #18 remains open, draft and unmerged.
 
 ## 2. Deliverable audit
 
@@ -71,7 +71,7 @@ These remain external or follow-on activities and are not represented as complet
 - final author list and contribution statements;
 - target journal/conference selection and venue-specific formatting;
 - final human review of the manuscript and references;
-- public V5 release after explicit merge/release authorization.
+- public separate versioned release after explicit merge/release authorization.
 
 The original Varnish T2 mechanism and the broader unsupported proxy/phase matrix remain research limitations, not hidden closeout tasks.
 

@@ -1,4 +1,4 @@
-# REMNANT V5 — Phase 20 Execution and Evidence Audit
+# REMNANT V4 Research — Phase 20 Execution and Evidence Audit
 
 **Date:** 2026-12-23  
 **Status:** Complete — workflow passed; downloaded artifact independently inspected.
@@ -8,7 +8,7 @@
 - Workflow: [Phase 20 run #51348132604](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51348132604)
 - Conclusion: success; all job steps passed.
 - Source revision: `eb7f3c68c62dc6b0b4de3ab2bcd999c33028c4ce`
-- Artifact ID: `17668038810`; name: `remnant-v5-phase20-cross-proxy-confirmatory`
+- Artifact ID: `17668038810`; name: `remnant-v4-research-phase20-cross-proxy-confirmatory`
 - ZIP size: 986,707 bytes
 - ZIP SHA-256: `5a9ffdedb4227c5c826b771c7c03569508f6747dfb981096dd2514a443777802`
 

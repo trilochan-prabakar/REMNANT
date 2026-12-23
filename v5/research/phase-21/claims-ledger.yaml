@@ -111,7 +111,7 @@ claims:
       - "The first-ever method for HTTP request collapsing."
       - "A novel cache-coalescing algorithm."
   - id: C09
-    statement: "V4.0.0 is the released project version; the active research branch and PR #18 are the separate V5 research continuation."
+    statement: "V4.0.0 is the released baseline; PR #18 contains the ongoing REMNANT V4 research continuation."
     outcome_evidence: repository_release_and_branch_metadata
     attachment_evidence_grade: U
     scope: "GitHub V4.0.0 release, V5 README and PR #18 metadata."
