@@ -43,7 +43,7 @@ Phase 21 closes only if:
 5. Phase 20 totals reconcile to 180/180 trials and 540/540 valid recipient rows, with zero invalid rows/timeouts/unauthorized reuse.
 6. All internal links in the V4 research README and adapter README resolve.
 7. The manuscript is still labelled an internal-review draft, not submitted or accepted.
-8. The V4/V5 version distinction is explicit.
+8. The released V4 baseline and current V4 research scope are distinguished.
 9. PR #18 remains open, draft and unmerged; no merge, release or tag operation is performed.
 10. Python/Rust tests, lint and the independent audit script pass.
 

@@ -438,5 +438,5 @@ These are synthetic, configuration-specific findings. Client-visible response co
 
 **Publication status:** internal-review manuscript draft; not submitted, accepted or externally reviewed. Independent second-operator reproduction and external technical review remain outstanding.
 
-Work remains on [open draft PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18), which remains unmerged. No V5 public release or tag is created by Phase 10.
+Work remains on [open draft PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18), which remains unmerged. No separate public release or tag is created by Phase 10.
 See [CHANGELOG.md](CHANGELOG.md) for release history.

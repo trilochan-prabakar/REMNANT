@@ -85,4 +85,4 @@ The original Varnish T2 mechanism and the broader unsupported proxy/phase matrix
 
 ## 8. Final disposition
 
-**Phase 10 is closed for repository-side research synthesis and publication preparation.** The V5 research package is organized for internal technical review, with evidence provenance, claim boundaries and reproduction steps recorded. External publication and public release require separate authorization and review.
+**Phase 10 is closed for repository-side research synthesis and publication preparation.** The REMNANT V4 research package is organized for internal technical review, with evidence provenance, claim boundaries and reproduction steps recorded. External publication and public release require separate authorization and review.

@@ -194,4 +194,4 @@ Earlier Phase 20 validation failures occurred before proxy experiments and are n
 
 ## Pull request and release state
 
-All V5 work remains on [PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18). It must remain **open, draft and unmerged** unless explicit merge authorization is provided. Phase 10 did not create a public release or tag.
+All REMNANT V4 research work remains on [PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18). It must remain **open, draft and unmerged** unless explicit merge authorization is provided. Phase 10 did not create a public release or tag.
