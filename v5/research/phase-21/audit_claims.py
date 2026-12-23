@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate the V5 final evidence index, claim ledger, Phase 20 totals and README links."""
 from __future__ import annotations
 

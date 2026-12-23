@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 SPEC = importlib.util.spec_from_file_location("audit_claims", Path(__file__).resolve().parents[1] / "audit_claims.py")
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
@@ -19,8 +20,6 @@ def test_final_evidence_audit_passes():
 
 
 def test_phase20_result_summary_has_six_confirmatory_cells():
-    import json
-
     summary = json.loads((ROOT / "v5/research/phase-20/phase20-results-summary.json").read_text())
     assert len(summary["cells"]) == 6
     assert all(cell["valid_trials"] == 30 for cell in summary["cells"])
