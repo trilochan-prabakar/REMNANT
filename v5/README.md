@@ -1,6 +1,6 @@
 # REMNANT V5 — Research and Implementation
 
-**Status:** Phase 19 is complete and artifact-audited. Heterogeneous Trickster Progressive T2 cohorts each completed five instrumented and five uninstrumented repetitions; direct AddClient registration and recipient outcomes were correlated, and all 30 instrumented/uninstrumented recipient rows matched on outcome, completion, status, body digest and byte count. PR #18 remains open, draft and unmerged.
+**Status:** Phases 19–20 are complete and artifact-audited. Phase 19 established bounded heterogeneous Trickster PCF AddClient registration evidence; Phase 20 completed 180/180 confirmatory trials and 540/540 valid recipient rows across six ATS/Trickster cells. Phases 21–22 are the final claim audit and manuscript/release-preparation closure. PR #18 remains open, draft and unmerged.
 
 **Research candidate:** *Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.*
 
@@ -155,6 +155,32 @@ The result establishes direct registration at the instrumented call site and sam
 - [Phase 19 protocol](research/phase-19/phase-19-heterogeneous-trickster-pcf-registration-plan-2026-12-23.md)
 - [Phase 19 execution and evidence audit](research/phase-19/phase-19-execution-and-evidence-audit-2026-12-23.md)
 - [Phase 19 workflow](../.github/workflows/v5-phase19-heterogeneous-pcf.yml)
+
+### Phase 20 — Cross-proxy confirmatory validation — complete
+
+Workflow [run #51348132604](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51348132604) passed all steps. The downloaded artifact (ID `17668038810`; ZIP SHA-256 `5a9ffdedb4227c5c826b771c7c03569508f6747dfb981096dd2514a443777802`) was independently inspected. Six frozen cells completed 30/30 trials each: 180/180 valid trials and 540/540 valid recipient rows.
+
+| Proxy | Cohort | Phase | Observed follower outcomes | Trials |
+|---|---|---|---|---:|
+| ATS 10.2.1 | Mixed | T1 | 30 same-tenant correct_fallback; 30 cross-tenant correct_partition | 30/30 |
+| ATS 10.2.1 | All-ineligible | T1 | 60 cross-tenant correct_partition | 30/30 |
+| ATS 10.2.1 | Mixed | T2 | 30 same-tenant correct_fallback; 30 cross-tenant correct_partition | 30/30 |
+| ATS 10.2.1 | All-ineligible | T2 | 60 cross-tenant correct_partition | 30/30 |
+| Trickster Progressive 2.2.0 | Mixed | T2 | 30 same-tenant correct_reuse; 30 cross-tenant correct_partition | 30/30 |
+| Trickster Progressive 2.2.0 | All-ineligible | T2 | 60 cross-tenant correct_partition | 30/30 |
+
+All 540 rows were complete HTTP 200 responses with non-empty bodies and scenario-expected SHA-256 digests. There were zero invalid rows, timeouts, incomplete responses, representation mismatches or unauthorized-reuse outcomes. Every cell retained 30 runner and 30 origin JSONL files, with experiment IDs correlated within each pair.
+
+The key difference is proxy-specific: ATS same-tenant followers used the correct fallback path at T1/T2; Trickster Progressive same-tenant followers reused the leader representation at T2. All ineligible cross-tenant followers partitioned correctly. These are recipient outcomes, not proof of identical internal mechanisms. ATS's captured native cache log was empty, so no direct ATS attachment evidence is claimed. Trickster Phase 20 used the uninstrumented upstream image; its separate Phase 19 AddClient evidence remains a five-trial instrumented result and is not proof of complete delivery.
+
+Each cell's trial-level composite outcome was correct in 30/30 trials; the descriptive 95% Wilson interval is approximately 88.6%–100% under a binomial model. Follower rows within a trial are correlated and are not independent observations. Do not pool proxy/phase strata or generalize to production.
+
+- [Phase 20 protocol](research/phase-20/phase-20-cross-proxy-confirmatory-plan-2026-12-23.md)
+- [Phase 20 execution and evidence audit](research/phase-20/phase-20-execution-and-evidence-audit-2026-12-23.md)
+- [Machine-readable Phase 20 summary](research/phase-20/phase20-results-summary.json)
+- [Phase 20 workflow](../.github/workflows/v5-phase20-cross-proxy-confirmatory.yml)
+
+Earlier Phase 20 validation failures occurred before proxy experiments and are not counted. The final successful workflow and audited artifact above are the sole confirmatory execution reported here.
 
 ## Research interpretation and limitations
 

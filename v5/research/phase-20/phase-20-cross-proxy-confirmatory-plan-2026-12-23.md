@@ -1,6 +1,6 @@
 # REMNANT V5 — Phase 20: Cross-Proxy Confirmatory Validation
 
-**Status:** Protocol frozen; execution pending.  
+**Status:** Complete — 180/180 trials and 540/540 valid recipient rows across six cells; see [execution and evidence audit](phase-20-execution-and-evidence-audit-2026-12-23.md).  
 **Parent:** Phase 19 heterogeneous Trickster PCF registration confirmation is complete.
 
 ## 1. Research question
@@ -79,6 +79,6 @@ Prohibited: universal proxy security/safety claims; equivalent-internal-mechanis
 - Workflow: `../../../.github/workflows/v5-phase20-cross-proxy-confirmatory.yml`
 - Independent verifier: `verify_cross_proxy.py`
 - Tests: `tests/test_verify_cross_proxy.py`
-- Final execution audit: `phase-20-execution-and-evidence-audit-2026-12-23.md` (created after artifact inspection).
+- Final execution audit: `phase-20-execution-and-evidence-audit-2026-12-23.md`.
 
 Phase 20 closes only after workflow and artifact reconciliation. Phase 21 is the final evidence/claim audit; Phase 22 is manuscript finalization, release preparation and closure. No Phase 23 is planned.

@@ -3,7 +3,9 @@ name: REMNANT V5 Phase 20 Cross-Proxy Confirmatory Validation
 on:
   push:
     paths:
-      - "v5/research/phase-20/**"
+      - "v5/research/phase-20/scenarios/**"
+      - "v5/research/phase-20/verify_cross_proxy.py"
+      - "v5/research/phase-20/tests/**"
       - "v5/adapters/traffic-server/**"
       - "v5/adapters/trickster/**"
       - "v5/adapters/run-phase6-schedule.sh"
@@ -13,7 +15,9 @@ on:
       - ".github/workflows/v5-phase20-cross-proxy-confirmatory.yml"
   pull_request:
     paths:
-      - "v5/research/phase-20/**"
+      - "v5/research/phase-20/scenarios/**"
+      - "v5/research/phase-20/verify_cross_proxy.py"
+      - "v5/research/phase-20/tests/**"
       - "v5/adapters/traffic-server/**"
       - "v5/adapters/trickster/**"
       - "v5/adapters/run-phase6-schedule.sh"
