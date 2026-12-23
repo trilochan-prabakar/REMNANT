@@ -1,6 +1,6 @@
 # REMNANT V5 — Research and Implementation
 
-**Status:** Phase 17's T2 observation-timeout campaign completed in two same-commit workflow executions and both artifacts passed independent evidence reconciliation. The bounded result is chunk-size-dependent: 8 KiB completion improves with longer observation windows in both runs, 32 KiB is stable, and 16/24 KiB are non-monotonic. PR #18 remains open, draft and unmerged.
+**Status:** Phase 19 is complete and artifact-audited. Heterogeneous Trickster Progressive T2 cohorts each completed five instrumented and five uninstrumented repetitions; direct AddClient registration and recipient outcomes were correlated, and all 30 instrumented/uninstrumented recipient rows matched on outcome, completion, status, body digest and byte count. PR #18 remains open, draft and unmerged.
 
 **Research candidate:** *Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.*
 
@@ -139,6 +139,22 @@ The corrected timing analysis uses response-header and first-body-chunk events f
 - [Corrected attempt-level route reconciler](research/phase-18/summarize_route_matrix.py)
 - [Phase 18 GitHub Actions workflow](../.github/workflows/v5-phase18-route-control.yml)
 - [Direct-origin Compose port override](../adapters/varnish/compose.phase18-direct-origin.yaml)
+
+### Phase 19 — Heterogeneous Trickster PCF registration confirmation — complete
+
+Phase 19 joined native `ProgressiveCollapseForwarder.AddClient` call-site observations to the existing heterogeneous E10 T2 recipient oracle. Workflow [run #51153462064](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51153462064) completed successfully with every workflow step passing. Its artifact (ID `17588795338`; ZIP SHA-256 `867c663e96572791b09a711401bbb90caa4b7e6794149fdbe40a3182bd348677`) was downloaded and independently inspected.
+
+- Mixed cohort: 5/5 instrumented trials and 5/5 uninstrumented trials valid; 15 recipient rows per arm. Same-tenant eligible follower: 5/5 `correct_reuse` and registered with the leader's flight in all five instrumented trials. Cross-tenant ineligible follower: 5/5 `correct_partition` and never registered with the leader's flight.
+- All-ineligible cohort: 5/5 trials valid in each arm; 15 recipient rows per arm. Both cross-tenant followers were `correct_partition` in all ten instrumented follower observations and never registered with the leader's flight.
+- Across both cohorts, the verifier recorded 20 direct follower-request AddClient events (10 per cohort) and 30 total `pcf_client_registered` events including leader registrations. Every recorded registration preceded the origin's later-chunk gate release.
+- Instrumented/uninstrumented comparisons were equivalent across all 30 recipient rows for outcome, completion, HTTP status, body SHA-256 and body byte count. The sequential five-trial arms provide descriptive functional equivalence, not a randomized performance or zero-overhead result.
+- Pinned Trickster source: v2.2.0, commit `7788e6dbacb461b8da009ed3d403286024c9a4cc`. The instrumented local image digest is `sha256:635bad3e56ad921f53506fcc6bc3f5e4d468098443bc4d6fc5cda860e6a32c1f`; the uninstrumented upstream image digest is `sha256:5ff59f5167e5ca1240d75f8c1973af277b1d950cdad415bffe271ce5947c4746`. Effective progressive config and both scenario hashes are recorded in the artifact provenance manifests.
+
+The result establishes direct registration at the instrumented call site and same-flight correlation only for these captured runs. AddClient registration is not proof of complete stream delivery, and the experiment does not establish behavior for other Trickster versions, configurations, proxies or phases. Earlier failed validation attempts and their verifier-path defects remain part of the workflow history; only the final audited run is counted as the Phase 19 execution.
+
+- [Phase 19 protocol](research/phase-19/phase-19-heterogeneous-trickster-pcf-registration-plan-2026-12-23.md)
+- [Phase 19 execution and evidence audit](research/phase-19/phase-19-execution-and-evidence-audit-2026-12-23.md)
+- [Phase 19 workflow](../.github/workflows/v5-phase19-heterogeneous-pcf.yml)
 
 ## Research interpretation and limitations
 
