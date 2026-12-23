@@ -1,0 +1,50 @@
+name: REMNANT V5 Phase 21 Final Evidence and Claim Audit
+
+on:
+  push:
+    paths:
+      - "v5/research/phase-21/**"
+      - "v5/research/phase-20/phase20-results-summary.json"
+      - "v5/README.md"
+      - "v5/adapters/README.md"
+  pull_request:
+    paths:
+      - "v5/research/phase-21/**"
+      - "v5/research/phase-20/phase20-results-summary.json"
+      - "v5/README.md"
+      - "v5/adapters/README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  final-evidence-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: v5/analysis-python/pyproject.toml
+      - name: Install and validate full research toolchain
+        run: |
+          set -euo pipefail
+          python -m pip install -e "v5/analysis-python[dev]"
+          cargo test --manifest-path v5/runner-rust/Cargo.toml --all-targets
+          cargo clippy --manifest-path v5/runner-rust/Cargo.toml --all-targets -- -D warnings
+          ruff check v5/analysis-python/remnant_analysis v5/analysis-python/tests v5/research/phase-21
+          pytest -q v5/analysis-python v5/research/phase-21/tests
+          python v5/research/phase-21/audit_claims.py --root . --output v5/research/phase-21/phase21-audit-results.json
+      - name: Upload Phase 21 audit results
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v5-phase21-final-evidence-audit
+          path: v5/research/phase-21/phase21-audit-results.json
+          if-no-files-found: error
+          retention-days: 30

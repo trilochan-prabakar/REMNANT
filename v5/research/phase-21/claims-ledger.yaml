@@ -1,0 +1,135 @@
+schema_version: "1.0.0"
+interpretation:
+  evidence_grades:
+    A: "Direct instrumented proxy call-site registration event; only supports the event it directly records."
+    B: "Multiple correlated observations support an internal interpretation but do not expose attachment directly."
+    C: "Timing, cache metrics, VSL or origin/client correlation; attachment is inferred, not directly observed."
+    U: "No meaningful internal attachment observation."
+  global_limitations:
+    - "All findings are limited to synthetic scenarios, pinned versions, images, configurations and phases."
+    - "T0/T1/T2 are client-observable barriers, not universal proxy-internal states."
+    - "Origin counts, cache HITs, response similarity and timing do not prove follower attachment."
+    - "AddClient registration does not prove complete stream delivery."
+    - "The full E01-E10 by proxy by phase matrix is not complete."
+    - "No production security guarantee or universal proxy vulnerability/safety claim is made."
+claims:
+  - id: C01
+    statement: "In the selected Varnish 9.1.0 T1 baseline test VCL, omitted tenant partitioning produced unauthorized cross-tenant reuse; the tenant-keyed treatment prevented that outcome in the tested cells."
+    outcome_evidence: direct_recipient_oracle
+    attachment_evidence_grade: C
+    scope: "Exact synthetic Varnish 9.1.0 VCL, E10 cohorts and Phase 7 confirmatory protocol."
+    evidence_paths:
+      - v5/research/phase-7/phase-7-closeout-2026-12-10.md
+      - v5/research/phase-7/cross-tenant-confirmatory-rerun-2026-12-16.md
+    allowed_wording: "In the tested Varnish T1 VCL, the unpartitioned treatment produced the observed unauthorized-reuse outcomes; the tenant-keyed treatment did not."
+    prohibited_extensions:
+      - "Varnish defaults are universally vulnerable."
+      - "All Varnish configurations behave this way."
+  - id: C02
+    statement: "The Phase 20 ATS 10.2.1 mixed and all-ineligible E10 cohorts produced the predeclared fallback and partition outcomes at T1 and T2."
+    outcome_evidence: direct_recipient_oracle
+    attachment_evidence_grade: U
+    scope: "Pinned ATS 10.2.1 image/configuration, 30 trials per cell, synthetic E10 scenarios."
+    evidence_paths:
+      - v5/research/phase-20/phase-20-execution-and-evidence-audit-2026-12-23.md
+      - v5/research/phase-1/03-proxy-capability-registry.yaml
+    allowed_wording: "The tested ATS cohorts produced correct same-tenant fallback and cross-tenant partition outcomes."
+    prohibited_extensions:
+      - "ATS native follower attachment was directly observed."
+      - "ATS and Trickster use equivalent internal mechanisms."
+  - id: C03
+    statement: "The Phase 20 Trickster Progressive 2.2.0 mixed and all-ineligible T2 cohorts produced correct same-tenant reuse and cross-tenant partition outcomes."
+    outcome_evidence: direct_recipient_oracle
+    attachment_evidence_grade: U
+    scope: "Pinned uninstrumented Trickster Progressive 2.2.0 image/configuration, 30 trials per cell, synthetic E10 scenarios."
+    evidence_paths:
+      - v5/research/phase-20/phase-20-execution-and-evidence-audit-2026-12-23.md
+      - v5/research/phase-20/phase20-results-summary.json
+    allowed_wording: "The tested Trickster Progressive T2 cohort produced the predeclared same-tenant reuse and cross-tenant partition outcomes."
+    prohibited_extensions:
+      - "Phase 20 proves native follower attachment."
+      - "Phase 20 proves complete stream delivery."
+  - id: C04
+    statement: "Phase 19 directly recorded heterogeneous Trickster ProgressiveCollapseForwarder.AddClient registrations and correlated registered recipients to the observed flight hash."
+    outcome_evidence: direct_callsite_registration
+    attachment_evidence_grade: A
+    scope: "Five instrumented trials per heterogeneous cohort on the pinned Trickster v2.2.0 source/build; only the AddClient registration event is directly established."
+    evidence_paths:
+      - v5/research/phase-19/phase-19-execution-and-evidence-audit-2026-12-23.md
+    allowed_wording: "The instrumented call site recorded AddClient registration with the observed flight in the captured Phase 19 trials."
+    prohibited_extensions:
+      - "Registration proves every byte reached the follower."
+      - "Registration proves all Trickster versions/configurations behave identically."
+  - id: C05
+    statement: "Varnish 9.1.0 T2 first-client-body-chunk observation is intermittent in the tested concurrent harness; direct-origin controls pass and the precise internal mechanism remains unresolved."
+    outcome_evidence: tcp_vsl_runner_origin_correlation
+    attachment_evidence_grade: C
+    scope: "Pinned Varnish 9.1.0 diagnostic configurations and tested chunk sizes/schedules."
+    evidence_paths:
+      - v5/research/phase-14/phase-14-execution-and-evidence-audit-2026-12-22.md
+      - v5/research/phase-16/phase-16-per-attempt-runner-tcp-chronology-audit-2026-12-22.md
+      - v5/research/phase-18/phase-18-execution-and-evidence-audit-2026-12-22.md
+    allowed_wording: "The observed first-chunk delay is reproducible in some pinned Varnish harness schedules; the internal cause remains unresolved."
+    prohibited_extensions:
+      - "This establishes a Varnish product defect."
+      - "A universal payload-size threshold exists."
+  - id: C06
+    statement: "The NGINX and Squid T0 controls provide configuration-specific recipient-outcome evidence; selected T1/T2 schedules remain observationally unsupported in the recorded configurations."
+    outcome_evidence: direct_recipient_oracle_and_schedule_observation
+    attachment_evidence_grade: U
+    scope: "Pinned adapter builds and frozen T0/T1/T2 schedules."
+    evidence_paths:
+      - v5/research/phase-5/phase-5-closeout-2026-12-10.md
+      - v5/research/phase-1/03-proxy-capability-registry.yaml
+    allowed_wording: "The selected T0 controls produced the recorded recipient outcomes; selected T1/T2 schedules did not provide sufficient observations."
+    prohibited_extensions:
+      - "An observational timeout is a correctness failure."
+      - "The proxy is safe or unsafe in all configurations."
+  - id: C07
+    statement: "The separate synthetic NGINX trusted-identity matrix met its predeclared recipient outcomes in the recorded cells, while the deliberately unsafe claim-keyed negative control produced wrong-representation outcomes."
+    outcome_evidence: direct_recipient_oracle
+    attachment_evidence_grade: U
+    scope: "Synthetic NGINX trusted-identity protocol and exact pinned configuration."
+    evidence_paths:
+      - v5/research/phase-8/trusted-identity-nginx-404-root-cause-and-pilot-status-2026-12-20.md
+      - v5/research/phase-9/phase-9-confirmatory-execution-and-evidence-audit-2026-12-20.md
+    allowed_wording: "The synthetic NGINX identity tests produced the documented recipient outcomes."
+    prohibited_extensions:
+      - "This proves production authentication security."
+      - "This proves direct NGINX internal follower attachment."
+  - id: C08
+    statement: "The research contribution is the integrated recipient-level, phase-controlled differential testing and evidence methodology; absolute novelty and priority are not established."
+    outcome_evidence: research_synthesis
+    attachment_evidence_grade: U
+    scope: "Current manuscript and focused related-work review."
+    evidence_paths:
+      - v5/research/phase-10/remnant-v5-research-manuscript-2026-12-21.md
+      - v5/research/phase-10/phase-10-related-work-update-2026-12-21.md
+      - v5/research/phase-10/phase-10-final-audit-2026-12-21.md
+    allowed_wording: "The paper presents an integrated methodology and bounded measurements."
+    prohibited_extensions:
+      - "The first-ever method for HTTP request collapsing."
+      - "A novel cache-coalescing algorithm."
+  - id: C09
+    statement: "V4.0.0 is the released project version; the active research branch and PR #18 are the separate V5 research continuation."
+    outcome_evidence: repository_release_and_branch_metadata
+    attachment_evidence_grade: U
+    scope: "GitHub V4.0.0 release, V5 README and PR #18 metadata."
+    evidence_paths:
+      - README.md
+      - v5/README.md
+    allowed_wording: "REMNANT V4.0.0 is released; the current PR #18 work is the V5 research continuation."
+    prohibited_extensions:
+      - "The current V5 research PR is the V4.0.0 release."
+  - id: C10
+    statement: "The full E01-E10 by proxy by phase matrix is not complete, and the manuscript remains an internal-review draft."
+    outcome_evidence: phase_registry_and_phase10_audit
+    attachment_evidence_grade: U
+    scope: "Current Phase 1 registry and Phase 10/21 audits."
+    evidence_paths:
+      - v5/research/phase-1/04-experiment-matrix.yaml
+      - v5/research/phase-10/phase-10-final-audit-2026-12-21.md
+    allowed_wording: "The research track has bounded completed campaigns and explicit unresolved matrix cells; the manuscript has not been submitted."
+    prohibited_extensions:
+      - "The complete proxy/phase matrix is finished."
+      - "The manuscript is submitted or accepted."

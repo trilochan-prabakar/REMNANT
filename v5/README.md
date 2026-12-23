@@ -138,7 +138,7 @@ The corrected timing analysis uses response-header and first-body-chunk events f
 - [Hash-pinned route matrix generator](research/phase-18/generate_route_matrix.py)
 - [Corrected attempt-level route reconciler](research/phase-18/summarize_route_matrix.py)
 - [Phase 18 GitHub Actions workflow](../.github/workflows/v5-phase18-route-control.yml)
-- [Direct-origin Compose port override](../adapters/varnish/compose.phase18-direct-origin.yaml)
+- [Direct-origin Compose port override](adapters/varnish/compose.phase18-direct-origin.yaml)
 
 ### Phase 19 — Heterogeneous Trickster PCF registration confirmation — complete
 
