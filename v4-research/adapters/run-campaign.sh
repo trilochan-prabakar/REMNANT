@@ -69,7 +69,7 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd -- "$script_dir/../.." && pwd)"
 
 command -v remnant-provenance >/dev/null || {
-  echo "remnant-provenance is not installed; run: python -m pip install -e \"$repo_root/v5/analysis-python\"" >&2
+  echo "remnant-provenance is not installed; run: python -m pip install -e \"$repo_root/v4-research/analysis-python\"" >&2
   exit 127
 }
 command -v docker >/dev/null
@@ -121,7 +121,7 @@ if not origin or not origin.get("image_id"):
 print("provenance gate passed: immutable proxy digest(s) and origin image ID captured")
 PY
 
-cargo run --manifest-path "$repo_root/v5/runner-rust/Cargo.toml" -- run \
+cargo run --manifest-path "$repo_root/v4-research/runner-rust/Cargo.toml" -- run \
   --scenario "$scenario" \
   --proxy-url "$proxy_url" \
   --origin-control-url "$origin_control_url" \
