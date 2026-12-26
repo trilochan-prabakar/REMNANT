@@ -1,4 +1,4 @@
-"""Capture reproducibility provenance for a REMNANT V5 experiment campaign.
+"""Capture reproducibility provenance for a REMNANT V4 Research experiment campaign.
 
 The utility records observed Docker image metadata and hashes local inputs.
 It never substitutes a mutable tag or local image ID for a registry digest.

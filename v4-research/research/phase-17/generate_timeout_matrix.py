@@ -13,10 +13,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 SOURCES = {
-    "8K": ("v5/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml", "c33e141aa46c8fdc366dabea43343bf311c7783f"),
-    "16K": ("v5/research/phase-1/examples/V12-no-follower-t2-first-chunk-16k.example.yaml", "013ef81cb7b9d47a78447da6c2bf847cca38dd1a"),
-    "24K": ("v5/research/phase-1/examples/V12-no-follower-t2-first-chunk-24k.example.yaml", "bd1f4d525a93551fc9000dc6ee660ff75364af45"),
-    "32K": ("v5/research/phase-1/examples/V12-no-follower-t2-first-chunk-32k.example.yaml", "475f590606aab18c51eb65cdb7dc04930f631a69"),
+    "8K": ("v4-research/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml", "c33e141aa46c8fdc366dabea43343bf311c7783f"),
+    "16K": ("v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-16k.example.yaml", "013ef81cb7b9d47a78447da6c2bf847cca38dd1a"),
+    "24K": ("v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-24k.example.yaml", "bd1f4d525a93551fc9000dc6ee660ff75364af45"),
+    "32K": ("v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-32k.example.yaml", "475f590606aab18c51eb65cdb7dc04930f631a69"),
 }
 TIMEOUT_ARMS_MS = (5000, 6000, 7500, 10000)
 BLOCKS = 10

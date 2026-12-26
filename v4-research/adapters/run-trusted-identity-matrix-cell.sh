@@ -8,7 +8,7 @@ fi
 scenario="$(realpath "$1")"
 output_dir="$(realpath -m "$2")"
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
-adapter_dir="$repo_root/v5/adapters/nginx-trusted-identity"
+adapter_dir="$repo_root/v4-research/adapters/nginx-trusted-identity"
 mkdir -p "$output_dir"
 
 (cd "$adapter_dir" && bash ../run-campaign.sh \
