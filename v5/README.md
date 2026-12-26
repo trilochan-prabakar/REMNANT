@@ -1,6 +1,6 @@
 # REMNANT V4 Research — Research and Implementation
 
-**Status:** Phases 1–21 are closed for this research cycle. Phase 21's final evidence and claim audit passed CI and its uploaded artifact confirms 20 indexed phases, 10 bounded claims, 180/180 Phase 20 trials, 540/540 recipient rows and zero broken README links. Phase 22 is the final repository-side closeout; it adds no experiments and does not extend the phase roadmap. PR #18 remains open, draft and unmerged.
+**Status:** Phases 1–21 are closed for this research cycle. Phase 21's final evidence and claim audit passed CI and its uploaded artifact confirms 20 indexed phases, 10 bounded claims, 180/180 Phase 20 trials, 540/540 recipient rows and zero broken README links. Phase 22 is the final repository-side closeout; its GitHub Actions audit passed on commit cd103800. It adds no experiments and does not extend the phase roadmap. PR #18 remains open, draft and unmerged.
 
 **Research candidate:** *Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.*
 

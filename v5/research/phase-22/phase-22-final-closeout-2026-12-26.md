@@ -51,4 +51,4 @@ Legacy internal directory and branch identifiers still contain the string `v5`; 
 
 ## 7. Final disposition
 
-The repository-side research closeout is complete when the Phase 22 CI audit passes on the final commit and PR #18 is rechecked as open, draft and unmerged. Publication readiness is **not** certified: author, independent-review, venue and submission gates remain open. No Phase 23 is planned.
+The Phase 22 closeout audit passed in [GitHub Actions run #51892252229](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51892252229) on commit cd103800fde775155acfa8f3436ca0f9ccb5b9c4. The PR was rechecked after the run: PR #18 is open, draft and unmerged. The repository-side closeout is complete. Publication readiness is **not** certified: author, independent-review, venue and submission gates remain open. No Phase 23 is planned.
