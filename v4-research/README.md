@@ -57,7 +57,7 @@ The raw confirmatory artifact was downloaded, hashed and independently inspected
 ### Phase 10 — Research synthesis and publication preparation
 Repository-side closeout complete. Deliverables:
 - [Phase 10 plan](research/phase-10/phase-10-plan.md)
-- [Full research manuscript draft](research/phase-10/remnant-v4-research-research-manuscript-2026-12-21.md)
+- [Full research manuscript draft](research/phase-10/remnant-v4-research-manuscript-2026-12-21.md)
 - [Related-work and standards update](research/phase-10/phase-10-related-work-update-2026-12-21.md)
 - [Evidence and reproduction index](research/phase-10/phase-10-evidence-and-reproduction-index-2026-12-21.md)
 - [Final Phase 10 audit](research/phase-10/phase-10-final-audit-2026-12-21.md)
