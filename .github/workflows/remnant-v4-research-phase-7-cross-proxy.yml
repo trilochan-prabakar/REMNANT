@@ -1,0 +1,641 @@
+name: REMNANT V4 Research Phase 7 Cross-Proxy E10 Campaign
+
+on:
+  push:
+    paths:
+      - "v4-research/adapters/varnish/**"
+      - "v4-research/adapters/traffic-server/**"
+      - "v4-research/adapters/run-phase6-schedule.sh"
+      - "v4-research/runner-rust/**"
+      - "v4-research/analysis-python/**"
+      - "v4-research/research/phase-1/examples/E10-*.yaml"
+      - "v4-research/research/phase-7/varnishtest/**"
+      - ".github/workflows/remnant-v4-research-phase-7-cross-proxy.yml"
+  pull_request:
+    paths:
+      - "v4-research/adapters/varnish/**"
+      - "v4-research/adapters/traffic-server/**"
+      - "v4-research/adapters/run-phase6-schedule.sh"
+      - "v4-research/runner-rust/**"
+      - "v4-research/analysis-python/**"
+      - "v4-research/research/phase-1/examples/E10-*.yaml"
+      - "v4-research/research/phase-7/varnishtest/**"
+      - ".github/workflows/remnant-v4-research-phase-7-cross-proxy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remnant-v4-research-phase-7-cross-proxy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e10-cross-proxy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: v4-research/analysis-python/pyproject.toml
+
+      - name: Install runner and analysis tools
+        run: |
+          set -euo pipefail
+          python -m pip install -e "v4-research/analysis-python[dev]"
+          cargo test --manifest-path v4-research/runner-rust/Cargo.toml --all-targets
+          ruff check v4-research/analysis-python/remnant_analysis v4-research/analysis-python/tests
+          pytest -q v4-research/analysis-python/tests
+
+      - name: Validate Phase 7 E10 T1/T2 controls
+        run: |
+          set -euo pipefail
+          for scenario in \
+            v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive.example.yaml \
+            v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t1.example.yaml \
+            v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            v4-research/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml \
+            v4-research/research/phase-1/examples/E10-T2-follower-matrix-same-only-8k.example.yaml \
+            v4-research/research/phase-1/examples/E10-T2-follower-matrix-cross-only-8k.example.yaml \
+            v4-research/research/phase-1/examples/E10-T2-follower-matrix-both-8k.example.yaml \
+            v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-32k-first-chunk.example.yaml \
+            v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-16k-first-chunk.example.yaml \
+            v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-24k-first-chunk.example.yaml \
+            v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-24k-first-chunk.example.yaml \
+            v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-32k-first-chunk.example.yaml; do
+            cargo run --quiet --manifest-path v4-research/runner-rust/Cargo.toml -- validate --scenario "$scenario"
+          done
+
+      - name: Run Varnish 9.1.0 E10 controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose="v4-research/adapters/varnish/compose.yaml"
+          output="v4-research/research/phase-7/artifacts/varnish-e10"
+          mkdir -p "$output"
+          cleanup() {
+            docker compose -f "$compose" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" config --quiet
+          docker compose -f "$compose" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" ps; docker compose -f "$compose" logs; exit 1; fi
+          bash v4-research/adapters/run-phase6-schedule.sh \
+            --adapter-dir v4-research/adapters/varnish \
+            --proxy-url http://127.0.0.1:8084 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+            --output-root "$output" \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t1.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --config compose.yaml --config default.vcl
+          docker compose -f "$compose" ps > "$output/compose-ps.txt"
+          docker compose -f "$compose" images > "$output/images.txt"
+
+      - name: Isolate Varnish T2 follower-count and eligibility effects
+        shell: bash
+        run: |
+          set -uo pipefail
+          compose="v4-research/adapters/varnish/compose.yaml"
+          output="v4-research/research/phase-7/artifacts/varnish-t2-follower-matrix"
+          mkdir -p "$output"
+          cleanup() {
+            docker compose -f "$compose" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" config --quiet
+          docker compose -f "$compose" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          for attempt in $(seq 1 5); do
+            attempt_output="$output/attempt-$attempt"
+            bash v4-research/adapters/run-phase6-schedule.sh \
+              --adapter-dir v4-research/adapters/varnish \
+              --proxy-url http://127.0.0.1:8084 \
+              --origin-control-url http://127.0.0.1:8189 \
+              --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+              --output-root "$attempt_output" \
+              --scenario v4-research/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml \
+              --scenario v4-research/research/phase-1/examples/E10-T2-follower-matrix-same-only-8k.example.yaml \
+              --scenario v4-research/research/phase-1/examples/E10-T2-follower-matrix-cross-only-8k.example.yaml \
+              --scenario v4-research/research/phase-1/examples/E10-T2-follower-matrix-both-8k.example.yaml \
+              --config compose.yaml --config default.vcl
+          done
+          docker compose -f "$compose" ps > "$output/compose-ps.txt"
+
+      - name: Diagnose Varnish T2 with 4 KiB fetch chunksize
+        shell: bash
+        run: |
+          set -uo pipefail
+          compose="v4-research/adapters/varnish/compose.yaml"
+          override="v4-research/adapters/varnish/compose.t2-fetch-chunksize-4k.yaml"
+          output="v4-research/research/phase-7/artifacts/varnish-t2-fetch-chunksize-4k"
+          mkdir -p "$output"
+          cleanup() {
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" -f "$override" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" -f "$override" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" -f "$override" config --quiet
+          docker compose -f "$compose" -f "$override" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          docker compose -f "$compose" -f "$override" exec -T varnish varnishadm param.show fetch_chunksize > "$output/effective-fetch-chunksize.txt"
+          cat "$output/effective-fetch-chunksize.txt"
+          bash v4-research/adapters/run-phase6-schedule.sh \
+            --adapter-dir v4-research/adapters/varnish \
+            --proxy-url http://127.0.0.1:8084 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+            --output-root "$output" \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --config compose.yaml --config compose.t2-fetch-chunksize-4k.yaml --config default.vcl
+          docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+
+      - name: Capture Varnish VSL for T2 delivery diagnosis
+        shell: bash
+        run: |
+          set -uo pipefail
+          compose="v4-research/adapters/varnish/compose.yaml"
+          output="v4-research/research/phase-7/artifacts/varnish-t2-vsl-diagnostic"
+          mkdir -p "$output"
+          vsl_pid=""
+          cleanup() {
+            if [[ -n "$vsl_pid" ]]; then
+              kill "$vsl_pid" 2>/dev/null || true
+              wait "$vsl_pid" 2>/dev/null || true
+            fi
+            docker compose -f "$compose" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" config --quiet
+          docker compose -f "$compose" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          docker compose -f "$compose" exec -T varnish varnishlog -g raw > "$output/varnishlog.raw.txt" 2>&1 &
+          vsl_pid=$!
+          sleep 1
+          bash v4-research/adapters/run-phase6-schedule.sh \
+            --adapter-dir v4-research/adapters/varnish \
+            --proxy-url http://127.0.0.1:8084 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+            --output-root "$output" \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-32k-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-16k-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-24k-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-24k-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-32k-first-chunk.example.yaml \
+            --config compose.yaml --config default.vcl
+          kill "$vsl_pid" 2>/dev/null || true
+          wait "$vsl_pid" 2>/dev/null || true
+          vsl_pid=""
+          test -s "$output/varnishlog.raw.txt"
+          docker compose -f "$compose" ps > "$output/compose-ps.txt"
+
+      - name: Inspect Varnish streaming state at client delivery
+        shell: bash
+        run: |
+          set -uo pipefail
+          compose="v4-research/adapters/varnish/compose.yaml"
+          override="v4-research/adapters/varnish/compose.t2-streaming-diagnostic.yaml"
+          output="v4-research/research/phase-7/artifacts/varnish-t2-streaming-state"
+          mkdir -p "$output"
+          vsl_pid=""
+          cleanup() {
+            if [[ -n "$vsl_pid" ]]; then
+              kill "$vsl_pid" 2>/dev/null || true
+              wait "$vsl_pid" 2>/dev/null || true
+            fi
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" -f "$override" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" -f "$override" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" -f "$override" config --quiet
+          docker compose -f "$compose" -f "$override" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          docker compose -f "$compose" -f "$override" exec -T varnish varnishadm vcl.list > "$output/vcl-list.txt"
+          docker compose -f "$compose" -f "$override" exec -T varnish varnishlog -g raw > "$output/varnishlog.raw.txt" 2>&1 &
+          vsl_pid=$!
+          sleep 1
+          bash v4-research/adapters/run-phase6-schedule.sh \
+            --adapter-dir v4-research/adapters/varnish \
+            --proxy-url http://127.0.0.1:8084 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+            --output-root "$output" \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-32k-first-chunk.example.yaml \
+            --config compose.yaml --config compose.t2-streaming-diagnostic.yaml --config default.t2-streaming-diagnostic.vcl
+          kill "$vsl_pid" 2>/dev/null || true
+          wait "$vsl_pid" 2>/dev/null || true
+          vsl_pid=""
+          test -s "$output/varnishlog.raw.txt"
+          docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+
+      - name: Capture TCP delivery path for Varnish T2
+        shell: bash
+        run: |
+          set -uo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y tcpdump
+          compose="v4-research/adapters/varnish/compose.yaml"
+          override="v4-research/adapters/varnish/compose.t2-streaming-diagnostic.yaml"
+          output="v4-research/research/phase-7/artifacts/varnish-t2-tcp-delivery"
+          mkdir -p "$output"
+          capture_pid=""
+          vsl_pid=""
+          cleanup() {
+            if [[ -n "$capture_pid" ]]; then
+              sudo kill "$capture_pid" 2>/dev/null || true
+              wait "$capture_pid" 2>/dev/null || true
+            fi
+            if [[ -n "$vsl_pid" ]]; then
+              kill "$vsl_pid" 2>/dev/null || true
+              wait "$vsl_pid" 2>/dev/null || true
+            fi
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" -f "$override" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" -f "$override" down -v || true
+          }
+          trap cleanup EXIT
+          tcpdump --version > "$output/tcpdump-version.txt"
+          docker compose -f "$compose" -f "$override" config --quiet
+          docker compose -f "$compose" -f "$override" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          docker network inspect varnish_remnant_backend > "$output/backend-network.json"
+          docker compose -f "$compose" -f "$override" exec -T varnish varnishlog -g raw > "$output/varnishlog.raw.txt" 2>&1 &
+          vsl_pid=$!
+          sudo tcpdump -i any -s 0 -U -w "$output/host-traffic.pcap" '(tcp port 8084 or tcp port 8088)' > "$output/tcpdump-capture.log" 2>&1 &
+          capture_pid=$!
+          sleep 1
+          bash v4-research/adapters/run-phase6-schedule.sh \
+            --adapter-dir v4-research/adapters/varnish \
+            --proxy-url http://127.0.0.1:8084 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+            --output-root "$output" \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-32k-first-chunk.example.yaml \
+            --config compose.yaml --config compose.t2-streaming-diagnostic.yaml --config default.t2-streaming-diagnostic.vcl
+          sudo kill "$capture_pid" 2>/dev/null || true
+          wait "$capture_pid" 2>/dev/null || true
+          capture_pid=""
+          kill "$vsl_pid" 2>/dev/null || true
+          wait "$vsl_pid" 2>/dev/null || true
+          vsl_pid=""
+          sudo tcpdump -nn -tttt -r "$output/host-traffic.pcap" > "$output/host-traffic.txt" 2> "$output/tcpdump-read.log"
+          docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+
+      - name: Test Varnish T2 with backend keep-alive disabled
+        shell: bash
+        run: |
+          set -uo pipefail
+          command -v tcpdump >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y tcpdump; }
+          compose="v4-research/adapters/varnish/compose.yaml"
+          override="v4-research/adapters/varnish/compose.t2-backend-close.yaml"
+          output="v4-research/research/phase-7/artifacts/varnish-t2-backend-close"
+          mkdir -p "$output"
+          vsl_pid=""
+          capture_pid=""
+          cleanup() {
+            if [[ -n "$vsl_pid" ]]; then
+              kill "$vsl_pid" 2>/dev/null || true
+              wait "$vsl_pid" 2>/dev/null || true
+            fi
+            if [[ -n "$capture_pid" ]]; then
+              sudo kill "$capture_pid" 2>/dev/null || true
+              wait "$capture_pid" 2>/dev/null || true
+            fi
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" -f "$override" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" -f "$override" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" -f "$override" config --quiet
+          docker compose -f "$compose" -f "$override" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          docker compose -f "$compose" -f "$override" exec -T varnish varnishlog -g raw > "$output/varnishlog.raw.txt" 2>&1 &
+          vsl_pid=$!
+          sudo tcpdump -i any -s 0 -U -w "$output/host-traffic.pcap" '(tcp port 8084 or tcp port 8088)' > "$output/tcpdump-capture.log" 2>&1 &
+          capture_pid=$!
+          sleep 1
+          bash v4-research/adapters/run-phase6-schedule.sh \
+            --adapter-dir v4-research/adapters/varnish \
+            --proxy-url http://127.0.0.1:8084 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+            --output-root "$output" \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-32k-first-chunk.example.yaml \
+            --config compose.yaml --config compose.t2-backend-close.yaml --config default.t2-backend-close-diagnostic.vcl
+          kill "$vsl_pid" 2>/dev/null || true
+          wait "$vsl_pid" 2>/dev/null || true
+          vsl_pid=""
+          sudo kill "$capture_pid" 2>/dev/null || true
+          wait "$capture_pid" 2>/dev/null || true
+          capture_pid=""
+          sudo tcpdump -nn -tttt -r "$output/host-traffic.pcap" > "$output/host-traffic.txt" 2> "$output/tcpdump-read.log"
+          docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+
+      - name: Test Varnish T2 with client keep-alive disabled
+        shell: bash
+        run: |
+          set -uo pipefail
+          command -v tcpdump >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y tcpdump; }
+          compose="v4-research/adapters/varnish/compose.yaml"
+          override="v4-research/adapters/varnish/compose.t2-client-close.yaml"
+          # Isolate client-side keep-alive from backend connection reuse.
+          output="v4-research/research/phase-7/artifacts/varnish-t2-client-close"
+          mkdir -p "$output"
+          vsl_pid=""
+          capture_pid=""
+          cleanup() {
+            if [[ -n "$vsl_pid" ]]; then
+              kill "$vsl_pid" 2>/dev/null || true
+              wait "$vsl_pid" 2>/dev/null || true
+            fi
+            if [[ -n "$capture_pid" ]]; then
+              sudo kill "$capture_pid" 2>/dev/null || true
+              wait "$capture_pid" 2>/dev/null || true
+            fi
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" -f "$override" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" -f "$override" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" -f "$override" config --quiet
+          docker compose -f "$compose" -f "$override" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          docker compose -f "$compose" -f "$override" exec -T varnish varnishlog -g raw > "$output/varnishlog.raw.txt" 2>&1 &
+          vsl_pid=$!
+          sudo tcpdump -i any -s 0 -U -w "$output/host-traffic.pcap" '(tcp port 8084 or tcp port 8088)' > "$output/tcpdump-capture.log" 2>&1 &
+          capture_pid=$!
+          sleep 1
+          bash v4-research/adapters/run-phase6-schedule.sh \
+            --adapter-dir v4-research/adapters/varnish \
+            --proxy-url http://127.0.0.1:8084 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+            --output-root "$output" \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-32k-first-chunk.example.yaml \
+            --config compose.yaml --config compose.t2-client-close.yaml --config default.t2-client-close-diagnostic.vcl
+          kill "$vsl_pid" 2>/dev/null || true
+          wait "$vsl_pid" 2>/dev/null || true
+          vsl_pid=""
+          sudo kill "$capture_pid" 2>/dev/null || true
+          wait "$capture_pid" 2>/dev/null || true
+          capture_pid=""
+          sudo tcpdump -nn -tttt -r "$output/host-traffic.pcap" > "$output/host-traffic.txt" 2> "$output/tcpdump-read.log"
+          docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+
+      - name: Test Varnish T2 with cache bypassed (pass-through)
+        shell: bash
+        run: |
+          set -uo pipefail
+          command -v tcpdump >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y tcpdump; }
+          compose="v4-research/adapters/varnish/compose.yaml"
+          override="v4-research/adapters/varnish/compose.t2-pass-diagnostic.yaml"
+          output="v4-research/research/phase-7/artifacts/varnish-t2-pass-through"
+          mkdir -p "$output"
+          vsl_pid=""
+          capture_pid=""
+          cleanup() {
+            if [[ -n "$vsl_pid" ]]; then
+              kill "$vsl_pid" 2>/dev/null || true
+              wait "$vsl_pid" 2>/dev/null || true
+            fi
+            if [[ -n "$capture_pid" ]]; then
+              sudo kill "$capture_pid" 2>/dev/null || true
+              wait "$capture_pid" 2>/dev/null || true
+            fi
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" -f "$override" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" -f "$override" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" -f "$override" config --quiet
+          docker compose -f "$compose" -f "$override" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          docker compose -f "$compose" -f "$override" exec -T varnish varnishlog -g raw > "$output/varnishlog.raw.txt" 2>&1 &
+          vsl_pid=$!
+          sudo tcpdump -i any -s 0 -U -w "$output/host-traffic.pcap" '(tcp port 8084 or tcp port 8088)' > "$output/tcpdump-capture.log" 2>&1 &
+          capture_pid=$!
+          sleep 1
+          bash v4-research/adapters/run-phase6-schedule.sh \
+            --adapter-dir v4-research/adapters/varnish \
+            --proxy-url http://127.0.0.1:8084 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+            --output-root "$output" \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --config compose.yaml --config compose.t2-pass-diagnostic.yaml --config default.t2-pass-diagnostic.vcl
+          kill "$vsl_pid" 2>/dev/null || true
+          wait "$vsl_pid" 2>/dev/null || true
+          vsl_pid=""
+          sudo kill "$capture_pid" 2>/dev/null || true
+          wait "$capture_pid" 2>/dev/null || true
+          capture_pid=""
+          sudo tcpdump -nn -tttt -r "$output/host-traffic.pcap" > "$output/host-traffic.txt" 2> "$output/tcpdump-read.log"
+          docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+
+      - name: Run isolated Varnish varnishtest reproducer
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="v4-research/research/phase-7/artifacts/varnishtest-t2-backend-reuse"
+          mkdir -p "$output"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/v4-research/research/phase-7/varnishtest:/tests:ro" \
+            --entrypoint sh \
+            varnish:9.1.0 \
+            -lc 'export PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH"; if ! command -v varnishd >/dev/null 2>&1 || ! command -v varnishtest >/dev/null 2>&1; then if command -v apt-get >/dev/null 2>&1; then apt-get update -qq && apt-get install -y varnish; elif command -v apk >/dev/null 2>&1; then apk add --no-cache varnish; else echo "No supported package manager to install varnishd/varnishtest" >&2; exit 1; fi; fi; command -v varnishd; command -v varnishtest; varnishd -V; varnishtest -V; varnishtest -t 30 /tests/t2-progressive-backend-reuse.vtc' \
+            > "$output/varnishtest.log" 2>&1
+          cp v4-research/research/phase-7/varnishtest/t2-progressive-backend-reuse.vtc "$output/"
+          sha256sum "$output/t2-progressive-backend-reuse.vtc" > "$output/test-sha256.txt"
+
+      - name: Run direct-origin T2 control (bypass Varnish)
+        shell: bash
+        run: |
+          set -uo pipefail
+          compose="v4-research/adapters/varnish/compose.yaml"
+          override="v4-research/adapters/varnish/compose.t2-origin-direct.yaml"
+          output="v4-research/research/phase-7/artifacts/varnish-t2-origin-direct-control"
+          mkdir -p "$output"
+          cleanup() {
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" -f "$override" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" -f "$override" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" -f "$override" config --quiet
+          docker compose -f "$compose" -f "$override" up --build -d origin
+          # The provenance manifest inspects the declared image reference; tag
+          # the direct-origin container image so this control is reproducible.
+          docker image tag varnish-origin:latest origin-go-direct-control-no-proxy
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8088/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" -f "$override" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          bash v4-research/adapters/run-phase6-schedule.sh \
+            --adapter-dir v4-research/adapters/varnish \
+            --proxy-url http://127.0.0.1:8088 \
+            --origin-control-url http://127.0.0.1:8189 \
+            --proxy-image origin-go-direct-control-no-proxy \
+            --output-root "$output" \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --config compose.yaml --config compose.t2-origin-direct.yaml
+          docker compose -f "$compose" -f "$override" ps > "$output/compose-ps.txt"
+
+      - name: Run Apache Traffic Server 10.2.1 E10 controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose="v4-research/adapters/traffic-server/compose.yaml"
+          output="v4-research/research/phase-7/artifacts/traffic-server-e10"
+          mkdir -p "$output"
+          cleanup() {
+            docker compose -f "$compose" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" config --quiet
+          docker compose -f "$compose" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8289/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8083/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then docker compose -f "$compose" ps; docker compose -f "$compose" logs; exit 1; fi
+          bash v4-research/adapters/run-phase6-schedule.sh \
+            --adapter-dir v4-research/adapters/traffic-server \
+            --proxy-url http://127.0.0.1:8083 \
+            --origin-control-url http://127.0.0.1:8289 \
+            --proxy-image trafficserver/trafficserver:10.2.1@sha256:f39a4bce59984fe97a916e99ec15ddfa8c22cdaa7c5843aeff37526ef5d24220 \
+            --output-root "$output" \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t1.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-mixed-eligibility-progressive-t2-large-first-chunk.example.yaml \
+            --scenario v4-research/research/phase-1/examples/E10-all-ineligible-progressive-t2-large-first-chunk.example.yaml \
+            --config compose.yaml --config records.yaml --config remap.config
+          docker compose -f "$compose" ps > "$output/compose-ps.txt"
+          docker compose -f "$compose" images > "$output/images.txt"
+
+      - name: Upload Phase 7 cross-proxy E10 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v4-research-phase-7-cross-proxy-e10
+          path: v4-research/research/phase-7/artifacts/
+          if-no-files-found: warn
+          retention-days: 30

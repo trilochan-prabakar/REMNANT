@@ -1,0 +1,35 @@
+name: REMNANT V4 Research Rust Runner
+on:
+  push:
+    paths:
+      - "v4-research/runner-rust/**"
+      - "v4-research/research/phase-1/**"
+      - ".github/workflows/remnant-v4-research-runner-rust.yml"
+  pull_request:
+    paths:
+      - "v4-research/runner-rust/**"
+      - "v4-research/research/phase-1/**"
+      - ".github/workflows/remnant-v4-research-runner-rust.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: v4-research/runner-rust
+      - name: Format
+        working-directory: v4-research/runner-rust
+        run: cargo fmt --all
+      - name: Tests
+        working-directory: v4-research/runner-rust
+        run: cargo test --all-targets
+      - name: Clippy
+        working-directory: v4-research/runner-rust
+        run: cargo clippy --all-targets -- -D warnings

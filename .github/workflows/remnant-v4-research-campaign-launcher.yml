@@ -1,0 +1,25 @@
+name: REMNANT V4 Research Campaign Launcher
+
+on:
+  push:
+    paths:
+      - "v4-research/adapters/run-campaign.sh"
+      - ".github/workflows/remnant-v4-research-campaign-launcher.yml"
+  pull_request:
+    paths:
+      - "v4-research/adapters/run-campaign.sh"
+      - ".github/workflows/remnant-v4-research-campaign-launcher.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Bash syntax
+        run: bash -n v4-research/adapters/run-campaign.sh
+      - name: Validate help output
+        run: bash v4-research/adapters/run-campaign.sh --help

@@ -1,0 +1,31 @@
+name: REMNANT V4 Research Go Origin
+on:
+  push:
+    paths:
+      - "v4-research/origin-go/**"
+      - ".github/workflows/remnant-v4-research-origin-go.yml"
+  pull_request:
+    paths:
+      - "v4-research/origin-go/**"
+      - ".github/workflows/remnant-v4-research-origin-go.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+          cache-dependency-path: v4-research/origin-go/go.mod
+      - name: Format Go source
+        working-directory: v4-research/origin-go
+        run: gofmt -w .
+      - name: Race-enabled tests
+        working-directory: v4-research/origin-go
+        run: go test -race -cover ./...
+      - name: Static analysis
+        working-directory: v4-research/origin-go
+        run: go vet ./...
