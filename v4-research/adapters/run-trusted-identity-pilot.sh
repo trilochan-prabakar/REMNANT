@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-adapter_dir="v5/adapters/nginx-trusted-identity"
-scenario="v5/research/phase-1/examples/I03-spoofed-tenant-trusted-identity.example.yaml"
+adapter_dir="v4-research/adapters/nginx-trusted-identity"
+scenario="v4-research/research/phase-1/examples/I03-spoofed-tenant-trusted-identity.example.yaml"
 proxy_url="http://127.0.0.1:8080"
 control_url="http://127.0.0.1:8089"
 proxy_image="nginx:1.30.8-alpine"
-output_dir="v5/adapters/nginx-trusted-identity/artifacts/pilot/I03-spoofed-tenant"
+output_dir="v4-research/adapters/nginx-trusted-identity/artifacts/pilot/I03-spoofed-tenant"
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 cd "$repo_root/$adapter_dir"

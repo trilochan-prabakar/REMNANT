@@ -103,7 +103,7 @@ claims:
     attachment_evidence_grade: U
     scope: "Current manuscript and focused related-work review."
     evidence_paths:
-      - v4-research/research/phase-10/remnant-v5-research-manuscript-2026-12-21.md
+      - v4-research/research/phase-10/remnant-v4-research-manuscript-2026-12-21.md
       - v4-research/research/phase-10/phase-10-related-work-update-2026-12-21.md
       - v4-research/research/phase-10/phase-10-final-audit-2026-12-21.md
     allowed_wording: "The paper presents an integrated methodology and bounded measurements."
