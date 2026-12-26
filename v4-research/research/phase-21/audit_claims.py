@@ -63,7 +63,7 @@ def audit(root: Path) -> dict:
     links = internal_link_errors(root, ["v4-research/README.md", "v4-research/adapters/README.md"])
     if links:
         raise ValueError("broken internal README links: " + json.dumps(links, sort_keys=True))
-    manuscript = (root / "v4-research/research/phase-10/remnant-v4-research-research-manuscript-2026-12-21.md").read_text(encoding="utf-8")
+    manuscript = (root / "v4-research/research/phase-10/remnant-v4-research-manuscript-2026-12-21.md").read_text(encoding="utf-8")
     if "not yet submitted" not in manuscript.lower() and "not submitted" not in manuscript.lower():
         raise ValueError("Phase 10 manuscript submission status is not explicitly internal/unsubmitted")
     root_readme = (root / "README.md").read_text(encoding="utf-8")

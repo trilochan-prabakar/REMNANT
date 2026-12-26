@@ -68,12 +68,12 @@ def main() -> None:
     origin_builder = inspect(args.origin_builder_image)
     origin_runtime = inspect(args.origin_runtime_image)
     overlay_paths = [
-        root / "v5/adapters/trickster/Dockerfile.instrumented",
-        root / "v5/adapters/trickster/instrumentation/apply_instrumentation.py",
-        root / "v5/adapters/trickster/instrumentation/remnant_pcf.go",
-        root / "v5/adapters/trickster-instrumented/verify_pcf_events.py",
-        root / "v5/adapters/trickster-instrumented/verify_heterogeneous_pcf.py",
-        root / "v5/adapters/trickster-instrumented/compare_heterogeneous_pcf.py",
+        root / "v4-research/adapters/trickster/Dockerfile.instrumented",
+        root / "v4-research/adapters/trickster/instrumentation/apply_instrumentation.py",
+        root / "v4-research/adapters/trickster/instrumentation/remnant_pcf.go",
+        root / "v4-research/adapters/trickster-instrumented/verify_pcf_events.py",
+        root / "v4-research/adapters/trickster-instrumented/verify_heterogeneous_pcf.py",
+        root / "v4-research/adapters/trickster-instrumented/compare_heterogeneous_pcf.py",
     ]
     configs = []
     for path in args.config:

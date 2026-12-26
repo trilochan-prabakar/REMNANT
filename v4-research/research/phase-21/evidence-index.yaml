@@ -54,7 +54,7 @@ phases:
     scope: internal-review manuscript, related work, evidence index and readiness checklist
     primary_evidence:
       - v4-research/research/phase-10/phase-10-final-audit-2026-12-21.md
-      - v4-research/research/phase-10/remnant-v5-research-manuscript-2026-12-21.md
+      - v4-research/research/phase-10/remnant-v4-research-manuscript-2026-12-21.md
   - id: 11
     status: confirmatory_audit_complete_with_partial_attempts_preserved
     scope: Varnish T2 follower-count and eligibility isolation
