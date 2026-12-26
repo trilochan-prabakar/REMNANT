@@ -19,8 +19,8 @@ claims:
     attachment_evidence_grade: C
     scope: "Exact synthetic Varnish 9.1.0 VCL, E10 cohorts and Phase 7 confirmatory protocol."
     evidence_paths:
-      - v5/research/phase-7/phase-7-closeout-2026-12-10.md
-      - v5/research/phase-7/cross-tenant-confirmatory-rerun-2026-12-16.md
+      - v4-research/research/phase-7/phase-7-closeout-2026-12-10.md
+      - v4-research/research/phase-7/cross-tenant-confirmatory-rerun-2026-12-16.md
     allowed_wording: "In the tested Varnish T1 VCL, the unpartitioned treatment produced the observed unauthorized-reuse outcomes; the tenant-keyed treatment did not."
     prohibited_extensions:
       - "Varnish defaults are universally vulnerable."
@@ -31,8 +31,8 @@ claims:
     attachment_evidence_grade: U
     scope: "Pinned ATS 10.2.1 image/configuration, 30 trials per cell, synthetic E10 scenarios."
     evidence_paths:
-      - v5/research/phase-20/phase-20-execution-and-evidence-audit-2026-12-23.md
-      - v5/research/phase-1/03-proxy-capability-registry.yaml
+      - v4-research/research/phase-20/phase-20-execution-and-evidence-audit-2026-12-23.md
+      - v4-research/research/phase-1/03-proxy-capability-registry.yaml
     allowed_wording: "The tested ATS cohorts produced correct same-tenant fallback and cross-tenant partition outcomes."
     prohibited_extensions:
       - "ATS native follower attachment was directly observed."
@@ -43,8 +43,8 @@ claims:
     attachment_evidence_grade: U
     scope: "Pinned uninstrumented Trickster Progressive 2.2.0 image/configuration, 30 trials per cell, synthetic E10 scenarios."
     evidence_paths:
-      - v5/research/phase-20/phase-20-execution-and-evidence-audit-2026-12-23.md
-      - v5/research/phase-20/phase20-results-summary.json
+      - v4-research/research/phase-20/phase-20-execution-and-evidence-audit-2026-12-23.md
+      - v4-research/research/phase-20/phase20-results-summary.json
     allowed_wording: "The tested Trickster Progressive T2 cohort produced the predeclared same-tenant reuse and cross-tenant partition outcomes."
     prohibited_extensions:
       - "Phase 20 proves native follower attachment."
@@ -55,7 +55,7 @@ claims:
     attachment_evidence_grade: A
     scope: "Five instrumented trials per heterogeneous cohort on the pinned Trickster v2.2.0 source/build; only the AddClient registration event is directly established."
     evidence_paths:
-      - v5/research/phase-19/phase-19-execution-and-evidence-audit-2026-12-23.md
+      - v4-research/research/phase-19/phase-19-execution-and-evidence-audit-2026-12-23.md
     allowed_wording: "The instrumented call site recorded AddClient registration with the observed flight in the captured Phase 19 trials."
     prohibited_extensions:
       - "Registration proves every byte reached the follower."
@@ -66,9 +66,9 @@ claims:
     attachment_evidence_grade: C
     scope: "Pinned Varnish 9.1.0 diagnostic configurations and tested chunk sizes/schedules."
     evidence_paths:
-      - v5/research/phase-14/phase-14-execution-and-evidence-audit-2026-12-22.md
-      - v5/research/phase-16/phase-16-per-attempt-runner-tcp-chronology-audit-2026-12-22.md
-      - v5/research/phase-18/phase-18-execution-and-evidence-audit-2026-12-22.md
+      - v4-research/research/phase-14/phase-14-execution-and-evidence-audit-2026-12-22.md
+      - v4-research/research/phase-16/phase-16-per-attempt-runner-tcp-chronology-audit-2026-12-22.md
+      - v4-research/research/phase-18/phase-18-execution-and-evidence-audit-2026-12-22.md
     allowed_wording: "The observed first-chunk delay is reproducible in some pinned Varnish harness schedules; the internal cause remains unresolved."
     prohibited_extensions:
       - "This establishes a Varnish product defect."
@@ -79,8 +79,8 @@ claims:
     attachment_evidence_grade: U
     scope: "Pinned adapter builds and frozen T0/T1/T2 schedules."
     evidence_paths:
-      - v5/research/phase-5/phase-5-closeout-2026-12-10.md
-      - v5/research/phase-1/03-proxy-capability-registry.yaml
+      - v4-research/research/phase-5/phase-5-closeout-2026-12-10.md
+      - v4-research/research/phase-1/03-proxy-capability-registry.yaml
     allowed_wording: "The selected T0 controls produced the recorded recipient outcomes; selected T1/T2 schedules did not provide sufficient observations."
     prohibited_extensions:
       - "An observational timeout is a correctness failure."
@@ -91,8 +91,8 @@ claims:
     attachment_evidence_grade: U
     scope: "Synthetic NGINX trusted-identity protocol and exact pinned configuration."
     evidence_paths:
-      - v5/research/phase-8/trusted-identity-nginx-404-root-cause-and-pilot-status-2026-12-20.md
-      - v5/research/phase-9/phase-9-confirmatory-execution-and-evidence-audit-2026-12-20.md
+      - v4-research/research/phase-8/trusted-identity-nginx-404-root-cause-and-pilot-status-2026-12-20.md
+      - v4-research/research/phase-9/phase-9-confirmatory-execution-and-evidence-audit-2026-12-20.md
     allowed_wording: "The synthetic NGINX identity tests produced the documented recipient outcomes."
     prohibited_extensions:
       - "This proves production authentication security."
@@ -103,9 +103,9 @@ claims:
     attachment_evidence_grade: U
     scope: "Current manuscript and focused related-work review."
     evidence_paths:
-      - v5/research/phase-10/remnant-v5-research-manuscript-2026-12-21.md
-      - v5/research/phase-10/phase-10-related-work-update-2026-12-21.md
-      - v5/research/phase-10/phase-10-final-audit-2026-12-21.md
+      - v4-research/research/phase-10/remnant-v5-research-manuscript-2026-12-21.md
+      - v4-research/research/phase-10/phase-10-related-work-update-2026-12-21.md
+      - v4-research/research/phase-10/phase-10-final-audit-2026-12-21.md
     allowed_wording: "The paper presents an integrated methodology and bounded measurements."
     prohibited_extensions:
       - "The first-ever method for HTTP request collapsing."
@@ -117,18 +117,18 @@ claims:
     scope: "GitHub V4.0.0 release, REMNANT V4 Research documentation and PR #18 metadata."
     evidence_paths:
       - README.md
-      - v5/README.md
+      - v4-research/README.md
     allowed_wording: "REMNANT V4.0.0 is released; PR #18 contains the separate REMNANT V4 research continuation."
     prohibited_extensions:
-      - "The current V5 research PR is the V4.0.0 release."
+      - "The current V4 research PR is the V4.0.0 release."
   - id: C10
     statement: "The full E01-E10 by proxy by phase matrix is not complete, and the manuscript remains an internal-review draft."
     outcome_evidence: phase_registry_and_phase10_audit
     attachment_evidence_grade: U
     scope: "Current Phase 1 registry and Phase 10/21 audits."
     evidence_paths:
-      - v5/research/phase-1/04-experiment-matrix.yaml
-      - v5/research/phase-10/phase-10-final-audit-2026-12-21.md
+      - v4-research/research/phase-1/04-experiment-matrix.yaml
+      - v4-research/research/phase-10/phase-10-final-audit-2026-12-21.md
     allowed_wording: "The research track has bounded completed campaigns and explicit unresolved matrix cells; the manuscript has not been submitted."
     prohibited_extensions:
       - "The complete proxy/phase matrix is finished."

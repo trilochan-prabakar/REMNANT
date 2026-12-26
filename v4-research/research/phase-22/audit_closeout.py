@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[3]
-MANUSCRIPT = ROOT / "v4-research/research/phase-10/remnant-v4-research-research-manuscript-2026-12-21.md"
+MANUSCRIPT = ROOT / "v4-research/research/phase-10/remnant-v4-research-manuscript-2026-12-21.md"
 CHECKLIST = ROOT / "v4-research/research/phase-10/phase-10-pre-submission-readiness-checklist.md"
 LEDGER = ROOT / "v4-research/research/phase-21/claims-ledger.yaml"
 INDEX = ROOT / "v4-research/research/phase-21/evidence-index.yaml"

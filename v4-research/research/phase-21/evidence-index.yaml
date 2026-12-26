@@ -6,103 +6,103 @@ phases:
     status: complete
     scope: research specification and reproducibility model
     primary_evidence:
-      - v5/research/phase-1/02-research-specification.md
-      - v5/research/phase-1/06-reproducibility-and-paper.md
+      - v4-research/research/phase-1/02-research-specification.md
+      - v4-research/research/phase-1/06-reproducibility-and-paper.md
   - id: 2
     status: complete
     scope: Go controlled origin
     primary_evidence:
-      - v5/origin-go/README.md
+      - v4-research/origin-go/README.md
   - id: 3
     status: complete
     scope: Rust experiment runner
     primary_evidence:
-      - v5/runner-rust/README.md
+      - v4-research/runner-rust/README.md
   - id: 4
     status: complete
     scope: Python recipient oracle and analysis
     primary_evidence:
-      - v5/analysis-python/README.md
+      - v4-research/analysis-python/README.md
   - id: 5
     status: complete
     scope: initial NGINX, Squid and Trickster adapter integration and pilot matrix
     primary_evidence:
-      - v5/research/phase-5/phase-5-closeout-2026-12-10.md
+      - v4-research/research/phase-5/phase-5-closeout-2026-12-10.md
   - id: 6
     status: complete
     scope: Varnish and Apache Traffic Server adapter integration
     primary_evidence:
-      - v5/research/phase-6/phase-6-closeout-audit-2026-12-10.md
+      - v4-research/research/phase-6/phase-6-closeout-audit-2026-12-10.md
   - id: 7
     status: bounded_closeout
     scope: selected cross-proxy E10 recipient-outcome cells and Varnish T1 controls
     primary_evidence:
-      - v5/research/phase-7/phase-7-closeout-2026-12-10.md
-      - v5/research/phase-7/cross-tenant-confirmatory-rerun-2026-12-16.md
+      - v4-research/research/phase-7/phase-7-closeout-2026-12-10.md
+      - v4-research/research/phase-7/cross-tenant-confirmatory-rerun-2026-12-16.md
   - id: 8
     status: bounded_pilot_complete
     scope: synthetic NGINX trusted-identity pilot and invalid-credential warm-cache control
     primary_evidence:
-      - v5/research/phase-8/trusted-identity-nginx-404-root-cause-and-pilot-status-2026-12-20.md
+      - v4-research/research/phase-8/trusted-identity-nginx-404-root-cause-and-pilot-status-2026-12-20.md
   - id: 9
     status: complete_for_frozen_synthetic_nginx_protocol
     scope: I01-I06 trusted-identity confirmatory matrix
     primary_evidence:
-      - v5/research/phase-9/phase-9-confirmatory-execution-and-evidence-audit-2026-12-20.md
+      - v4-research/research/phase-9/phase-9-confirmatory-execution-and-evidence-audit-2026-12-20.md
   - id: 10
     status: repository_side_closeout_complete
     scope: internal-review manuscript, related work, evidence index and readiness checklist
     primary_evidence:
-      - v5/research/phase-10/phase-10-final-audit-2026-12-21.md
-      - v5/research/phase-10/remnant-v5-research-manuscript-2026-12-21.md
+      - v4-research/research/phase-10/phase-10-final-audit-2026-12-21.md
+      - v4-research/research/phase-10/remnant-v5-research-manuscript-2026-12-21.md
   - id: 11
     status: confirmatory_audit_complete_with_partial_attempts_preserved
     scope: Varnish T2 follower-count and eligibility isolation
     primary_evidence:
-      - v5/research/phase-11/phase-11-confirmatory-execution-and-evidence-audit-2026-12-21.md
+      - v4-research/research/phase-11/phase-11-confirmatory-execution-and-evidence-audit-2026-12-21.md
   - id: 12
     status: complete_diagnostic
     scope: Varnish T2 leader first-chunk barrier isolation
     primary_evidence:
-      - v5/research/phase-12/phase-12-execution-and-evidence-audit-2026-12-21.md
+      - v4-research/research/phase-12/phase-12-execution-and-evidence-audit-2026-12-21.md
   - id: 13
     status: complete_diagnostic
     scope: balanced-order Varnish T2 replication
     primary_evidence:
-      - v5/research/phase-13/phase-13-execution-and-evidence-audit-2026-12-21.md
+      - v4-research/research/phase-13/phase-13-execution-and-evidence-audit-2026-12-21.md
   - id: 14
     status: complete_bounded_packet_observation
     scope: synchronized Varnish T2 TCP delivery trace
     primary_evidence:
-      - v5/research/phase-14/phase-14-execution-and-evidence-audit-2026-12-22.md
+      - v4-research/research/phase-14/phase-14-execution-and-evidence-audit-2026-12-22.md
   - id: 15
     status: complete_cross_run_reconciliation
     scope: PR-triggered reruns and evidence stability
     primary_evidence:
-      - v5/research/phase-15/phase-15-cross-run-stability-and-evidence-reconciliation-2026-12-22.md
+      - v4-research/research/phase-15/phase-15-cross-run-stability-and-evidence-reconciliation-2026-12-22.md
   - id: 16
     status: complete_per_attempt_chronology_audit
     scope: runner/TCP event chronology
     primary_evidence:
-      - v5/research/phase-16/phase-16-per-attempt-runner-tcp-chronology-audit-2026-12-22.md
+      - v4-research/research/phase-16/phase-16-per-attempt-runner-tcp-chronology-audit-2026-12-22.md
   - id: 17
     status: complete_bounded_timeout_sensitivity
     scope: Varnish T2 observation-timeout sensitivity
     primary_evidence:
-      - v5/research/phase-17/phase-17-execution-and-evidence-audit-2026-12-22.md
+      - v4-research/research/phase-17/phase-17-execution-and-evidence-audit-2026-12-22.md
   - id: 18
     status: complete_route_control
     scope: direct-origin versus Varnish first-chunk route control
     primary_evidence:
-      - v5/research/phase-18/phase-18-execution-and-evidence-audit-2026-12-22.md
+      - v4-research/research/phase-18/phase-18-execution-and-evidence-audit-2026-12-22.md
   - id: 19
     status: complete_heterogeneous_trickster_registration_confirmation
     scope: direct AddClient registration in heterogeneous Trickster Progressive T2 cohorts
     primary_evidence:
-      - v5/research/phase-19/phase-19-execution-and-evidence-audit-2026-12-23.md
+      - v4-research/research/phase-19/phase-19-execution-and-evidence-audit-2026-12-23.md
   - id: 20
     status: complete_cross_proxy_confirmatory
     scope: 30-repetition ATS T1/T2 and Trickster Progressive T2 E10 cells
     primary_evidence:
-      - v5/research/phase-20/phase-20-execution-and-evidence-audit-2026-12-23.md
-      - v5/research/phase-20/phase20-results-summary.json
+      - v4-research/research/phase-20/phase-20-execution-and-evidence-audit-2026-12-23.md
+      - v4-research/research/phase-20/phase20-results-summary.json

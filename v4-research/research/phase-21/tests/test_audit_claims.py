@@ -20,6 +20,6 @@ def test_final_evidence_audit_passes():
 
 
 def test_phase20_result_summary_has_six_confirmatory_cells():
-    summary = json.loads((ROOT / "v5/research/phase-20/phase20-results-summary.json").read_text())
+    summary = json.loads((ROOT / "v4-research/research/phase-20/phase20-results-summary.json").read_text())
     assert len(summary["cells"]) == 6
     assert all(cell["valid_trials"] == 30 for cell in summary["cells"])
