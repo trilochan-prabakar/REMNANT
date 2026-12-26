@@ -1,0 +1,171 @@
+name: REMNANT V4 Research Phase 18 Direct-Origin Versus Varnish Route Control
+
+on:
+  push:
+    paths:
+      - "v4-research/research/phase-18/**"
+      - "v4-research/runner-rust/src/runner.rs"
+      - "v4-research/origin-go/**"
+      - "v4-research/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml"
+      - "v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-*.example.yaml"
+      - "v4-research/adapters/varnish/compose.yaml"
+      - "v4-research/adapters/varnish/compose.phase18-direct-origin.yaml"
+      - "v4-research/adapters/varnish/default.vcl"
+      - ".github/workflows/remnant-v4-research-phase18-route-control.yml"
+  pull_request:
+    paths:
+      - "v4-research/research/phase-18/**"
+      - "v4-research/runner-rust/src/runner.rs"
+      - "v4-research/origin-go/**"
+      - "v4-research/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml"
+      - "v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-*.example.yaml"
+      - "v4-research/adapters/varnish/compose.yaml"
+      - "v4-research/adapters/varnish/compose.phase18-direct-origin.yaml"
+      - "v4-research/adapters/varnish/default.vcl"
+      - ".github/workflows/remnant-v4-research-phase18-route-control.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remnant-v4-research-phase18-route-control-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  route-control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: v4-research/analysis-python/pyproject.toml
+
+      - name: Install dependencies and validate code
+        run: |
+          set -euo pipefail
+          python -m pip install -e "v4-research/analysis-python[dev]"
+          cargo test --manifest-path v4-research/runner-rust/Cargo.toml --all-targets
+          ruff check v4-research/analysis-python/remnant_analysis v4-research/analysis-python/tests
+          pytest -q v4-research/analysis-python/tests
+          python -m py_compile v4-research/research/phase-18/generate_route_matrix.py
+          python -m py_compile v4-research/research/phase-18/summarize_route_matrix.py
+
+      - name: Generate and validate frozen Phase 18 scenarios
+        run: |
+          set -euo pipefail
+          python v4-research/research/phase-18/generate_route_matrix.py \
+            --output-dir v4-research/research/phase-18/artifacts/generated
+          for scenario in v4-research/research/phase-18/artifacts/generated/P18_*.example.yaml; do
+            cargo run --quiet --manifest-path v4-research/runner-rust/Cargo.toml -- validate --scenario "$scenario"
+          done
+          test "$(find v4-research/research/phase-18/artifacts/generated -maxdepth 1 -name 'block-*.jsonl' | wc -l)" -eq 30
+
+      - name: Start pinned Varnish and controlled origin with direct-origin control port
+        run: |
+          set -euo pipefail
+          compose="v4-research/adapters/varnish/compose.yaml"
+          override="v4-research/adapters/varnish/compose.phase18-direct-origin.yaml"
+          docker compose -f "$compose" -f "$override" config --quiet
+          docker compose -f "$compose" -f "$override" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null \
+              && curl --fail --silent http://127.0.0.1:8088/healthz >/dev/null \
+              && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" -f "$override" ps
+            docker compose -f "$compose" -f "$override" logs --no-color
+            exit 1
+          fi
+
+      - name: Execute 30 randomized blocks across direct-origin and Varnish routes
+        shell: bash
+        run: |
+          set -uo pipefail
+          compose="v4-research/adapters/varnish/compose.yaml"
+          override="v4-research/adapters/varnish/compose.phase18-direct-origin.yaml"
+          generated="v4-research/research/phase-18/artifacts/generated"
+          output="v4-research/research/phase-18/artifacts"
+          proxy_image="varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff"
+          for block_file in "$generated"/block-*.jsonl; do
+            while IFS= read -r entry; do
+              block="$(jq -r '.block' <<< "$entry")"
+              position="$(jq -r '.position' <<< "$entry")"
+              route="$(jq -r '.route' <<< "$entry")"
+              size="$(jq -r '.size' <<< "$entry")"
+              scenario="$(jq -r '.scenario_path' <<< "$entry")"
+              scenario_id="P18_$size"
+              attempt_root="$output/attempts/block-$(
+                printf '%02d' "$block"
+              )-position-$(
+                printf '%02d' "$position"
+              )"
+              if [[ "$route" == "direct_origin" ]]; then
+                proxy_url="http://127.0.0.1:8088"
+              else
+                proxy_url="http://127.0.0.1:8084"
+              fi
+              mkdir -p "$attempt_root/$scenario_id"
+              bash v4-research/adapters/run-phase6-schedule.sh \
+                --adapter-dir v4-research/adapters/varnish \
+                --proxy-url "$proxy_url" \
+                --origin-control-url http://127.0.0.1:8189 \
+                --proxy-image "$proxy_image" \
+                --output-root "$attempt_root" \
+                --scenario "$scenario" \
+                --config compose.yaml \
+                --config compose.phase18-direct-origin.yaml \
+                --config default.vcl
+              runner_rc=$?
+              attempt_dir="$attempt_root/$scenario_id"
+              printf '{"route":"%s","proxy_url":"%s","scenario_id":"%s","block":%s,"position":%s,"proxy_image":"%s","origin_data_port_published":true}\n' \
+                "$route" "$proxy_url" "$scenario_id" "$block" "$position" "$proxy_image" \
+                > "$attempt_dir/route-manifest.json"
+              if [[ ! -f "$attempt_dir/schedule-execution.json" ]]; then
+                printf '{"scenario":"%s","runner_exit_code":%s,"analysis_present":false}\n' \
+                  "$scenario_id" "$runner_rc" > "$attempt_dir/schedule-execution.json"
+              fi
+            done < "$block_file"
+          done
+
+      - name: Reconcile all 240 attempts and route-specific outcomes
+        if: always()
+        run: |
+          python v4-research/research/phase-18/summarize_route_matrix.py \
+            --root v4-research/research/phase-18/artifacts \
+            --schedule v4-research/research/phase-18/artifacts/generated/phase18-schedule.json
+
+      - name: Capture runtime provenance and clean up
+        if: always()
+        run: |
+          set +e
+          docker compose -f v4-research/adapters/varnish/compose.yaml \
+            -f v4-research/adapters/varnish/compose.phase18-direct-origin.yaml ps \
+            > v4-research/research/phase-18/artifacts/compose-ps.txt
+          docker compose -f v4-research/adapters/varnish/compose.yaml \
+            -f v4-research/adapters/varnish/compose.phase18-direct-origin.yaml images \
+            > v4-research/research/phase-18/artifacts/images.txt
+          docker compose -f v4-research/adapters/varnish/compose.yaml \
+            -f v4-research/adapters/varnish/compose.phase18-direct-origin.yaml logs --no-color \
+            > v4-research/research/phase-18/artifacts/docker-compose.log
+          docker compose -f v4-research/adapters/varnish/compose.yaml \
+            -f v4-research/adapters/varnish/compose.phase18-direct-origin.yaml down -v
+
+      - name: Upload Phase 18 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v4-research-phase18-route-control
+          path: v4-research/research/phase-18/artifacts/
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,39 @@
+name: REMNANT V4 Research — Phase 22 Final Closeout
+
+on:
+  push:
+    paths:
+      - "v4-research/research/phase-22/**"
+      - "v4-research/research/phase-10/**"
+      - "v4-research/research/phase-21/claims-ledger.yaml"
+      - "v4-research/research/phase-21/evidence-index.yaml"
+      - "v4-research/README.md"
+      - "v4-research/adapters/README.md"
+  pull_request:
+    paths:
+      - "v4-research/research/phase-22/**"
+      - "v4-research/research/phase-10/**"
+      - "v4-research/research/phase-21/claims-ledger.yaml"
+      - "v4-research/research/phase-21/evidence-index.yaml"
+      - "v4-research/README.md"
+      - "v4-research/adapters/README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  final-closeout-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run final closeout audit and tests
+        run: |
+          set -euo pipefail
+          python v4-research/research/phase-22/audit_closeout.py
+          cd v4-research/research/phase-22
+          python -m unittest -v

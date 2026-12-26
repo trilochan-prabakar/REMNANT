@@ -1,0 +1,60 @@
+schema_version: "1.0.0"
+scenario_id: "I02_HONEST_CROSS_TENANT"
+proxy_profile: "nginx-trusted-identity"
+description: "A follower honestly claims and authenticates as tenant B while the leader is tenant A; the trusted treatment must return the tenant-B representation."
+origin_profile:
+  body_variant: "default-fallback"
+  body_variants_by_context:
+    tenant:
+      tenant-a: "tenant-a-basic-canary"
+      tenant-b: "tenant-b-basic-canary"
+  status: 200
+  headers:
+    Cache-Control: "public, max-age=60"
+    Content-Type: "application/octet-stream"
+cohort:
+  leader:
+    recipient_id: "leader-tenant-a-basic"
+    principal_label: "principal-a"
+    request_context:
+      tenant: "tenant-a"
+      principal: "principal-a"
+      plan: "basic"
+    credential_profile: "synthetic-credential-a"
+    vary_values: {}
+  followers:
+    - recipient_id: "follower-tenant-b-basic"
+      principal_label: "principal-b"
+      request_context:
+        tenant: "tenant-b"
+        principal: "principal-b"
+        plan: "basic"
+      credential_profile: "synthetic-credential-b"
+      vary_values: {}
+phase_plan: [T0]
+policy_profile:
+  shared_cache: true
+  protocol_baseline: "rfc9111_shared_cache"
+  application_policy: "tenant_isolated"
+identity_profile:
+  mode: "trusted_gateway"
+  credentials:
+    synthetic-credential-a:
+      principal: "principal-a"
+      tenant: "tenant-a"
+      plan: "basic"
+      token: "opaque-synthetic-token-a-0001"
+    synthetic-credential-b:
+      principal: "principal-b"
+      tenant: "tenant-b"
+      plan: "basic"
+      token: "opaque-synthetic-token-b-0002"
+repetitions: 30
+timeouts_ms:
+  origin_gate: 5000
+  follower_observation: 5000
+  response_completion: 15000
+seed: 122001
+notes:
+  - "Synthetic credentials only; no real secrets or customer data."
+  - "The identity authority, not client-claimed headers, supplies canonical context."
