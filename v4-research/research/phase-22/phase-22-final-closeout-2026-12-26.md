@@ -47,8 +47,13 @@ No authorship, affiliation, funding, conflict-of-interest or ethics statement is
 
 REMNANT V4.0.0 remains the released baseline. PR #18 is a separate V4 research continuation and must remain **open, draft and unmerged**. This closeout does not merge the PR, publish a release/tag, or change the released V4 implementation.
 
-The research directory and workflow filenames have been standardized under the REMNANT V4 Research identity. The existing PR head branch will be renamed through GitHub's branch-rename operation so PR #18 remains attached to the same history.
+The research directory and Phase 22 workflow use the REMNANT V4 Research identity. **Repository metadata note:** the PR head branch still has the historical name `research/v5-phase-6-advanced-proxies`. No branch rename has been performed; the connected GitHub operations available during this closeout did not expose a branch-rename action. The branch name does not change the project identity, research scope or released V4.0.0 baseline. A future branch rename, if desired, must preserve the existing PR history and keep PR #18 open and in draft.
 
 ## 7. Final disposition
 
 The Phase 22 closeout audit passed in [GitHub Actions run #51892252229](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51892252229) on commit cd103800fde775155acfa8f3436ca0f9ccb5b9c4. The PR was rechecked after the run: PR #18 is open, draft and unmerged. The repository-side closeout is complete. Publication readiness is **not** certified: author, independent-review, venue and submission gates remain open. No Phase 23 is planned.
+
+
+## 8. Post-closeout documentation synchronization
+
+After the Phase 22 audit passed, the repository README and V4 Research index were synchronized to surface the final disposition, Phase 21/22 roles, manuscript status, PR boundary and legacy branch-name note. These documentation-only commits do not add experiments, alter the evidence index, change acceptance criteria or modify the released V4.0.0 implementation.
