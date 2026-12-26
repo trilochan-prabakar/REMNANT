@@ -4,7 +4,7 @@ if [[ $# -ne 2 ]]; then echo "usage: $0 SCENARIO_YAML OUTPUT_DIR" >&2; exit 2; f
 scenario="$(realpath "$1")"
 out="$(realpath -m "$2")"
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
-adapter="$repo_root/v5/adapters/nginx-claimed-identity-negative-control"
+adapter="$repo_root/v4-research/adapters/nginx-claimed-identity-negative-control"
 mkdir -p "$out"
 (cd "$adapter" && bash ../run-campaign.sh --scenario "$scenario" \
   --proxy-url http://127.0.0.1:8080 --origin-control-url http://127.0.0.1:8089 \
