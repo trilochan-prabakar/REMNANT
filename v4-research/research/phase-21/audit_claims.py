@@ -68,7 +68,7 @@ def audit(root: Path) -> dict:
         raise ValueError("Phase 10 manuscript submission status is not explicitly internal/unsubmitted")
     root_readme = (root / "README.md").read_text(encoding="utf-8")
     if "V4.0.0" not in root_readme or "V4 Research" not in (root / "v4-research/README.md").read_text(encoding="utf-8"):
-        raise ValueError("V4/V5 version boundary is not explicit")
+        raise ValueError("V4 release/research boundary is not explicit")
     return {
         "schema_version": "1.0.0",
         "phases_indexed": len(phases),
