@@ -73,7 +73,7 @@ Independent second-operator reproduction and independent external security and s
 
 - [V4 research and engineering specification](docs/v4-prism-cache-spec.md)
 - [V4 prior-art register and novelty caveats](docs/v4-prior-art-register.md)
-- [12-phase completion roadmap](docs/v4-phase-roadmap.md)
+- [Original 12-phase V4.0.0 release roadmap](docs/v4-phase-roadmap.md)
 - [V4 usage and CLI](docs/v4-usage.md)
 - [V4 public demonstration](docs/v4-public-demo.md)
 - [Cumulative A–E evaluation results](docs/v4-cumulative-ablation-results.md)
@@ -87,6 +87,24 @@ Independent second-operator reproduction and independent external security and s
 - [Nginx validation workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47879720861)
 - [Varnish validation workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47879720687)
 - [Published V4.0.0 release](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v4.0.0)
+
+## V4 research continuation — PR #18
+
+The released **V4.0.0** implementation is the stable baseline. A separate, additive V4 research continuation is documented under [V4 Research](v4-research/README.md) and tracked in [PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18). This continuation does not redefine the released V4.0.0 scope or alter the historical 12-phase release roadmap.
+
+The research continuation uses a Go controlled origin, Rust experiment runner and Python recipient-level oracle. Its proxy investigations cover pinned NGINX, Squid, Trickster, Varnish and Apache Traffic Server configurations. Experimental phases are documented individually, with invalid, incomplete, timeout and unsupported outcomes retained rather than promoted to passes.
+
+### Research closeout status
+
+- Phases 1–20 are indexed experimental phases; Phase 20's audited campaign contains 180 valid trials and 540 valid recipient rows across six frozen cells.
+- Phase 19 directly observes Trickster Progressive PCF `AddClient` registration at the instrumented call site. Registration does not prove complete stream delivery.
+- Phase 21 is the final evidence and claim audit; Phase 22 is repository-side closeout, not a new proxy experiment.
+- The Phase 22 closeout audit passed on commit `cd103800fde775155acfa8f3436ca0f9ccb5b9c4`. Its checks cover the evidence index, ten bounded claims, manuscript/research naming and internal links.
+- The manuscript remains an internal-review draft. It has not been submitted, accepted or externally reviewed; independent reproduction and external review remain outstanding.
+
+**PR boundary:** PR #18 is a separate V4 research continuation and must remain open, draft and unmerged. No merge, new release or publication authorization is implied by passing CI. No Phase 23 is planned.
+
+See the [V4 Research closeout record](v4-research/research/phase-22/phase-22-final-closeout-2026-12-26.md) and [Phase 22 workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51892252229).
 
 ## Why this matters
 
@@ -432,11 +450,10 @@ The REMNANT V4 research continuation has completed Phases 1–20 and passed the 
 - **Phase 8:** Five-repetition synthetic NGINX trusted-identity pilot and invalid-credential warm-cache control.
 - **Phase 9:** Frozen 30-repetition I01–I06 NGINX trusted-identity confirmatory campaign. I01–I04 met their expected recipient outcomes; I05 rejected all 30 invalid replays after warm-up with zero protected-origin requests; I06 reproduced 30/30 wrong-representation outcomes in the isolated claim-keyed negative control. The raw artifact was downloaded and independently audited.
 
-The consolidated research package is available in the [V4 research README](v4-research/README.md) and [Phase 10 manuscript](v4-research/research/phase-10/remnant-v4-research-research-manuscript-2026-12-21.md). The [related-work update](v4-research/research/phase-10/phase-10-related-work-update-2026-12-21.md), [evidence and reproduction index](v4-research/research/phase-10/phase-10-evidence-and-reproduction-index-2026-12-21.md), and [final audit](v4-research/research/phase-10/phase-10-final-audit-2026-12-21.md) preserve the evidence and claim boundaries.
+The consolidated research package is available in the [V4 research README](v4-research/README.md), with the [Phase 10 manuscript](v4-research/research/phase-10/remnant-v4-research-manuscript-2026-12-21.md), [Phase 21 evidence and claim audit](v4-research/README.md#phase-21--final-evidence-and-claim-audit), and [Phase 22 final closeout](v4-research/research/phase-22/phase-22-final-closeout-2026-12-26.md).
 
 These are synthetic, configuration-specific findings. Client-visible response correlation does not prove internal follower attachment; direct Trickster PCF registration evidence applies only to the instrumented AddClient call site and does not prove complete stream delivery. The full E01–E10 × proxy × phase matrix is not complete, and Varnish T2 remains unresolved.
 
-**Publication status:** internal-review manuscript draft; not submitted, accepted or externally reviewed. Independent second-operator reproduction and external technical review remain outstanding.
+**Publication status:** the manuscript remains an internal-review draft; it has not been submitted, accepted or externally reviewed. Independent second-operator reproduction and external technical review remain outstanding.
 
-Work remains on [open draft PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18), which remains unmerged. No separate public release or tag is created by Phase 10.
-See [CHANGELOG.md](CHANGELOG.md) for release history.
+The research continuation is tracked separately from the released V4.0.0 baseline on [open draft PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18), which remains unmerged. See [CHANGELOG.md](CHANGELOG.md) for release history.
