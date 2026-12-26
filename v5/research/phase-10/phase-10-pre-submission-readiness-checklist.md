@@ -1,4 +1,4 @@
-# REMNANT V5 — Pre-Submission Readiness Checklist
+# REMNANT V4 Research — Pre-Submission Readiness Checklist
 
 **Purpose:** Track human decisions and external checks that cannot be inferred from repository CI.  
 **Status:** Prepared for use after internal technical review; not a claim that submission is authorized or complete.
@@ -58,6 +58,6 @@ A same-project GitHub Actions rerun is an automated reproduction record, not an 
 - [ ] Reference list and citation metadata checked.
 - [ ] Artifact availability statement and reproduction instructions checked.
 - [ ] Cover letter and submission metadata prepared.
-- [ ] Explicit authorization obtained before merging PR #18 or publishing a V5 release/tag.
+- [ ] Explicit authorization obtained before merging PR #18 or publishing a new release/tag.
 
-**Current disposition:** repository-side Phase 10 preparation is complete. This checklist records the remaining human, external-review and publication decisions. PR #18 remains open, draft and unmerged.
+**Current disposition:** repository-side manuscript preparation is complete. This checklist records the remaining human, external-review and publication decisions. PR #18 remains open, draft and unmerged.

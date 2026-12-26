@@ -1,6 +1,6 @@
 # REMNANT V4 Research — Research and Implementation
 
-**Status:** Phases 19–20 are complete and artifact-audited. Phase 21's final evidence and claim audit passed CI and its uploaded audit artifact confirms 20 indexed phases, 10 bounded claims, 180/180 Phase 20 trials, 540/540 recipient rows and zero broken README links. Phase 22 is the final manuscript, documentation and repository closure. PR #18 remains open, draft and unmerged.
+**Status:** Phases 1–21 are closed for this research cycle. Phase 21's final evidence and claim audit passed CI and its uploaded artifact confirms 20 indexed phases, 10 bounded claims, 180/180 Phase 20 trials, 540/540 recipient rows and zero broken README links. Phase 22 is the final repository-side closeout; it adds no experiments and does not extend the phase roadmap. PR #18 remains open, draft and unmerged.
 
 **Research candidate:** *Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.*
 
@@ -195,3 +195,14 @@ Earlier Phase 20 validation failures occurred before proxy experiments and are n
 ## Pull request and release state
 
 All REMNANT V4 research work remains on [PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18). It must remain **open, draft and unmerged** unless explicit merge authorization is provided. Phase 10 did not create a public release or tag.
+
+
+### Phase 22 — Final research and repository closeout
+
+Phase 22 is the final closeout of this REMNANT V4 research continuation. It reconciles the manuscript status, claim ledger, evidence index, readiness checklist and repository status without adding another proxy experiment or changing the released V4.0.0 baseline.
+
+- [Phase 22 final closeout and disposition](research/phase-22/phase-22-final-closeout-2026-12-26.md)
+- [Phase 22 closeout audit](research/phase-22/audit_closeout.py)
+- [Phase 22 closeout workflow](../.github/workflows/v5-phase22-final-closeout.yml)
+
+The repository-side audit checks manuscript status, V4 naming, the Phase 1–20 evidence index, the ten bounded claims, internal documentation links and the explicit research boundary. Human authorship, independent review, venue selection, external reproduction and submission authorization remain outstanding and cannot be certified by CI. No Phase 23 is planned. PR #18 remains open, draft and unmerged.

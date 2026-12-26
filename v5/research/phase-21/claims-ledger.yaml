@@ -114,11 +114,11 @@ claims:
     statement: "V4.0.0 is the released baseline; PR #18 contains the ongoing REMNANT V4 research continuation."
     outcome_evidence: repository_release_and_branch_metadata
     attachment_evidence_grade: U
-    scope: "GitHub V4.0.0 release, V5 README and PR #18 metadata."
+    scope: "GitHub V4.0.0 release, REMNANT V4 Research documentation and PR #18 metadata."
     evidence_paths:
       - README.md
       - v5/README.md
-    allowed_wording: "REMNANT V4.0.0 is released; the current PR #18 work is the V5 research continuation."
+    allowed_wording: "REMNANT V4.0.0 is released; PR #18 contains the separate REMNANT V4 research continuation."
     prohibited_extensions:
       - "The current V5 research PR is the V4.0.0 release."
   - id: C10
