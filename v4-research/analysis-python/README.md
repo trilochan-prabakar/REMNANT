@@ -1,4 +1,4 @@
-# REMNANT V5 — Python Analysis and Deterministic Oracle
+# REMNANT V4 Research — Python Analysis and Deterministic Oracle
 
 Phase 4 consumes the scenario snapshot, Rust `recipient-results.json`, runner JSONL and Go-origin JSONL. It produces one auditable classification per recipient, phase and repetition.
 
@@ -46,6 +46,6 @@ Install the package in editable mode and ensure the selected Docker images are p
 python -m pip install -e ".[dev]"
 ```
 
-From the selected adapter directory, invoke `remnant-provenance` before the trial. Supply the exact scenario, every effective Compose/proxy configuration file, each proxy image reference, the local origin image ID (for example, `docker compose images -q origin`), and an output path inside the run artifact directory. The adapter guide at `v5/adapters/README.md` contains ready-to-run commands for NGINX, Squid and both Trickster modes.
+From the selected adapter directory, invoke `remnant-provenance` before the trial. Supply the exact scenario, every effective Compose/proxy configuration file, each proxy image reference, the local origin image ID (for example, `docker compose images -q origin`), and an output path inside the run artifact directory. The adapter guide at `v4-research/adapters/README.md` contains ready-to-run commands for NGINX, Squid and both Trickster modes.
 
 The manifest records SHA-256 hashes for the scenario and configuration files, source Git revision, runtime fingerprint, and Docker-inspected image IDs/repository digests. A local image ID is not a registry digest. When Docker exposes no repository digest, the manifest records that absence explicitly; do not mark the campaign reproducible until the missing immutable identity is resolved. Preserve the manifest with the Rust runner's outputs. It does not prove internal proxy attachment.
