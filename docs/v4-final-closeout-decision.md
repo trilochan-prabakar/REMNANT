@@ -21,7 +21,7 @@ This register separates work the maintainers can complete internally from work t
 | 4. Experimental evidence review | Internal evidence audit complete | `v4-final-evidence-audit.md` verifies 150/150 synthetic A–E records, the two-record reference dataset, and the downloaded real-proxy artifact. Five trials per proxy target remain exploratory. |
 | 5. Independent reproduction package | Guide prepared; independent run pending | `v4-independent-operator-guide.md` provides setup, commands, expected outputs, provenance and discrepancy handling. A different operator must execute it. |
 | 6. External reviews | Explicitly deferred post-release | No independent cybersecurity reviewer, scholarly reviewer or second operator has completed a review. These are recorded as follow-up tasks; the release will not imply they are complete. |
-| 7. Real-proxy experiment decision | Decision: no V4 scope expansion | Current experiments are sufficient only for the bounded V4 exploratory proxy observations. Additional repetitions, real-proxy auth transitions, lifecycle observability and Trickster progressive streaming would materially strengthen broader claims but are deferred to V5 rather than added blindly to V4. |
+| 7. Real-proxy experiment decision | Decision: no V4 scope expansion | Current experiments are sufficient only for the bounded V4 exploratory proxy observations. Additional repetitions, real-proxy auth transitions, lifecycle observability and Trickster progressive streaming would materially strengthen broader claims but are deferred to future research rather than added blindly to V4. |
 | 8. Documentation and publication readiness | Complete for V4.0.0 publication | README, roadmap, release checklist, research review, reproduction record, audit reports and independent-operator guide are updated. The post-merge V4, Nginx and Varnish CI runs passed. |
 | 9. Release readiness and final approval | GO — publication pending | All internal audit and post-merge CI gates passed. Create `v4.0.0` on the approved `main` commit, publish the GitHub release, and verify both the tag target and release entry. External reviews remain visibly deferred. |
 
@@ -35,7 +35,7 @@ It is **not** sufficient to claim:
 - Trickster progressive streaming coverage.
 - Generalized accuracy, universal proxy safety, or vulnerability absence.
 
-Adding these tests to V4 now would broaden the scope and require a new experimental campaign, additional instrumentation/controls, and updated paper/evidence. They are therefore deferred to V5. V4 documentation must retain the limitations prominently.
+Adding these tests to V4 now would broaden the scope and require a new experimental campaign, additional instrumentation/controls, and updated paper/evidence. They are therefore deferred to follow-on research. V4 documentation must retain the limitations prominently.
 
 ## External review requirements
 
