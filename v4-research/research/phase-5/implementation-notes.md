@@ -113,7 +113,7 @@ The separate Squid 7.2 StoreID adapter completed in [campaign workflow #48283588
 
 With tenant omitted from response `Vary` but included in Squid's StoreID storage key, the cross-tenant recipient received the expected tenant-B canary in 100/100 repetitions; all 300 recipient rows were valid and the report recorded 100 correct partitions, zero unauthorized reuse. The Vary+StoreID control also had 300/300 valid rows and 300/300 passing representation checks; 22 cross-tenant trials used fallback rather than reuse, which is a valid outcome and not a representation mismatch.
 
-The V5 campaign, general test, V3 test and V4 test workflows on commit `82ecf0498a790c4f3ca2c2acc24ccb74392fcb4f` all passed. The expanded findings and artifact digest are recorded in `confirmatory-findings-2026-12-08.md`.
+The V4 research campaign, general test, V3 test and V4 test workflows on commit `82ecf0498a790c4f3ca2c2acc24ccb74392fcb4f` all passed. The expanded findings and artifact digest are recorded in `confirmatory-findings-2026-12-08.md`.
 
 Interpretation: the StoreID result independently supports cache-key partitioning as the effective mitigation for the tested Squid configuration. It does not establish a universal Squid defect or prove internal flight attachment. T1/T2 remain outstanding.
 
@@ -469,7 +469,7 @@ A further audit of the strict T1/T2 scenario definitions found that the origin's
 
 The origin and runner now support `chunk_variants_by_context` / `chunk_variants_by_header`. A selected recipient variant supplies one body fragment per configured chunk; chunk IDs, order, Content-Length calculation, and gate boundaries are retained. The Rust scenario validator rejects mismatched variant lengths and rejects using the single-body and chunk-variant mechanisms together. The Go origin validates the same count invariant. E03 no-store T0/T1/T2 examples now use principal-specific chunk sequences, and E10 mixed-tenant T1/T2 examples use distinct tenant-specific chunks.
 
-The deterministic Python oracle now computes expected body hashes from the concatenated, chunk-ID-qualified variant sequence. Tests were added in the Rust scenario validator, Go origin, and Python oracle for correct chunk preservation, tenant/principal canaries, and malformed variant lengths. These changes are committed on `main` through `ea9671f6f5da5c86ac74b572dddfad1bbe234079`. The V5 Go Origin, Rust Runner, Python Analysis, Pilot Campaign, Progressive Validation, and Trickster PCF workflows were triggered for this revision; at the time of this note the relevant GitHub Actions jobs are queued, so their pass/fail outcomes are not yet known.
+The deterministic Python oracle now computes expected body hashes from the concatenated, chunk-ID-qualified variant sequence. Tests were added in the Rust scenario validator, Go origin, and Python oracle for correct chunk preservation, tenant/principal canaries, and malformed variant lengths. These changes are committed on `main` through `ea9671f6f5da5c86ac74b572dddfad1bbe234079`. The V4 research Go Origin, Rust Runner, Python Analysis, Pilot Campaign, Progressive Validation, and Trickster PCF workflows were triggered for this revision; at the time of this note the relevant GitHub Actions jobs are queued, so their pass/fail outcomes are not yet known.
 
 ### Phase 5 acceptance status after this correction
 

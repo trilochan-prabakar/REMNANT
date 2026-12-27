@@ -117,4 +117,4 @@ This provides an independent cache-key control for Squid: adding the tenant dime
 
 ## Campaign integrity
 
-The campaign workflow on commit `82ecf0498a790c4f3ca2c2acc24ccb74392fcb4f` passed, and the associated V5 campaign artifact was inspected. The same commit's general tests, V3 tests, and V4 tests also passed. This is CI and controlled-lab validation; it does not replace independent replication or native proxy-internal attachment evidence.
+The campaign workflow on commit `82ecf0498a790c4f3ca2c2acc24ccb74392fcb4f` passed, and the associated V4 research campaign artifact was inspected. The same commit's general tests, V3 tests, and V4 tests also passed. This is CI and controlled-lab validation; it does not replace independent replication or native proxy-internal attachment evidence.

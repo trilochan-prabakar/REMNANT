@@ -1,4 +1,4 @@
-# REMNANT V5 — Research Specification
+# REMNANT V4 Research — Research Specification
 
 ## Candidate title
 **Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing**  

@@ -1,4 +1,4 @@
-# REMNANT V5 — Technical Architecture
+# REMNANT V4 Research — Technical Architecture
 
 **Status:** Frozen design baseline; implementation pending.
 
@@ -53,7 +53,7 @@ Extended targets:
 Three deep integrations are the release floor; five are the expanded target. NGINX waiters can escape on lock timeout/age; Squid's documented collapse window ends when response headers are parsed; Varnish depends on cacheability/VCL; ATS is configuration-dependent; Trickster late-follower behaviour requires pinned-version validation. These mechanisms are not interchangeable.
 
 ## V4 boundary
-Use existing V4 scheduler/barrier, event, adapter, oracle and evidence designs as references. Port required semantics into V5-specific components. Do not modify or depend on changes to `src/remnant/v4/`, V4 tests, schemas, workflows or release artifacts.
+Use existing V4 scheduler/barrier, event, adapter, oracle and evidence designs as references. Port required semantics into V4 research-specific components. Do not modify or depend on changes to `src/remnant/v4/`, V4 tests, schemas, workflows or release artifacts.
 
 ## Repository layout
 ```
@@ -65,7 +65,7 @@ v5/
   research/{methodology,related-work,results,paper}/
   tests/ scripts/ compose/ artifacts/
 ```
-Keep root V4 Compose, package, CLI and CI files unchanged; V5 has separate configuration.
+Keep root V4 Compose, package, CLI and CI files unchanged; the research harness has separate configuration.
 
 ## Tooling and AI
 Use Go net/http, Tokio/Hyper, Python pandas/SciPy and selective OpenTelemetry for our components. Toxiproxy, Vegeta, mitmproxy, Grafana/Jaeger, Loom/Shuttle and fuzzing are optional; adopt only after license, maintenance, resource cost and value review. Load generators do not replace the phase scheduler.
