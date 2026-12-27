@@ -10,7 +10,7 @@ import (
  "os/signal"
  "syscall"
  "time"
- "github.com/trilochan-prabakar/REMNANT/v5/origin-go/internal/origin"
+ "github.com/trilochan-prabakar/REMNANT/v4-research/origin-go/internal/origin"
 )
 func main(){
  data:=flag.String("data-listen","127.0.0.1:8088","data-plane address")
@@ -24,7 +24,7 @@ func main(){
  cl,err:=net.Listen("tcp",*control);if err!=nil{_ = dl.Close();log.Fatal(err)}
  ds:=&http.Server{Handler:service.DataHandler(),ReadHeaderTimeout:5*time.Second,IdleTimeout:60*time.Second}
  cs:=&http.Server{Handler:service.ControlHandler(*token),ReadHeaderTimeout:5*time.Second,IdleTimeout:30*time.Second}
- log.Printf("REMNANT V5 origin data=%s control=%s",dl.Addr(),cl.Addr())
+ log.Printf("REMNANT V4 Research origin data=%s control=%s",dl.Addr(),cl.Addr())
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
  go func(){if e:=ds.Serve(dl);e!=nil&&e!=http.ErrServerClosed{log.Printf("data server: %v",e)}}()
  go func(){if e:=cs.Serve(cl);e!=nil&&e!=http.ErrServerClosed{log.Printf("control server: %v",e)}}()
