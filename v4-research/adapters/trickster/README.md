@@ -1,9 +1,9 @@
-# REMNANT V5 — Trickster Adapter
+# REMNANT V4 Research — Trickster Adapter
 
 ## Pinned target
 
 - Image: `ghcr.io/trickstercache/trickster:2.2.0`.
-- Origin: REMNANT V5 Go controlled origin.
+- Origin: REMNANT V4 Research Go controlled origin.
 - Two independent Trickster instances are configured from the same release:
   - Basic collapsed forwarding: host port `8480`.
   - Progressive collapsed forwarding: host port `8482`.

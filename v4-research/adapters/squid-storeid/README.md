@@ -1,4 +1,4 @@
-# REMNANT V5 — Squid StoreID Tenant-Key Control
+# REMNANT V4 Research — Squid StoreID Tenant-Key Control
 
 This is a separate Squid 7.2 adapter treatment used to test a tenant-aware cache storage key independently of response `Vary`.
 

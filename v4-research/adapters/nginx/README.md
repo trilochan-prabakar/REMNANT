@@ -1,9 +1,9 @@
-# REMNANT V5 — NGINX Adapter (Initial Lab Integration)
+# REMNANT V4 Research — NGINX Adapter (Initial Lab Integration)
 
 ## Pinned target
 
 - NGINX OSS: `nginx:1.30.8-alpine` (version-pinned tag; resolve and record immutable digest before research campaigns).
-- Origin: REMNANT V5 Go controlled origin built from this repository.
+- Origin: REMNANT V4 Research Go controlled origin built from this repository.
 - Cache mechanism: `proxy_cache_lock` for one cache-element population.
 - Delivery: buffered response; no progressive T1/T2 follower streaming claim.
 

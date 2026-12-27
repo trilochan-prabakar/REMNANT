@@ -1,4 +1,4 @@
-# REMNANT V5 — Instrumented Trickster PCF Adapter
+# REMNANT V4 Research — Instrumented Trickster PCF Adapter
 
 This is an isolated, research-only build of upstream Trickster **v2.2.0**. It does not replace the official image used by the Basic/Progressive control campaigns.
 

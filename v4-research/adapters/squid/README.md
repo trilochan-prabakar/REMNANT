@@ -1,10 +1,10 @@
-# REMNANT V5 — Squid Adapter
+# REMNANT V4 Research — Squid Adapter
 
 ## Pinned target
 
 - Squid image: `ubuntu/squid:7.2-26.04_stable`.
 - Pulled image digest observed in GitHub Actions: `sha256:51e524f1b8c72b5ce15c288ba0b1618771cee09dc1a317b0dd7d81dc4f441312`. Record the platform-specific digest in every campaign manifest; re-resolve when changing architecture or tag.
-- Origin: REMNANT V5 Go controlled origin, built from the repository's existing origin Dockerfile.
+- Origin: REMNANT V4 Research Go controlled origin, built from the repository's existing origin Dockerfile.
 - Mechanism: Squid `collapsed_forwarding on`.
 - Mode: reverse-proxy/accelerator listener with an explicit origin peer.
 

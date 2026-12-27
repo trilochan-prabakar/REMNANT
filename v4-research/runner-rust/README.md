@@ -1,4 +1,4 @@
-# REMNANT V5 — Rust Experiment Runner
+# REMNANT V4 Research — Rust Experiment Runner
 
 The Rust runner coordinates a deterministic logical cohort against a proxy configured to forward the test route to the Phase 2 Go origin. It captures client-observable headers, body bytes, hashes, timing and structured events. It does not claim that a follower joined an internal proxy flight merely because the runner dispatched it or because the origin saw fewer requests.
 

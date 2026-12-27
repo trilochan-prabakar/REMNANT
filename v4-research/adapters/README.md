@@ -1,4 +1,4 @@
-# REMNANT V5 Proxy Adapters
+# REMNANT V4 Research Proxy Adapters
 
 Adapters are version- and configuration-specific. A directory is not considered research-validated merely because its proxy starts.
 
@@ -20,7 +20,7 @@ All adapter smoke workflows have passed, and the T0 tenant-canary confirmatory e
 Install the provenance CLI once from the repository root:
 
 ~~~bash
-python -m pip install -e "v5/analysis-python"
+python -m pip install -e "v4-research/analysis-python"
 ~~~
 
 Start the selected adapter with Docker Compose and capture provenance **after the images have been pulled/built and before the trial begins**. Run the corresponding command from that adapter's directory. The local origin image ID is recorded separately from registry digests; do not label a local image ID as a registry digest.
@@ -85,7 +85,7 @@ For an actual campaign, prefer the shared launcher. It captures `provenance.json
 Install the CLI from the repository root:
 
 ~~~bash
-python -m pip install -e "v5/analysis-python"
+python -m pip install -e "v4-research/analysis-python"
 ~~~
 
 NGINX:

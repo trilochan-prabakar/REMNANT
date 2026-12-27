@@ -1,23 +1,23 @@
-name: REMNANT V5 Pilot Campaign
+name: REMNANT V4 Research Pilot Campaign
 
 on:
   push:
     paths:
-      - "v5/runner-rust/**"
-      - "v5/analysis-python/**"
-      - "v5/origin-go/**"
-      - "v5/adapters/**"
-      - "v5/research/phase-1/examples/pilot-*.yaml"
-      - "v5/research/phase-1/examples/confirmatory-*.yaml"
-      - ".github/workflows/v5-pilot-campaign.yml"
+      - "v4-research/runner-rust/**"
+      - "v4-research/analysis-python/**"
+      - "v4-research/origin-go/**"
+      - "v4-research/adapters/**"
+      - "v4-research/research/phase-1/examples/pilot-*.yaml"
+      - "v4-research/research/phase-1/examples/confirmatory-*.yaml"
+      - ".github/workflows/v4-research-pilot-campaign.yml"
   pull_request:
     paths:
-      - "v5/runner-rust/**"
-      - "v5/analysis-python/**"
-      - "v5/origin-go/**"
-      - "v5/adapters/**"
-      - "v5/research/phase-1/examples/pilot-*.yaml"
-      - ".github/workflows/v5-pilot-campaign.yml"
+      - "v4-research/runner-rust/**"
+      - "v4-research/analysis-python/**"
+      - "v4-research/origin-go/**"
+      - "v4-research/adapters/**"
+      - "v4-research/research/phase-1/examples/pilot-*.yaml"
+      - ".github/workflows/v4-research-pilot-campaign.yml"
   workflow_dispatch:
 
 permissions:
@@ -38,20 +38,20 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: v5/analysis-python/pyproject.toml
+          cache-dependency-path: v4-research/analysis-python/pyproject.toml
 
       - name: Install analysis CLI
-        run: python -m pip install -e "v5/analysis-python[dev]"
+        run: python -m pip install -e "v4-research/analysis-python[dev]"
 
       - name: Validate and test runner
-        working-directory: v5/runner-rust
+        working-directory: v4-research/runner-rust
         run: |
           cargo fmt --all
           cargo test --all-targets
           cargo clippy --all-targets -- -D warnings
 
       - name: Test deterministic oracle
-        working-directory: v5/analysis-python
+        working-directory: v4-research/analysis-python
         run: |
           ruff check remnant_analysis tests
           pytest
@@ -81,7 +81,7 @@ jobs:
             local output_root="$5"
             shift 5
 
-            local compose_file="v5/adapters/$adapter/compose.yaml"
+            local compose_file="v4-research/adapters/$adapter/compose.yaml"
             local -a health_urls=()
             while (($#)) && [[ "$1" != "--" ]]; do
               health_urls+=("$1")
@@ -117,7 +117,7 @@ jobs:
             fi
 
             local -a pilot_args=(
-              --adapter-dir "v5/adapters/$adapter"
+              --adapter-dir "v4-research/adapters/$adapter"
               --proxy-url "$proxy_url"
               --origin-control-url "$control_url"
               --proxy-image "$proxy_image"
@@ -126,10 +126,10 @@ jobs:
             for config in "${config_files[@]}"; do
               pilot_args+=(--config "$config")
             done
-            bash v5/adapters/run-pilot-campaign.sh "${pilot_args[@]}"
+            bash v4-research/adapters/run-pilot-campaign.sh "${pilot_args[@]}"
 
             local -a confirmatory_args=(
-              --adapter-dir "v5/adapters/$adapter"
+              --adapter-dir "v4-research/adapters/$adapter"
               --proxy-url "$proxy_url"
               --origin-control-url "$control_url"
               --proxy-image "$proxy_image"
@@ -138,7 +138,7 @@ jobs:
             for config in "${config_files[@]}"; do
               confirmatory_args+=(--config "$config")
             done
-            bash v5/adapters/run-confirmatory-campaign.sh "${confirmatory_args[@]}"
+            bash v4-research/adapters/run-confirmatory-campaign.sh "${confirmatory_args[@]}"
 
             docker compose -f "$compose_file" logs --no-color > "$active_output/docker-compose.log"
             docker compose -f "$compose_file" down -v
@@ -148,32 +148,32 @@ jobs:
 
           run_adapter nginx \
             http://127.0.0.1:8080 http://127.0.0.1:8089 nginx:1.30.8-alpine \
-            v5/adapters/nginx/artifacts/pilot/nginx \
+            v4-research/adapters/nginx/artifacts/pilot/nginx \
             http://127.0.0.1:8080/healthz http://127.0.0.1:8089/healthz -- \
             compose.yaml nginx.conf
 
           run_adapter squid \
             http://127.0.0.1:3128 http://127.0.0.1:8099 ubuntu/squid:7.2-26.04_stable \
-            v5/adapters/squid/artifacts/pilot/squid \
+            v4-research/adapters/squid/artifacts/pilot/squid \
             http://127.0.0.1:3128/healthz http://127.0.0.1:8099/healthz -- \
             compose.yaml squid.conf
 
           run_adapter trickster \
             http://127.0.0.1:8480 http://127.0.0.1:8189 ghcr.io/trickstercache/trickster:2.2.0 \
-            v5/adapters/trickster/artifacts/pilot/trickster-basic \
+            v4-research/adapters/trickster/artifacts/pilot/trickster-basic \
             http://127.0.0.1:8480/healthz http://127.0.0.1:8482/healthz http://127.0.0.1:8189/healthz -- \
             compose.yaml trickster-basic.yaml
 
           run_adapter squid-storeid \
             http://127.0.0.1:3128 http://127.0.0.1:8099 ubuntu/squid:7.2-26.04_stable \
-            v5/adapters/squid-storeid/artifacts/pilot/squid-storeid \
+            v4-research/adapters/squid-storeid/artifacts/pilot/squid-storeid \
             http://127.0.0.1:3128/healthz http://127.0.0.1:8099/healthz -- \
             compose.yaml squid.conf store-id-helper.sh
 
 
           run_adapter trickster \
             http://127.0.0.1:8482 http://127.0.0.1:8189 ghcr.io/trickstercache/trickster:2.2.0 \
-            v5/adapters/trickster/artifacts/pilot/trickster-progressive \
+            v4-research/adapters/trickster/artifacts/pilot/trickster-progressive \
             http://127.0.0.1:8480/healthz http://127.0.0.1:8482/healthz http://127.0.0.1:8189/healthz -- \
             compose.yaml trickster-progressive.yaml
 
@@ -181,7 +181,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: remnant-v5-pilot-evidence
-          path: v5/adapters/**/artifacts/pilot/
+          name: remnant-v4-research-pilot-evidence
+          path: v4-research/adapters/**/artifacts/pilot/
           if-no-files-found: warn
           retention-days: 30
