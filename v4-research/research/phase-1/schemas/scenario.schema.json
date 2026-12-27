@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://remnant.invalid/v5/schemas/scenario.schema.json",
-  "title": "REMNANT V5 Experiment Scenario",
+  "$id": "https://remnant.invalid/v4-research/schemas/scenario.schema.json",
+  "title": "REMNANT V4 Research Experiment Scenario",
   "type": "object",
   "additionalProperties": false,
   "required": [

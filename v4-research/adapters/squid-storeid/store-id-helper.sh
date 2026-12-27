@@ -1,5 +1,5 @@
 #!/bin/sh
-# REMNANT V5 lab-only Squid StoreID helper.
+# REMNANT V4 Research lab-only Squid StoreID helper.
 # Input protocol (concurrency=0): URL [extras]
 # store_id_extras supplies the synthetic tenant header as the sole extra.
 # Never use untrusted/raw credentials as StoreID components.

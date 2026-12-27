@@ -2,7 +2,7 @@ services:
   origin:
     build:
       context: ../../..
-      dockerfile: v5/adapters/nginx/Dockerfile.origin
+      dockerfile: v4-research/adapters/nginx/Dockerfile.origin
     command: ["-data-listen","0.0.0.0:8088","-control-listen","0.0.0.0:8089"]
     expose: ["8088","8089"]
     ports: ["127.0.0.1:8289:8089"]
@@ -15,7 +15,7 @@ services:
   trickster-progressive-instrumented:
     build:
       context: ../../..
-      dockerfile: v5/adapters/trickster/Dockerfile.instrumented
+      dockerfile: v4-research/adapters/trickster/Dockerfile.instrumented
     image: remnant/trickster:2.2.0-pcf-instrumented
     command: ["-config","/etc/trickster/trickster.yaml"]
     depends_on:

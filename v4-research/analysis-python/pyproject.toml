@@ -3,9 +3,9 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "remnant-v5-analysis"
+name = "remnant-v4-research-analysis"
 version = "0.1.0"
-description = "Deterministic recipient-level eligibility oracle for REMNANT V5"
+description = "Deterministic recipient-level eligibility oracle for REMNANT V4 Research"
 requires-python = ">=3.11"
 dependencies = ["PyYAML>=6.0"]
 

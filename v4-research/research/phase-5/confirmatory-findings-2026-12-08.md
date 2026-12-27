@@ -1,9 +1,9 @@
-# REMNANT V5 — Confirmatory Tenant-Canary Findings
+# REMNANT V4 Research — Confirmatory Tenant-Canary Findings
 
 **Campaign date:** 2026-12-08  
 **Campaign source revision:** `140be44f7df34f5c052692346af6307e3b1837bf`  
-**Workflow:** [REMNANT V5 Pilot Campaign #48088825788](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48088825788)  
-**Evidence artifact:** [remnant-v5-pilot-evidence](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48088825788/artifacts/16181620304)  
+**Workflow:** [REMNANT V4 Research Pilot Campaign #48088825788](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48088825788)  
+**Evidence artifact:** [remnant-v4-research-pilot-evidence](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48088825788/artifacts/16181620304)  
 **Artifact SHA-256:** `6ed8d39c1415ee9a2b76d2fbfa42006919918ed1f302b60da5aeef22463b1349`
 
 ## Executive result
@@ -104,8 +104,8 @@ The correct research claim at this stage is a reproducible recipient-boundary cr
 
 A follow-up campaign ran the separate `squid-storeid` adapter using Squid 7.2's StoreID helper to include the synthetic tenant label in the storage key while keeping the origin response's `Vary` field omitted in the primary treatment.
 
-Workflow: [REMNANT V5 Pilot Campaign #48283588443](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48283588443)  
-Evidence artifact: [remnant-v5-pilot-evidence](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48283588443/artifacts/16272953316)  
+Workflow: [REMNANT V4 Research Pilot Campaign #48283588443](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48283588443)  
+Evidence artifact: [remnant-v4-research-pilot-evidence](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48283588443/artifacts/16272953316)  
 Artifact SHA-256: `2edead0872713aeb6d35ba08818effac913c6f4f3def48f882e32101c41fbac0`
 
 The entire workflow job completed successfully. Artifact inspection found 300/300 valid recipient rows in each of the two StoreID reports (100 repetitions × 3 recipients).

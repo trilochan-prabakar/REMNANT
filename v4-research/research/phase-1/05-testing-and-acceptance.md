@@ -1,4 +1,4 @@
-# REMNANT V5 — Testing and Acceptance
+# REMNANT V4 Research — Testing and Acceptance
 
 A successful compile is not evidence that the methodology is correct. Test component contracts and evaluate full experiments against an independent oracle.
 

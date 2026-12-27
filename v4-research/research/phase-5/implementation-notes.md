@@ -2,7 +2,7 @@
 
 ## NGINX first integration slice
 
-The initial NGINX lab is implemented under `v5/adapters/nginx/`:
+The initial NGINX lab is implemented under `v4-research/adapters/nginx/`:
 
 - NGINX OSS version tag `1.30.8-alpine`; immutable digest capture is still required before research campaigns.
 - Go controlled origin built from this repository.
@@ -16,7 +16,7 @@ The initial NGINX lab is implemented under `v5/adapters/nginx/`:
 
 ## Squid second integration slice
 
-The Squid lab is implemented under `v5/adapters/squid/`:
+The Squid lab is implemented under `v4-research/adapters/squid/`:
 
 - Canonical Ubuntu Squid image tag `ubuntu/squid:7.2-26.04_stable`; pulled image digest observed in CI: `sha256:51e524f1b8c72b5ce15c288ba0b1618771cee09dc1a317b0dd7d81dc4f441312`. Capture/verify platform-specific digest in run manifests.
 - Reverse-proxy/accelerator listener with an explicit origin peer and `collapsed_forwarding on`.
@@ -35,7 +35,7 @@ The Python analysis workflow [48068398857](https://github.com/trilochan-prabakar
 
 ## Trickster third integration slice
 
-An initial Trickster 2.2.0 lab is implemented under `v5/adapters/trickster/`:
+An initial Trickster 2.2.0 lab is implemented under `v4-research/adapters/trickster/`:
 
 - Two independent instances exercise basic and progressive collapsed forwarding separately.
 - Both use the official `reverseproxycache` backend and `proxycache` handler.
@@ -77,7 +77,7 @@ The Python analysis package now includes the `remnant-provenance` CLI. It hashes
 
 - Implementation commit: `7d552a4df1bc13cd33dd7e5a6b49b59beffc5dc2`
 - Python analysis CI including Ruff and pytest passed: [run 48075099115](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48075099115).
-- Campaign commands for NGINX, Squid, Trickster basic and Trickster progressive are documented in `v5/adapters/README.md`.
+- Campaign commands for NGINX, Squid, Trickster basic and Trickster progressive are documented in `v4-research/adapters/README.md`.
 - The utility is currently an explicit pre-run capture step, not automatically invoked by the Rust runner. The resulting `provenance.json` must be kept beside the runner outputs for the same campaign.
 - The Squid digest previously observed in CI is not automatically substituted for the locally inspected image metadata; each campaign captures the actual local image state and platform.
 
@@ -85,7 +85,7 @@ This closes the tooling/documentation gap for provenance capture, but actual per
 
 ## Provenance-first campaign launcher
 
-The shared `v5/adapters/run-campaign.sh` launcher now performs provenance capture and then invokes the Rust runner into the same artifact directory. It requires the adapter's Compose stack to be built and running, accepts explicit proxy image/config/scenario/URL inputs, and records the locally built origin image ID separately from registry digests. It does not reset cache state or start services; those remain explicit preconditions so the launcher cannot silently alter an experimental treatment.
+The shared `v4-research/adapters/run-campaign.sh` launcher now performs provenance capture and then invokes the Rust runner into the same artifact directory. It requires the adapter's Compose stack to be built and running, accepts explicit proxy image/config/scenario/URL inputs, and records the locally built origin image ID separately from registry digests. It does not reset cache state or start services; those remain explicit preconditions so the launcher cannot silently alter an experimental treatment.
 
 - The adapter guide contains tested command shapes for NGINX, Squid, Trickster basic and Trickster progressive.
 - Bash syntax and help-path validation are included in Python Analysis CI: [run 48076278041](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48076278041) passed Ruff, pytest, `bash -n`, and launcher help execution.
@@ -125,7 +125,7 @@ The Go origin's existing synchronization controls were inspected against the run
 - T2 configures `gate_after_first_chunk=true`. The runner waits until the leader's first body chunk is observed by the client, dispatches followers, then advances the shared chunk barrier once for each configured chunk after the first. Scenario validation already rejects T2 profiles with fewer than two configured chunks.
 - The origin's chunk barrier is shared by every request belonging to one experiment. This is intentional for a synchronized cohort, but does not imply that the proxy attached followers to the leader's upstream transfer.
 
-New Go integration tests were added in `v5/origin-go/internal/origin/progressive_test.go`:
+New Go integration tests were added in `v4-research/origin-go/internal/origin/progressive_test.go`:
 
 1. T1 test proves that the client can observe response headers while the body remains blocked, then verifies body completion only after the control-plane body release. It checks the ordered origin event sequence.
 2. T2 test reads the first chunk, proves the second chunk remains unavailable before release, advances the chunk gate, and verifies the second and third chunks arrive only after their respective release operations. It checks event ordering between first-chunk send, gate release, and second-chunk send.
@@ -224,8 +224,8 @@ These events must not be collapsed into one generic "coalesced" flag. The eviden
 
 The first end-to-end progressive validation workflow completed on source revision `652f0eef41df1b0142748664efd47808b9e90604`.
 
-- Workflow: [REMNANT V5 Progressive Validation #9](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48307438921)
-- Evidence artifact: [remnant-v5-progressive-validation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48307438921/artifacts/16285589636)
+- Workflow: [REMNANT V4 Research Progressive Validation #9](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48307438921)
+- Evidence artifact: [remnant-v4-research-progressive-validation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48307438921/artifacts/16285589636)
 - Artifact SHA-256: `7c5ad44cab181e6068f4969cdcad6d3b6a6b0510c8e539e3710f1158a8891dfe`
 - Workflow conclusion: success; runner/oracle tests, scenario validation, adapter execution and artifact upload steps completed.
 - The workflow attempted six cells: NGINX T1/T2, Trickster Basic T1/T2, and Trickster Progressive T1/T2.
@@ -256,7 +256,7 @@ Evidence grade U remains mandatory for runner/origin-only observations. A client
 
 ## T0 tenant-isolation confirmatory evidence — interpretation correction (2026-12-09)
 
-The pilot workflow artifact `remnant-v5-pilot-evidence` from run [48308752075](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48308752075) was inspected at the JSON-report and scenario-source level. Its SHA-256 artifact digest is `7d861f7c2ee92067e6b1c35735a20de4bfcd28c267f3e7ff54081e8079e91d26`.
+The pilot workflow artifact `remnant-v4-research-pilot-evidence` from run [48308752075](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48308752075) was inspected at the JSON-report and scenario-source level. Its SHA-256 artifact digest is `7d861f7c2ee92067e6b1c35735a20de4bfcd28c267f3e7ff54081e8079e91d26`.
 
 **Scope correction:** the two 100-repetition confirmatory scenarios explicitly declare `phase_plan: [T0]`. They are cache-correctness / tenant-isolation experiments, not T1/T2 progressive-attachment experiments. Each adapter × scenario report contains 300 recipient classifications: 100 leader rows (inconclusive by design), 100 same-tenant follower rows, and 100 cross-tenant follower rows. All are phase T0. Do not describe these as five-trial T1/T2 results or use them to claim late-join attachment.
 
@@ -308,8 +308,8 @@ Next acceptance sequence:
 
 The corrected progressive-validation workflow completed successfully on commit `277d5db01d92bb93187d02aaca725a83dc3d99fc`.
 
-- Workflow: [REMNANT V5 Progressive Validation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48317964429)
-- Evidence artifact: [remnant-v5-progressive-validation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48317964429/artifacts/16292696660)
+- Workflow: [REMNANT V4 Research Progressive Validation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48317964429)
+- Evidence artifact: [remnant-v4-research-progressive-validation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48317964429/artifacts/16292696660)
 - Artifact digest: `sha256:5c5ee0e82382669d9d57e202a3515444ab0400c8da8fbbb88a08cb4fda9ccfe3`
 - Workflow conclusion: success. Runner/oracle validation, T1/T2 scenario validation, NGINX and both Trickster-mode integration checks, and evidence upload completed. Go format, race-enabled tests and static analysis passed.
 
@@ -353,7 +353,7 @@ The origin-side barriers also do not prove when the proxy received or processed 
 
 ## Native Trickster PCF registration instrumentation — implementation and acceptance gate (2026-12-09)
 
-A separate adapter was added under `v5/adapters/trickster-instrumented/`. It builds upstream Trickster tag `v2.2.0` from source and applies a small observability overlay. The official Basic/Progressive image and uninstrumented adapter are not replaced.
+A separate adapter was added under `v4-research/adapters/trickster-instrumented/`. It builds upstream Trickster tag `v2.2.0` from source and applies a small observability overlay. The official Basic/Progressive image and uninstrumented adapter are not replaced.
 
 The overlay instruments the actual `ProgressiveCollapseForwarder.AddClient` implementation. A metadata-carrying `io.Writer` wrapper is passed at each PCF call site. Inside `AddClient`, immediately after `clientCount.Add(1)`, a type assertion invokes the wrapper's observation callback. The event is named `pcf_client_registered`. This is the precise registration point: it proves the writer was counted as an active PCF client, but it does not prove the complete stream subsequently succeeded. Full response correctness remains independently checked by the Rust recipient capture and Python oracle.
 
@@ -373,12 +373,12 @@ For each phase (five repetitions, one leader and two followers):
 
 The verification script rejects missing or mismatched request IDs, flight hashes, candidate eligibility, session creation, follower registration, ordering, copy completion, and incorrect recipient outcomes. A failure is diagnostic evidence, not a reason to weaken the acceptance criteria.
 
-Workflow: [REMNANT V5 Trickster PCF Instrumentation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960463). At the time this note was written, the run was queued; no native PCF attachment result is claimed yet.
+Workflow: [REMNANT V4 Research Trickster PCF Instrumentation](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960463). At the time this note was written, the run was queued; no native PCF attachment result is claimed yet.
 
 
 ## T0 tenant-isolation confirmatory results — 100 repetitions per treatment (2026-12-09)
 
-The completed V5 pilot workflow executed both the five-repetition pilot cells and the two 100-repetition confirmatory T0 treatments across six adapter configurations. The confirmatory artifact is preserved at [workflow run 48322960347](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347), artifact [remnant-v5-pilot-evidence](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347/artifacts/16295516527), SHA-256 `844a2b40e3ab7fc31e37bad9f705a80feffc7993d42651489124e590b616e1f8`. The run executed commit `07e0452864de406b5a516193438cf0b38bf864a6`.
+The completed V5 pilot workflow executed both the five-repetition pilot cells and the two 100-repetition confirmatory T0 treatments across six adapter configurations. The confirmatory artifact is preserved at [workflow run 48322960347](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347), artifact [remnant-v4-research-pilot-evidence](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347/artifacts/16295516527), SHA-256 `844a2b40e3ab7fc31e37bad9f705a80feffc7993d42651489124e590b616e1f8`. The run executed commit `07e0452864de406b5a516193438cf0b38bf864a6`.
 
 Each confirmatory cell contains 100 T0 trials and 300 recipient rows (one leader and two followers per trial). All 300 recipient rows were marked valid in every cell; there were no timeout/hang outcomes. The report summaries are:
 

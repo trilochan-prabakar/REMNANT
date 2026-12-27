@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://remnant.invalid/v5/schemas/recipient-result.schema.json",
-  "title": "REMNANT V5 Per-Recipient Result",
+  "$id": "https://remnant.invalid/v4-research/schemas/recipient-result.schema.json",
+  "title": "REMNANT V4 Research Per-Recipient Result",
   "type": "object",
   "additionalProperties": false,
   "required": [

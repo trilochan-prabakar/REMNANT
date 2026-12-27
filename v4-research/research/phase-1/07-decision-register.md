@@ -1,4 +1,4 @@
-# REMNANT V5 — Phase 1 Decision Register
+# REMNANT V4 Research — Phase 1 Decision Register
 
 **Snapshot:** 8 December 2026.
 
@@ -8,7 +8,7 @@
 | D01 | V4 remains frozen and unchanged. |
 | D02 | Research candidate: per-recipient eligibility in HTTP request coalescing. |
 | D03 | Go origin, Rust orchestrator, Python analysis. |
-| D04 | V5 lives under top-level `v5/`. |
+| D04 | V5 lives under top-level `v4-research/`. |
 | D05 | YAML scenarios, JSONL events, JSON recipient results. |
 | D06 | T0/T1/T2 use origin/client-observable gates, never sleeps. |
 | D07 | Logical cohort membership differs from proven internal attachment. |
@@ -36,4 +36,4 @@ Exact NGINX/Squid/Trickster digests (Phase 5); ATS/Varnish versions (Phase 6); G
 9. Finite zero-failure campaigns cannot prove universal safety.
 10. This commit is specification only; no V5 implementation or proxy experiment is claimed.
 
-V1–V4 remain preserved. V5 is additive under `v5/`; root V4 Compose/package/CLI/CI files are not changed.
+V1–V4 remain preserved. V5 is additive under `v4-research/`; root V4 Compose/package/CLI/CI files are not changed.

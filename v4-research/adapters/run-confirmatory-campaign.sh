@@ -4,12 +4,12 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage:
-  bash v5/adapters/run-confirmatory-campaign.sh \
-    --adapter-dir v5/adapters/nginx \
+  bash v4-research/adapters/run-confirmatory-campaign.sh \
+    --adapter-dir v4-research/adapters/nginx \
     --proxy-url http://127.0.0.1:8080 \
     --origin-control-url http://127.0.0.1:8089 \
     --proxy-image nginx:1.30.8-alpine \
-    --output-root v5/adapters/nginx/artifacts/confirmatory \
+    --output-root v4-research/adapters/nginx/artifacts/confirmatory \
     --config compose.yaml --config nginx.conf
 
 Runs two 100-repetition T0 tenant-canary scenarios:
@@ -56,14 +56,14 @@ if [[ ! -d "$adapter_path" || ! -f "$adapter_path/compose.yaml" ]]; then
   echo "adapter directory or compose.yaml not found: $adapter_path" >&2; exit 2
 fi
 command -v remnant-analyze >/dev/null || {
-  echo "remnant-analyze is not installed; install v5/analysis-python first" >&2; exit 127
+  echo "remnant-analyze is not installed; install v4-research/analysis-python first" >&2; exit 127
 }
 mkdir -p "$output_path"
 cd "$adapter_path"
 
 scenarios=(
-  "$repo_root/v5/research/phase-1/examples/confirmatory-mixed-tenant.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/confirmatory-mixed-tenant-vary.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/confirmatory-mixed-tenant.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/confirmatory-mixed-tenant-vary.example.yaml"
 )
 for scenario in "${scenarios[@]}"; do
   scenario_name="$(basename "$scenario" .example.yaml)"

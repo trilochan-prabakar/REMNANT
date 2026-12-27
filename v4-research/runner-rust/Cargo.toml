@@ -3,7 +3,7 @@ name = "remnant-runner"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.78"
-description = "Phase-controlled concurrent HTTP experiment runner for REMNANT V5"
+description = "Phase-controlled concurrent HTTP experiment runner for REMNANT V4 Research"
 license = "MIT"
 
 [[bin]]

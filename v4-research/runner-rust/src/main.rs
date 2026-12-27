@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
 #[derive(Parser)]
-#[command(name = "remnant-runner", version, about = "REMNANT V5 phase-controlled experiment runner")]
+#[command(name = "remnant-runner", version, about = "REMNANT V4 Research phase-controlled experiment runner")]
 struct Cli {
     #[command(subcommand)]
     command: Command,

@@ -4,12 +4,12 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage:
-  bash v5/adapters/run-pilot-campaign.sh \
-    --adapter-dir v5/adapters/nginx \
+  bash v4-research/adapters/run-pilot-campaign.sh \
+    --adapter-dir v4-research/adapters/nginx \
     --proxy-url http://127.0.0.1:8080 \
     --origin-control-url http://127.0.0.1:8089 \
     --proxy-image nginx:1.30.8-alpine \
-    --output-root v5/adapters/nginx/artifacts/pilot \
+    --output-root v4-research/adapters/nginx/artifacts/pilot \
     --config compose.yaml --config nginx.conf
 
 The adapter must already be built and running. Run from the repository root.
@@ -73,7 +73,7 @@ if [[ ! -d "$adapter_path" || ! -f "$adapter_path/compose.yaml" ]]; then
   exit 2
 fi
 command -v remnant-analyze >/dev/null || {
-  echo "remnant-analyze is not installed; run: python -m pip install -e \"$repo_root/v5/analysis-python\"" >&2
+  echo "remnant-analyze is not installed; run: python -m pip install -e \"$repo_root/v4-research/analysis-python\"" >&2
   exit 127
 }
 
@@ -81,19 +81,19 @@ mkdir -p "$output_path"
 cd "$adapter_path"
 
 scenarios=(
-  "$repo_root/v5/research/phase-1/examples/pilot-single-recipient.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/pilot-homogeneous-eligible.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/pilot-mixed-tenant.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/E02-private-response.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/E03-no-store-response.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/E04-vary-match.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/E05-vary-mismatch.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/E07-auth-no-permission.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/E07-auth-public.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/E07-auth-s-maxage.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/E07-auth-must-revalidate.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/E08-omitted-plan-key.example.yaml"
-  "$repo_root/v5/research/phase-1/examples/E08-plan-vary-control.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/pilot-single-recipient.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/pilot-homogeneous-eligible.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/pilot-mixed-tenant.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/E02-private-response.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/E03-no-store-response.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/E04-vary-match.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/E05-vary-mismatch.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/E07-auth-no-permission.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/E07-auth-public.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/E07-auth-s-maxage.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/E07-auth-must-revalidate.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/E08-omitted-plan-key.example.yaml"
+  "$repo_root/v4-research/research/phase-1/examples/E08-plan-vary-control.example.yaml"
 )
 
 for scenario in "${scenarios[@]}"; do

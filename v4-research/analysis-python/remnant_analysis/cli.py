@@ -7,7 +7,7 @@ from .oracle import analyze
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Analyze a REMNANT V5 experiment run.")
+    parser = argparse.ArgumentParser(description="Analyze a REMNANT V4 Research experiment run.")
     parser.add_argument("--scenario", required=True, type=Path)
     parser.add_argument("--results", required=True, type=Path, help="recipient-results.json")
     parser.add_argument("--runner-events", action="append", default=[], type=Path)

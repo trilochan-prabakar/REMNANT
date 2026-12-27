@@ -1,4 +1,4 @@
-# REMNANT V5 — Reproducibility and Paper Plan
+# REMNANT V4 Research — Reproducibility and Paper Plan
 
 ## Reproducibility
 Every result traces to scenario/schema version, trial/seed, proxy/version/image digest/config hash, origin and runner builds, environment metadata, raw JSONL, recipient results and SHA-256 manifest. Pin images; never use floating latest tags in formal experiments. For source builds record commit, compiler, flags and artifact digest.

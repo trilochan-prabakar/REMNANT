@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://remnant.invalid/v5/schemas/event.schema.json",
-  "title": "REMNANT V5 Event Envelope",
+  "$id": "https://remnant.invalid/v4-research/schemas/event.schema.json",
+  "title": "REMNANT V4 Research Event Envelope",
   "type": "object",
   "additionalProperties": false,
   "required": [

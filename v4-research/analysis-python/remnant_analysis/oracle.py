@@ -305,7 +305,7 @@ def analyze(scenario_path: str | Path, results_path: str | Path,
                                 "header correctness requires a scenario-defined header allowlist"],
             })
     return {"schema_version": "1.0.0", "scenario_id": scenario["scenario_id"],
-            "oracle": "remnant-v5-deterministic-oracle/0.1.0",
+            "oracle": "remnant-v4-research-deterministic-oracle/0.1.0",
             "results": output,
             "summary": {"recipient_results": len(output),
                         "outcomes": {name: sum(1 for r in output if r["outcome"] == name)
