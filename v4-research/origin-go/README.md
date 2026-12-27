@@ -1,6 +1,6 @@
 # REMNANT V4 Research — Controlled Go Origin
 
-A deterministic HTTP origin fixture for V5 phase-controlled proxy experiments. This is additive and does not modify the V1–V4 runtime.
+A deterministic HTTP origin fixture for V4 research phase-controlled proxy experiments. This is additive and does not modify the V1–V4 runtime.
 
 ## Build and test
 

@@ -57,7 +57,7 @@ Use existing V4 scheduler/barrier, event, adapter, oracle and evidence designs a
 
 ## Repository layout
 ```
-v5/
+v4-research/
   origin-go/ runner-rust/ analysis-python/
   experiment/{scenarios,schemas,corpus}/
   adapters/{nginx,squid,varnish,traffic-server,trickster}/
