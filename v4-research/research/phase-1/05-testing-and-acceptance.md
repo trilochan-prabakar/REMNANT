@@ -7,7 +7,7 @@ A successful compile is not evidence that the methodology is correct. Test compo
 - YAML registry and E01–E10 matrix parse.
 - Each experiment defines purpose, context, response, phase, expected result and controls.
 - Capabilities are labelled documented/candidate/unverified/unsupported.
-- No V5 capability is marked implemented.
+- No unverified capability is marked implemented.
 - V4 boundaries are explicit.
 
 ## Go origin acceptance
