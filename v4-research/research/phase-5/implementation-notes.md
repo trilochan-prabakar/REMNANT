@@ -378,7 +378,7 @@ Workflow: [REMNANT V4 Research Trickster PCF Instrumentation](https://github.com
 
 ## T0 tenant-isolation confirmatory results — 100 repetitions per treatment (2026-12-09)
 
-The completed V5 pilot workflow executed both the five-repetition pilot cells and the two 100-repetition confirmatory T0 treatments across six adapter configurations. The confirmatory artifact is preserved at [workflow run 48322960347](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347), artifact [remnant-v4-research-pilot-evidence](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347/artifacts/16295516527), SHA-256 `844a2b40e3ab7fc31e37bad9f705a80feffc7993d42651489124e590b616e1f8`. The run executed commit `07e0452864de406b5a516193438cf0b38bf864a6`.
+The completed V4 research pilot workflow executed both the five-repetition pilot cells and the two 100-repetition confirmatory T0 treatments across six adapter configurations. The confirmatory artifact is preserved at [workflow run 48322960347](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347), artifact [remnant-v4-research-pilot-evidence](https://github.com/trilochan-prabakar/REMNANT/actions/runs/48322960347/artifacts/16295516527), SHA-256 `844a2b40e3ab7fc31e37bad9f705a80feffc7993d42651489124e590b616e1f8`. The run executed commit `07e0452864de406b5a516193438cf0b38bf864a6`.
 
 Each confirmatory cell contains 100 T0 trials and 300 recipient rows (one leader and two followers per trial). All 300 recipient rows were marked valid in every cell; there were no timeout/hang outcomes. The report summaries are:
 

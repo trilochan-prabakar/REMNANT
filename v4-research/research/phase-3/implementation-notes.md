@@ -3,7 +3,7 @@
 **Verification:** GitHub Actions passed `cargo test --all-targets` and `cargo clippy --all-targets -- -D warnings`; formatting step passed.
 
 ## Purpose
-The runner executes a frozen YAML scenario against a proxy configured to forward the V5 response path to the Phase 2 Go origin. It schedules the leader/follower cohort, controls origin gates through the private control API, captures client-observable response streams and writes replayable evidence artifacts.
+The runner executes a frozen YAML scenario against a proxy configured to forward the V4 research response path to the Phase 2 Go origin. It schedules the leader/follower cohort, controls origin gates through the private control API, captures client-observable response streams and writes replayable evidence artifacts.
 
 ## Commands
 - `remnant-runner validate --scenario <scenario.yaml>`

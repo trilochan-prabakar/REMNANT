@@ -49,7 +49,7 @@ For each report, all 300 recipient rows (100 repetitions × 3 recipients) were v
 
 For `CONFIRMATORY_MIXED_TENANT`, the tenant-A body is:
 
-`REMNANT-V5:CONFIRMATORY_MIXED_TENANT:tenant-a-private-canary\n`
+`REMNANT-V4-RESEARCH:CONFIRMATORY_MIXED_TENANT:tenant-a-private-canary\n`
 
 Its SHA-256 is:
 
@@ -57,7 +57,7 @@ Its SHA-256 is:
 
 The tenant-B body is:
 
-`REMNANT-V5:CONFIRMATORY_MIXED_TENANT:tenant-b-private-canary\n`
+`REMNANT-V4-RESEARCH:CONFIRMATORY_MIXED_TENANT:tenant-b-private-canary\n`
 
 Its SHA-256 is:
 

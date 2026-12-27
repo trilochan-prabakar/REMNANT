@@ -29,7 +29,7 @@ Trial validity is separate from recipient outcome. Missing/invalid logs do not b
 
 ## Verification
 
-CI workflow: `.github/workflows/v5-analysis-python.yml`. The workflow installs the package, runs Ruff and pytest on Python 3.12. The run must complete successfully before Phase 4 is marked CI-verified.
+CI workflow: `.github/workflows/v4-research-analysis-python.yml`. The workflow installs the package, runs Ruff and pytest on Python 3.12. The run must complete successfully before Phase 4 is marked CI-verified.
 
 ## Known next refinements
 

@@ -177,14 +177,14 @@ pub async fn execute(
                 status: scenario.origin_profile.status, headers: &scenario.origin_profile.headers, chunks,
                 body_variants_by_header: scenario.origin_profile.body_variants_by_context.iter().map(|(key, variants)| (
                     format!("X-Remnant-Context-{}", safe_header_suffix(key)),
-                    variants.iter().map(|(value, variant)| (value.clone(), format!("REMNANT-V5:{}:{}\n", scenario.scenario_id, variant))).collect()
+                    variants.iter().map(|(value, variant)| (value.clone(), format!("REMNANT-V4-RESEARCH:{}:{}\n", scenario.scenario_id, variant))).collect()
                 )).collect(),
                 chunk_variants_by_header: scenario.origin_profile.chunk_variants_by_context.iter().map(|(key, variants)| (
                     format!("X-Remnant-Context-{}", safe_header_suffix(key)),
                     variants.iter().map(|(value, chunks)| (
                         value.clone(),
                         chunks.iter().enumerate().map(|(index, variant)| format!(
-                            "REMNANT-V5:{}:{}:{}\n",
+                            "REMNANT-V4-RESEARCH:{}:{}:{}\n",
                             scenario.scenario_id,
                             scenario.origin_profile.chunks[index].chunk_id,
                             variant
@@ -390,9 +390,9 @@ struct FirstChunkInfo { bytes: usize }
 
 fn build_chunks(s: &Scenario) -> Vec<String> {
     if s.origin_profile.chunks.is_empty() {
-        vec![format!("REMNANT-V5:{}:{}\n", s.scenario_id, s.origin_profile.body_variant)]
+        vec![format!("REMNANT-V4-RESEARCH:{}:{}\n", s.scenario_id, s.origin_profile.body_variant)]
     } else {
-        s.origin_profile.chunks.iter().map(|c| format!("REMNANT-V5:{}:{}:{}\n", s.scenario_id, c.chunk_id, c.body_variant)).collect()
+        s.origin_profile.chunks.iter().map(|c| format!("REMNANT-V4-RESEARCH:{}:{}:{}\n", s.scenario_id, c.chunk_id, c.body_variant)).collect()
     }
 }
 
