@@ -1,6 +1,6 @@
 # REMNANT V4 Research — Research and Implementation
 
-**Status:** Phases 1–3 implemented and CI-verified; Phase 4 Python deterministic analysis oracle implemented and CI-verified; NGINX, Squid, and Trickster basic/progressive adapter integration smoke workflows passed. Trickster 2.2.0 immutable image digest capture and full E01–E10 proxy capability validation remain pending.
+**Status:** Phases 1–4 implemented and CI-verified; NGINX, Squid, and Trickster adapter smoke workflows passed. The 30 December post-release campaigns captured five-adapter T0 tenant-canary evidence and a targeted instrumented Trickster PCF T1/T2 result (5/5 repetitions per phase). The separate 39-cell general progressive matrix remains unresolved (39 observational schedule timeouts; zero trials counted), so Phase 5 and full E01–E10 capability validation are not declared complete. Per-run image/config provenance is preserved in the campaign artifacts.
 
 Candidate: Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.
 
@@ -29,3 +29,8 @@ Initial NGINX lab integration: [v4-research/adapters/nginx](adapters/nginx/READM
 Initial proxy integrations: NGINX, Squid and Trickster. Extended targets: Varnish and Apache Traffic Server. Three deep integrations are the initial release floor; five are the expanded target.
 
 The V4 research harness is a controlled experimental environment, not an unrestricted scanner, production proxy or authorization provider. Use synthetic identities/data and isolated, explicitly authorized lab systems. The core REMNANT V4 runtime remains separate from this research harness.
+
+
+## Post-release campaign results — 2026-12-30
+
+See the [post-release campaign addendum](research/phase-5/post-release-campaign-2026-12-30.md) for the audited workflow artifacts and their SHA-256 values. The targeted instrumented Trickster progressive PCF campaign met the T1 and T2 checks in five repetitions each. The five-adapter T0 confirmatory reports recorded 100/100 cross-tenant unauthorized reuse for the tested NGINX and default Squid configurations when tenant context was omitted from both the cache key and `Vary`; explicit-`Vary` controls partitioned all cross-tenant recipients correctly. These are configuration-specific recipient-boundary observations, not universal product vulnerability claims. The general progressive matrix remains unresolved because all 39 schedule cells timed out before the required client-visible barrier and counted zero trials.

@@ -478,3 +478,8 @@ The deterministic Python oracle now computes expected body hashes from the conca
 - T1/T2 E02–E07 and E10 schedule cells are defined in the progressive validation workflow. NGINX and Trickster are exercised there; Squid remains a T0 candidate because its documented collapse window is earlier than T1/T2.
 - The E10 T1/T2 canaries now distinguish tenant A and tenant B without collapsing the progressive body into one chunk.
 - Phase 5 is not marked complete until the queued validation workflows finish, the resulting artifacts are audited, unsupported schedule cells are classified without treating timeouts as correctness failures, and the final adapter capability matrix is reconciled against the evidence.
+
+
+## Post-release campaign evidence — 2026-12-30
+
+The targeted instrumented Trickster progressive PCF T1/T2 campaign now has five valid repetitions per phase, with native AddClient follower-registration observations and complete recipient responses. The five-adapter T0 confirmatory campaign also records 100-repetition mixed-tenant and explicit-`Vary` controls. The separate general progressive schedule matrix remains unresolved: all 39 NGINX / Trickster Basic / Trickster Progressive cells are observational schedule timeouts with zero trial results counted. Phase 5 and E01–E10 adapter capability validation are therefore **not marked complete**. See the [post-release campaign addendum](post-release-campaign-2026-12-30.md) for artifact hashes, exact counts, tables and claim boundaries.
