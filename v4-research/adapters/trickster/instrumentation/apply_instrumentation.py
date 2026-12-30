@@ -41,6 +41,7 @@ opc = replace_once(
 	if pcf == nil {
 		return serveUncollapsed(pr, resp, reader)
 	}
+''',
     "PCF eligibility decision",
 )
 
