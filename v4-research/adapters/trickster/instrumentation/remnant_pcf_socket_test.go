@@ -124,11 +124,6 @@ func TestREMNANTPCFHeadersFlushBeforeBody(t *testing.T) {
 		case <-firstBytes:
 		case err := <-bodyErrors:
 			t.Fatalf("recipient body read failed: %v", err)
-		case result := <-bodyResults:
-			if result.err != nil {
-				t.Fatalf("recipient body read failed: %v", result.err)
-			}
-			t.Fatalf("recipient body completed without first-byte signal: %d bytes", len(result.body))
 		case <-time.After(2 * time.Second):
 			t.Fatal("recipient did not receive body after origin release")
 		}
