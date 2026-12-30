@@ -1,21 +1,23 @@
-# Behavior-preserving observability overlay for the pinned upstream Trickster v2.2.0 tag.
-# The upstream source is fetched by immutable tag; the overlay adds only REMNANT
-# PCF lifecycle/AddClient observations and does not alter cache/forwarding logic.
+# Isolated research build with explicit PCF response-header flushing.
 FROM golang:1.27.2 AS build
 WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends git python3 ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 RUN git clone --depth 1 --branch v2.2.0 https://github.com/trickstercache/trickster.git . && test "$(git rev-parse HEAD)" = "7788e6dbacb461b8da009ed3d403286024c9a4cc"
 COPY v4-research/adapters/trickster/instrumentation/apply_instrumentation.py /tmp/apply_instrumentation.py
+COPY v4-research/adapters/trickster/instrumentation/apply_response_flush.py /tmp/apply_response_flush.py
 COPY v4-research/adapters/trickster/instrumentation/remnant_pcf.go /tmp/remnant_pcf.go
+COPY v4-research/adapters/trickster/instrumentation/remnant_pcf_socket_test.go /tmp/remnant_pcf_socket_test.go
 RUN python3 /tmp/apply_instrumentation.py \
+    && python3 /tmp/apply_response_flush.py \
     && cp /tmp/remnant_pcf.go pkg/proxy/engines/remnant_pcf.go \
-    && gofmt -w pkg/proxy/engines/objectproxycache.go pkg/proxy/engines/remnant_pcf.go \
+    && cp /tmp/remnant_pcf_socket_test.go pkg/proxy/engines/remnant_pcf_socket_test.go \
+    && gofmt -w pkg/proxy/engines/objectproxycache.go pkg/proxy/engines/progressive_collapse_forwarder.go pkg/proxy/engines/singleflight.go pkg/proxy/engines/remnant_pcf.go pkg/proxy/engines/remnant_pcf_socket_test.go \
     && go test ./pkg/proxy/engines \
     && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/trickster ./cmd/trickster
 
 FROM gcr.io/distroless/static-debian12:nonroot
-LABEL org.opencontainers.image.source="https://github.com/trickstercache/trickster" org.opencontainers.image.version="v2.2.0" com.remnant.instrumentation="pcf-callsite-observability-v1"
+LABEL org.opencontainers.image.source="https://github.com/trickstercache/trickster" org.opencontainers.image.version="v2.2.0" com.remnant.instrumentation="pcf-header-flush-v2"
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/trickster /trickster
 USER nonroot:nonroot

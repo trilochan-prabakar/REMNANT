@@ -70,7 +70,9 @@ def main() -> None:
     overlay_paths = [
         root / "v4-research/adapters/trickster/Dockerfile.instrumented",
         root / "v4-research/adapters/trickster/instrumentation/apply_instrumentation.py",
+        root / "v4-research/adapters/trickster/instrumentation/apply_response_flush.py",
         root / "v4-research/adapters/trickster/instrumentation/remnant_pcf.go",
+        root / "v4-research/adapters/trickster/instrumentation/remnant_pcf_socket_test.go",
         root / "v4-research/adapters/trickster-instrumented/verify_pcf_events.py",
     ]
     configs = []
@@ -114,9 +116,10 @@ def main() -> None:
             "remnant_repository_revision": git_revision(root),
         },
         "instrumentation": {
-            "name": "remnant-trickster-pcf-callsite-observability",
-            "version": "1",
-            "behavior_change_intended": False,
+            "name": "remnant-trickster-pcf-header-flush",
+            "version": "2",
+            "behavior_change_intended": True,
+            "behavior_change": "Flush committed PCF response headers at client attachment, before body data is available.",
             "files": overlays,
         },
         "scenario": {
@@ -140,8 +143,8 @@ def main() -> None:
             "machine": platform.machine(),
         },
         "claim_limit": (
-            "The local image ID identifies this built image but is not a registry digest. "
-            "PCF client-registration claims require correlated pcf_client_registered events; registration alone does not prove full stream completion."
+            "Successful header flush and PCF registration do not prove full-stream correctness. "
+            "That claim still requires clean PCF copy completion and recipient-level response validation."
         ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

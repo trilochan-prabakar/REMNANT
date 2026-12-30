@@ -1,17 +1,20 @@
 # REMNANT V4 Research — Instrumented Trickster PCF Adapter
 
-This is an isolated, research-only build of upstream Trickster **v2.2.0**. It does not replace the official image used by the Basic/Progressive control campaigns.
+This isolated research build uses upstream Trickster **v2.2.0**, pinned to commit `7788e6dbacb461b8da009ed3d403286024c9a4cc`. It does not replace the official image used by the Basic/Progressive control campaigns.
 
-## Instrumentation boundary
+## Explicit response-semantics patch
 
-The build fetches the upstream `v2.2.0` tag (resolved and checked against commit `7788e6dbacb461b8da009ed3d403286024c9a4cc`) and applies a small overlay to `pkg/proxy/engines/objectproxycache.go` and `pkg/proxy/engines/progressive_collapse_forwarder.go`. The overlay emits synchronous structured log observations at:
+This adapter is no longer passive instrumentation. It intentionally flushes committed final response headers when a client attaches to a Progressive Collapse Forwarding (PCF) session, before PCF body bytes are available.
 
-- PCF eligibility evaluation;
-- PCF session creation;
-- client registration inside `ProgressiveCollapseForwarder.AddClient`, immediately after its active-client counter increments;
-- PCF copy completion.
+The patch is limited to this instrumented image and PCF path:
 
-Events include the runner request ID, synthetic recipient ID, experiment ID, role, and a truncated SHA-256 hash of the internal cache key. Raw cache keys, Authorization values, and synthetic credentials are never logged. The forwarding/cache logic is not intentionally changed.
+- The REMNANT PCF observer preserves `http.ResponseWriter` methods and exposes the underlying writer through `Unwrap()`.
+- Trickster's singleflight response capture exposes its underlying network writer through `Unwrap()`.
+- The PCF `AddClient` attach hook uses `http.ResponseController.Flush()` before waiting for the first body chunk.
+- Leader and follower registrations use the same response-writer adapter.
+- A real-socket Go regression test attaches leader and follower clients to one PCF session. It requires both to receive headers before body release, verifies that neither body completes early, and checks both complete bodies afterward.
+
+This intentionally changes response timing. It does not change cache keys, PCF eligibility, body chunking, origin request scheduling, timeout values, or acceptance thresholds. The official `trickster:2.2.0` image remains untouched.
 
 ## Build and run
 
@@ -29,13 +32,13 @@ curl --fail http://127.0.0.1:8484/healthz
 curl --fail http://127.0.0.1:8289/healthz
 ```
 
-This adapter uses a separate origin and separate proxy port from the uninstrumented Trickster adapter. The official `trickster:2.2.0` image remains untouched.
+The build runs the full upstream engines package test suite, including `TestREMNANTPCFHeadersFlushBeforeBody`, before producing the instrumented binary.
 
 ## Evidence requirements
 
-A `pcf_session_created` log is direct evidence that the pinned code created a PCF session. A `pcf_client_registered` event is emitted from inside `ProgressiveCollapseForwarder.AddClient`, immediately after the session's active-client counter increments. It proves that the writer was registered with that PCF session; it does **not** prove that the complete response stream succeeded. For a follower-registration claim, correlate `remnant_request_id`, `remnant_recipient_id`, and the flight-key hash with the runner JSONL and session event, and verify that registration occurred before the origin gate was released. Separately require clean `pcf_session_copy_finished` evidence and successful recipient-level response validation before making a full-stream correctness claim.
+A `pcf_session_created` log proves that the pinned code created a PCF session. A `pcf_client_registered` event is emitted only after the response-header flush succeeds and the PCF active-client counter increments. It proves registration and successful header flush, not full-stream correctness. For follower claims, correlate request ID, recipient ID and flight-key hash with runner JSONL and verify registration occurred before origin-gate release. Require clean `pcf_session_copy_finished` evidence and recipient-level response validation before claiming full-stream correctness.
 
-The local instrumented image has a content-addressed Docker image ID but is not published to a registry. Its manifest therefore records the local image ID separately and does not misrepresent it as a registry digest. The manifest also records the upstream source tag, Dockerfile, overlay hashes, builder/runtime image digests, scenario and effective configuration hashes.
+The local instrumented image has a content-addressed Docker image ID but is not published to a registry. Its manifest records the local image ID separately, along with upstream version, patch/test overlay hashes, base-image digests, scenario and configuration hashes.
 
 ## Stop
 
