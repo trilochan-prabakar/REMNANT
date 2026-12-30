@@ -175,10 +175,8 @@ func clonePCFResponseHeader(resp *http.Response) *http.Response {
 )
 pcf = replace_once(
     pcf,
-'''	pcf := &progressiveCollapseForwarder{
-		resp:           resp,''',
-'''	pcf := &progressiveCollapseForwarder{
-		resp:           clonePCFResponseHeader(resp),''',
+'''resp:           resp,''',
+'''resp:           clonePCFResponseHeader(resp),''',
     "snapshot response on PCF creation",
 )
 pcf = replace_once(
