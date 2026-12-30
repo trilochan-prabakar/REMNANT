@@ -12,9 +12,6 @@ replace_once(
     pcf_path, pcf,
 '''func (pcf *progressiveCollapseForwarder) AddClient(w io.Writer) error {
 	pcf.clientCount.Add(1)
-	if observer, ok := w.(interface{ remnantPCFAttachStarted() }); ok {
-		observer.remnantPCFAttachStarted()
-	}
 	var readIndex uint64''',
 '''func (pcf *progressiveCollapseForwarder) AddClient(w io.Writer) error {
 	pcf.clientCount.Add(1)
