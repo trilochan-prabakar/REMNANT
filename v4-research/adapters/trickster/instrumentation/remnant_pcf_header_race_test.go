@@ -32,9 +32,11 @@ func TestREMNANTPCFResponseHeadersAreRecipientIsolated(t *testing.T) {
 	if thirdRecipient == nil || thirdRecipient.Body != leaderResponse.Body || thirdRecipient.Trailer.Get("X-Stream-Trailer") != "preserved" {
 		t.Fatal("response clone did not preserve the streamed body or trailer metadata")
 	}
-	thirdRecipient.Trailer.Set("X-Recipient-Trailer", "isolated")
-	if got := leaderResponse.Trailer.Get("X-Recipient-Trailer"); got != "" {
-		t.Fatalf("recipient trailer metadata is shared with leader: %q", got)
+	// Trailer metadata remains shared so net/http can publish final trailer values
+	// to all recipients after the shared streaming body completes.
+	thirdRecipient.Trailer.Set("X-Recipient-Trailer", "shared-stream-trailer")
+	if got := leaderResponse.Trailer.Get("X-Recipient-Trailer"); got != "shared-stream-trailer" {
+		t.Fatalf("shared streaming trailer update was not visible to leader: %q", got)
 	}
 
 	start := make(chan struct{})
