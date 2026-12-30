@@ -156,6 +156,9 @@ func clonePCFResponseHeader(resp *http.Response) *http.Response {
 \t}
 \tcopy := *resp
 \tcopy.Header = resp.Header.Clone()
+\tif copy.Trailer != nil {
+\t\tcopy.Trailer = resp.Trailer.Clone()
+\t}
 \treturn &copy
 }
 // NewPCF returns a new instance of a ProgressiveCollapseForwarder. A negative''',
