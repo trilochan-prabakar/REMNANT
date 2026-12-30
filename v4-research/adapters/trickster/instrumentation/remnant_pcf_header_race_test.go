@@ -26,6 +26,9 @@ func TestREMNANTPCFResponseHeadersAreRecipientIsolated(t *testing.T) {
 	if firstRecipient == nil || secondRecipient == nil {
 		t.Fatal("PCF returned a nil response")
 	}
+	if got := pcf.GetResp(); got == nil || got.Body != leaderResponse.Body || got.Trailer == nil {
+		t.Fatal("response clone did not preserve the streamed body or trailer metadata")
+	}
 
 	start := make(chan struct{})
 	var wg sync.WaitGroup
