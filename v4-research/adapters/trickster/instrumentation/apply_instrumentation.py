@@ -140,19 +140,7 @@ opc_path.write_text(opc, encoding="utf-8")
 
 pcf_path = Path("pkg/proxy/engines/progressive_collapse_forwarder.go")
 pcf = pcf_path.read_text(encoding="utf-8")
-pcf = replace_once(
-    pcf,
-'''func (pcf *progressiveCollapseForwarder) AddClient(w io.Writer) error {
-	pcf.clientCount.Add(1)
-	var readIndex uint64''',
-'''func (pcf *progressiveCollapseForwarder) AddClient(w io.Writer) error {
-	pcf.clientCount.Add(1)
-	if observer, ok := w.(interface{ remnantPCFAttachStarted() }); ok {
-		observer.remnantPCFAttachStarted()
-	}
-	var readIndex uint64''',
-    "AddClient registration hook",
-)
+
 pcf = replace_once(
     pcf,
 '''// NewPCF returns a new instance of a ProgressiveCollapseForwarder. A negative''',
