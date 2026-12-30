@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -20,6 +21,9 @@ func TestREMNANTPCFHeadersFlushBeforeBody(t *testing.T) {
 	if pcf == nil {
 		t.Fatal("expected a PCF session")
 	}
+	var closeOnce sync.Once
+	closePCF := func() { closeOnce.Do(pcf.Close) }
+	defer closePCF()
 
 	attached := make(chan struct{}, 2)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -113,7 +117,7 @@ func TestREMNANTPCFHeadersFlushBeforeBody(t *testing.T) {
 	if n, err := pcf.Write([]byte(body)); err != nil || n != len(body) {
 		t.Fatalf("release PCF body: wrote %d/%d bytes, error=%v", n, len(body), err)
 	}
-	pcf.Close()
+	closePCF()
 
 	for i := 0; i < 2; i++ {
 		select {
