@@ -171,6 +171,32 @@ pcf = replace_once(
 )
 pcf = replace_once(
     pcf,
+'''// NewPCF returns a new instance of a ProgressiveCollapseForwarder. A negative''',
+'''// clonePCFResponseHeader makes the response and mutable Header map private.
+// Body and Trailer remain shared: PCF streams the body and net/http may populate
+// trailers only after body delivery completes.
+func clonePCFResponseHeader(resp *http.Response) *http.Response {
+\tif resp == nil {
+\t\treturn nil
+\t}
+\tcopy := *resp
+\tcopy.Header = resp.Header.Clone()
+\treturn &copy
+}
+
+// NewPCF returns a new instance of a ProgressiveCollapseForwarder. A negative''',
+    "insert PCF response clone helper",
+)
+pcf = replace_once(
+    pcf,
+'''\tpcf := &progressiveCollapseForwarder{
+\t\tresp:           resp,''',
+'''\tpcf := &progressiveCollapseForwarder{
+\t\tresp:           clonePCFResponseHeader(resp),''',
+    "snapshot response at PCF construction",
+)
+pcf = replace_once(
+    pcf,
 '''// GetResp returns the response from the original request
 func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
 \treturn pcf.resp
@@ -179,8 +205,8 @@ func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
 func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
 \treturn clonePCFResponseHeader(pcf.resp)
 }''',
-    "return isolated response headers to each PCF recipient",
+    "return isolated response headers per PCF recipient",
 )
-pcf_path.write_text(pcf, encoding="utf-8")
+
 
 print("instrumentation patch applied; all seven source anchors matched exactly")
