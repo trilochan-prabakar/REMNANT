@@ -179,4 +179,16 @@ pcf = replace_once(
 '''resp:           clonePCFResponseHeader(resp),''',
     "snapshot response on PCF creation",
 )
-print("instrumentation patch applied; all seven source anchors matched exactly")
+pcf = replace_once(
+    pcf,
+'''// GetResp returns the response from the original request
+func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
+	return pcf.resp
+}''',
+'''// GetResp returns a recipient-private response and Header snapshot.
+func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
+	return clonePCFResponseHeader(pcf.resp)
+}''',
+    "return isolated response headers per PCF recipient",
+)
+print("instrumentation patch applied; all source anchors matched exactly")
