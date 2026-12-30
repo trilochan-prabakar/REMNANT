@@ -62,3 +62,11 @@ The V4 instrumented Docker build now includes an engine-package regression test 
 - Local standalone reproducer, Go 1.23.2: `header_race_test.go` SHA-256 `167bf1ee1dbfb169a79c9ef426ef4ff087ff7967710e1e67e4bf3cf2d6e5164f`; `go.mod` SHA-256 `b40b37132832a769acdda459b3b1b43d559706d46d7721163d12843bd128901e`; race log SHA-256 `9d76a576bc760b2f169db751cd01b468320a8e85245eddd30b82eb3c3f910487`.
 - Standalone plain test: `go test -count=5` passed. Race detector returned nonzero because it identified the intended concurrent map read/delete, with the read at `runtime.mapiterinit` and write through `http.Header.Del`.
 - No successful instrumented-image artifact hash or post-fix E08/T1/T2 campaign evidence exists yet.
+
+
+## CI correction record — 2026-12-30
+
+- First exact-head instrumented build: [workflow run 52764241633](https://github.com/trilochan-prabakar/REMNANT/actions/runs/52764241633), artifact ID `18247320164`, artifact ZIP SHA-256 `8e1c05a6aca861ef393277a27c19b756ee9cb57373cc8cf903b1d410f0c72ce3`.
+- Runner/oracle validation and uninstrumented T2 positive control passed. Instrumented image build failed before Go compilation because `apply_instrumentation.py` contained literal backslash-t sequences inside Python triple-quoted source templates, causing a Python SyntaxError at line 49. No regression test, engine suite, instrumented runtime campaign, or post-fix T1/T2 check ran in that workflow.
+- Corrected all 228 escaped-tab template sequences to literal tab characters in commit `592f89ca22065361f8e216b3fde0b23ec95255e2`. This is a build-script syntax correction only; it is not evidence that the response-map race fix works.
+- Next validation must run against this corrected head. Required gates remain Python syntax/rewrite success, targeted Go race tests (10 repetitions), full `pkg/proxy/engines` suite, instrumented image build, affected E08 rerun, and T1/T2 preservation.
