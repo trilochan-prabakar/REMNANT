@@ -11,8 +11,10 @@ import (
 	"time"
 )
 
-func TestREMNANTPCFHeadersFlushBeforeBody(t *testing.T) {
+func TestREMNANTPCFHeadersAndChunksFlushProgressively(t *testing.T) {
 	body := strings.Repeat("remnant-pcf-body-", 128)
+	firstChunk := body[:len(body)/2]
+	secondChunk := body[len(firstChunk):]
 	headers := make(http.Header)
 	headers.Set("Content-Type", "application/octet-stream")
 	headers.Set("Content-Length", fmt.Sprint(len(body)))
@@ -114,20 +116,30 @@ func TestREMNANTPCFHeadersFlushBeforeBody(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 
-	if n, err := pcf.Write([]byte(body)); err != nil || n != len(body) {
-		t.Fatalf("release PCF body: wrote %d/%d bytes, error=%v", n, len(body), err)
+	if n, err := pcf.Write([]byte(firstChunk)); err != nil || n != len(firstChunk) {
+		t.Fatalf("write first PCF chunk: wrote %d/%d bytes, error=%v", n, len(firstChunk), err)
 	}
-	closePCF()
-
 	for i := 0; i < 2; i++ {
 		select {
 		case <-firstBytes:
 		case err := <-bodyErrors:
-			t.Fatalf("recipient body read failed: %v", err)
+			t.Fatalf("recipient did not receive first chunk: %v", err)
 		case <-time.After(2 * time.Second):
-			t.Fatal("recipient did not receive body after origin release")
+			t.Fatal("first PCF body chunk was not flushed before the next chunk")
 		}
 	}
+	select {
+	case result := <-bodyResults:
+		t.Fatalf("body completed before second chunk release: %d bytes", len(result.body))
+	case err := <-bodyErrors:
+		t.Fatalf("recipient body read failed before second chunk: %v", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	if n, err := pcf.Write([]byte(secondChunk)); err != nil || n != len(secondChunk) {
+		t.Fatalf("write second PCF chunk: wrote %d/%d bytes, error=%v", n, len(secondChunk), err)
+	}
+	closePCF()
 
 	for i := 0; i < 2; i++ {
 		select {

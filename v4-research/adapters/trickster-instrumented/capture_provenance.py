@@ -116,10 +116,10 @@ def main() -> None:
             "remnant_repository_revision": git_revision(root),
         },
         "instrumentation": {
-            "name": "remnant-trickster-pcf-header-flush",
-            "version": "2",
+            "name": "remnant-trickster-pcf-progressive-flush",
+            "version": "3",
             "behavior_change_intended": True,
-            "behavior_change": "Flush committed PCF response headers at client attachment, before body data is available.",
+            "behavior_change": "Flush committed PCF response headers at client attachment and flush each PCF body chunk as it becomes available.",
             "files": overlays,
         },
         "scenario": {
@@ -143,7 +143,7 @@ def main() -> None:
             "machine": platform.machine(),
         },
         "claim_limit": (
-            "Successful header flush and PCF registration do not prove full-stream correctness. "
+            "Successful header and per-chunk flush events do not prove full-stream correctness. "
             "That claim still requires clean PCF copy completion and recipient-level response validation."
         ),
     }

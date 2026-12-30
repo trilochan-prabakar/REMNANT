@@ -31,6 +31,31 @@ replace_once(
     "PCF attach header flush hook",
 )
 
+replace_once(
+    pcf_path, Path(pcf_path).read_text(encoding="utf-8"),
+'''\t\tif n > 0 {
+\t\t\tif _, werr := w.Write(buf[0:n]); werr != nil {
+\t\t\t\terr = werr
+\t\t\t\tbreak
+\t\t\t}
+\t\t\treadIndex++
+\t\t}''',
+'''\t\tif n > 0 {
+\t\t\tif _, werr := w.Write(buf[0:n]); werr != nil {
+\t\t\t\terr = werr
+\t\t\t\tbreak
+\t\t\t}
+\t\t\tif observer, ok := w.(interface{ remnantPCFChunkWritten(int) error }); ok {
+\t\t\t\tif ferr := observer.remnantPCFChunkWritten(n); ferr != nil {
+\t\t\t\t\terr = ferr
+\t\t\t\t\tbreak
+\t\t\t\t}
+\t\t\t}
+\t\t\treadIndex++
+\t\t}''',
+    "PCF progressive body-chunk flush hook",
+)
+
 singleflight_path = "pkg/proxy/engines/singleflight.go"
 singleflight = Path(singleflight_path).read_text(encoding="utf-8")
 replace_once(

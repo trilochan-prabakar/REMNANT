@@ -106,3 +106,29 @@ func (w remnantPCFClientWriter) remnantPCFAttachStarted() error {
 	logger.InfoSynchronous("remnant_pcf_observation", fields)
 	return nil
 }
+
+ // remnantPCFChunkWritten makes each newly available PCF chunk visible to the
+ // attached client instead of waiting for net/http's response buffer to fill.
+ func (w remnantPCFClientWriter) remnantPCFChunkWritten(n int) error {
+ 	if err := w.FlushError(); err != nil {
+ 		fields := logging.Pairs{
+ 			"remnant_event": "pcf_client_chunk_flush_failed",
+ 			"chunk_bytes": n,
+ 			"flush_error": err.Error(),
+ 		}
+ 		for key, value := range w.fields {
+ 			fields[key] = value
+ 		}
+ 		logger.InfoSynchronous("remnant_pcf_observation", fields)
+ 		return err
+ 	}
+ 	fields := logging.Pairs{
+ 		"remnant_event": "pcf_client_chunk_flushed",
+ 		"chunk_bytes": n,
+ 	}
+ 	for key, value := range w.fields {
+ 		fields[key] = value
+ 	}
+ 	logger.InfoSynchronous("remnant_pcf_observation", fields)
+ 	return nil
+ }

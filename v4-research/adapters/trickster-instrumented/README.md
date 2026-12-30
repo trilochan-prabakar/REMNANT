@@ -4,15 +4,15 @@ This isolated research build uses upstream Trickster **v2.2.0**, pinned to commi
 
 ## Explicit response-semantics patch
 
-This adapter is no longer passive instrumentation. It intentionally flushes committed final response headers when a client attaches to a Progressive Collapse Forwarding (PCF) session, before PCF body bytes are available.
+This adapter is no longer passive instrumentation. It intentionally flushes committed final response headers when a client attaches to a Progressive Collapse Forwarding (PCF) session, then flushes each PCF body chunk as it becomes available.
 
 The patch is limited to this instrumented image and PCF path:
 
 - The REMNANT PCF observer preserves `http.ResponseWriter` methods and exposes the underlying writer through `Unwrap()`.
 - Trickster's singleflight response capture exposes its underlying network writer through `Unwrap()`.
-- The PCF `AddClient` attach hook uses `http.ResponseController.Flush()` before waiting for the first body chunk.
+- The PCF `AddClient` attach hook uses `http.ResponseController.Flush()` before waiting for body data, and flushes after each successful chunk write.
 - Leader and follower registrations use the same response-writer adapter.
-- A real-socket Go regression test attaches leader and follower clients to one PCF session. It requires both to receive headers before body release, verifies that neither body completes early, and checks both complete bodies afterward.
+- A real-socket Go regression test attaches leader and follower clients to one PCF session. It requires both to receive headers before body release, then requires the first body chunk to arrive while the second chunk is still held, and finally checks both complete bodies.
 
 This intentionally changes response timing. It does not change cache keys, PCF eligibility, body chunking, origin request scheduling, timeout values, or acceptance thresholds. The official `trickster:2.2.0` image remains untouched.
 
@@ -32,7 +32,7 @@ curl --fail http://127.0.0.1:8484/healthz
 curl --fail http://127.0.0.1:8289/healthz
 ```
 
-The build runs the full upstream engines package test suite, including `TestREMNANTPCFHeadersFlushBeforeBody`, before producing the instrumented binary.
+The build runs the full upstream engines package test suite, including `TestREMNANTPCFHeadersAndChunksFlushProgressively`, before producing the instrumented binary.
 
 ## Evidence requirements
 
