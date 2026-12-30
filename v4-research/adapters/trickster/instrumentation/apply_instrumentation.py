@@ -11,120 +11,120 @@ opc = opc_path.read_text(encoding="utf-8")
 
 opc = replace_once(
     opc,
-'''\t\tif err := pcf.AddClient(pr.responseWriter); err != nil {
-\t\t\tabortOnCopyError(pr.responseWriter, pr.Request, err)
-\t\t\treturn err
-\t\t}
-\t\treturn nil
-\t}
+'''		if err := pcf.AddClient(pr.responseWriter); err != nil {
+			abortOnCopyError(pr.responseWriter, pr.Request, err)
+			return err
+		}
+		return nil
+	}
 
-\tctx, span := tspan.NewChildSpan''',
-'''\t\tif err := pcf.AddClient(remnantPCFClient(pr, pr.responseWriter, "follower_existing_session")); err != nil {
-\t\t\tabortOnCopyError(pr.responseWriter, pr.Request, err)
-\t\t\treturn err
-\t\t}
-\t\treturn nil
-\t}
+	ctx, span := tspan.NewChildSpan''',
+'''		if err := pcf.AddClient(remnantPCFClient(pr, pr.responseWriter, "follower_existing_session")); err != nil {
+			abortOnCopyError(pr.responseWriter, pr.Request, err)
+			return err
+		}
+		return nil
+	}
 
-\tctx, span := tspan.NewChildSpan''',
+	ctx, span := tspan.NewChildSpan''',
     "existing-session AddClient wrapper",
 )
 
 opc = replace_once(
     opc,
-'''\tvar pcf ProgressiveCollapseForwarder
-\tif (contentLength < 0 || (contentLength > 0 && contentLength < int64(o.MaxObjectSizeBytes))) &&
-\t\tcollapseEligible(pr.Request, resp.StatusCode, resp.Header, pr.rsc.PathConfig) {
-\t\tpr.writeResponseHeader()
-\t\tpcf = NewPCF(resp, contentLength, int64(o.MaxObjectSizeBytes))
-\t}
-\tif pcf == nil {
-\t\treturn serveUncollapsed(pr, resp, reader)
-\t}
+'''	var pcf ProgressiveCollapseForwarder
+	if (contentLength < 0 || (contentLength > 0 && contentLength < int64(o.MaxObjectSizeBytes))) &&
+		collapseEligible(pr.Request, resp.StatusCode, resp.Header, pr.rsc.PathConfig) {
+		pr.writeResponseHeader()
+		pcf = NewPCF(resp, contentLength, int64(o.MaxObjectSizeBytes))
+	}
+	if pcf == nil {
+		return serveUncollapsed(pr, resp, reader)
+	}
     "PCF eligibility decision",
 )
 
 opc = replace_once(
     opc,
-'''\t\t\tif err := existingPCF.AddClient(pr.responseWriter); err != nil {
-\t\t\t\tabortOnCopyError(pr.responseWriter, pr.Request, err)
-\t\t\t\treturn err
-\t\t\t}
-\t\t\treturn nil
-\t\t}
+'''			if err := existingPCF.AddClient(pr.responseWriter); err != nil {
+				abortOnCopyError(pr.responseWriter, pr.Request, err)
+				return err
+			}
+			return nil
+		}
 
-\t\tpr.cachingPolicy.Merge''',
-'''\t\t\tif err := existingPCF.AddClient(remnantPCFClient(pr, pr.responseWriter, "follower_race_join")); err != nil {
-\t\t\t\tabortOnCopyError(pr.responseWriter, pr.Request, err)
-\t\t\t\treturn err
-\t\t\t}
-\t\t\treturn nil
-\t\t}
+		pr.cachingPolicy.Merge''',
+'''			if err := existingPCF.AddClient(remnantPCFClient(pr, pr.responseWriter, "follower_race_join")); err != nil {
+				abortOnCopyError(pr.responseWriter, pr.Request, err)
+				return err
+			}
+			return nil
+		}
 
-\t\tremnantPCFEventWithFlightHash(pr, "pcf_session_created", "leader", logging.Pairs{
-\t\t\t"content_length": contentLength,
-\t\t\t"max_object_size_bytes": o.MaxObjectSizeBytes,
-\t\t}, flightIDHash)
-\t\tpr.cachingPolicy.Merge''',
+		remnantPCFEventWithFlightHash(pr, "pcf_session_created", "leader", logging.Pairs{
+			"content_length": contentLength,
+			"max_object_size_bytes": o.MaxObjectSizeBytes,
+		}, flightIDHash)
+		pr.cachingPolicy.Merge''',
     "LoadOrStore follower/leader branches",
 )
 
 opc = replace_once(
     opc,
-'''\t\t\tdefault:
-\t\t\t\tpcf.Close()
-\t\t\t}
-\t\t})''',
-'''\t\t\tdefault:
-\t\t\t\tpcf.Close()
-\t\t\t}
-\t\t\tremnantPCFEventWithFlightHash(pr, "pcf_session_copy_finished", "leader", logging.Pairs{
-\t\t\t\t"bytes_written": n,
-\t\t\t\t"copy_failed": err != nil,
-\t\t\t}, flightIDHash)
-\t\t})''',
+'''			default:
+				pcf.Close()
+			}
+		})''',
+'''			default:
+				pcf.Close()
+			}
+			remnantPCFEventWithFlightHash(pr, "pcf_session_copy_finished", "leader", logging.Pairs{
+				"bytes_written": n,
+				"copy_failed": err != nil,
+			}, flightIDHash)
+		})''',
     "PCF copy completion",
 )
 
 opc = replace_once(
     opc,
-'''\t\tif err := pcf.AddClient(pr.responseWriter); err != nil {
-\t\t\tabortOnCopyError(pr.responseWriter, pr.Request, err)
-\t\t\treturn err
-\t\t}
+'''		if err := pcf.AddClient(pr.responseWriter); err != nil {
+			abortOnCopyError(pr.responseWriter, pr.Request, err)
+			return err
+		}
 
-\t\treturn handleAllWrites(pr)''',
-'''\t\tif err := pcf.AddClient(remnantPCFClientWithFlightHash(pr, pr.responseWriter, "leader", flightIDHash)); err != nil {
-\t\t\tabortOnCopyError(pr.responseWriter, pr.Request, err)
-\t\t\treturn err
-\t\t}
+		return handleAllWrites(pr)''',
+'''		if err := pcf.AddClient(remnantPCFClientWithFlightHash(pr, pr.responseWriter, "leader", flightIDHash)); err != nil {
+			abortOnCopyError(pr.responseWriter, pr.Request, err)
+			return err
+		}
 
-\t\treturn handleAllWrites(pr)''',
+		return handleAllWrites(pr)''',
     "leader AddClient wrapper",
 )
 
 opc = replace_once(
     opc,
-'''\t\tif err := pcf.AddClient(writer); err != nil {
-\t\t\ttspan.SetAttributes(rsc.Tracer, span, attribute.String("cache.status", status.LookupStatusError.String()))
-\t\t\tabortOnCopyError(writer, r, err)
-\t\t\treturn nil, status.LookupStatusError
-\t\t}
-\t\ttspan.SetAttributes(rsc.Tracer, span, attribute.String("cache.status", status.LookupStatusProxyHit.String()))''',
-'''\t\tif err := pcf.AddClient(remnantPCFClient(pr, writer, "follower_existing_session_fastpath")); err != nil {
-\t\t\ttspan.SetAttributes(rsc.Tracer, span, attribute.String("cache.status", status.LookupStatusError.String()))
-\t\t\tabortOnCopyError(writer, r, err)
-\t\t\treturn nil, status.LookupStatusError
-\t\t}
-\t\ttspan.SetAttributes(rsc.Tracer, span, attribute.String("cache.status", status.LookupStatusProxyHit.String()))''',
+'''		if err := pcf.AddClient(writer); err != nil {
+			tspan.SetAttributes(rsc.Tracer, span, attribute.String("cache.status", status.LookupStatusError.String()))
+			abortOnCopyError(writer, r, err)
+			return nil, status.LookupStatusError
+		}
+		tspan.SetAttributes(rsc.Tracer, span, attribute.String("cache.status", status.LookupStatusProxyHit.String()))''',
+'''		if err := pcf.AddClient(remnantPCFClient(pr, writer, "follower_existing_session_fastpath")); err != nil {
+			tspan.SetAttributes(rsc.Tracer, span, attribute.String("cache.status", status.LookupStatusError.String()))
+			abortOnCopyError(writer, r, err)
+			return nil, status.LookupStatusError
+		}
+		tspan.SetAttributes(rsc.Tracer, span, attribute.String("cache.status", status.LookupStatusProxyHit.String()))''',
     "existing-session fast-path wrapper",
 )
 
 opc = replace_once(
     opc,
-'''\tpr.writeResponseHeader()
-\tpr.responseWriter = PrepareResponseWriter(pr.responseWriter, resp.StatusCode, resp.Header, nil)''',
-'''\tpr.responseWriter = PrepareResponseWriter(pr.responseWriter, resp.StatusCode, resp.Header, nil)''',
+'''	pr.writeResponseHeader()
+	pr.responseWriter = PrepareResponseWriter(pr.responseWriter, resp.StatusCode, resp.Header, nil)''',
+'''	pr.responseWriter = PrepareResponseWriter(pr.responseWriter, resp.StatusCode, resp.Header, nil)''',
     "remove late leader response-header mutation after PCF snapshot",
 )
 opc_path.write_text(opc, encoding="utf-8")
@@ -134,14 +134,14 @@ pcf = pcf_path.read_text(encoding="utf-8")
 pcf = replace_once(
     pcf,
 '''func (pcf *progressiveCollapseForwarder) AddClient(w io.Writer) error {
-\tpcf.clientCount.Add(1)
-\tvar readIndex uint64''',
+	pcf.clientCount.Add(1)
+	var readIndex uint64''',
 '''func (pcf *progressiveCollapseForwarder) AddClient(w io.Writer) error {
-\tpcf.clientCount.Add(1)
-\tif observer, ok := w.(interface{ remnantPCFAttachStarted() }); ok {
-\t\tobserver.remnantPCFAttachStarted()
-\t}
-\tvar readIndex uint64''',
+	pcf.clientCount.Add(1)
+	if observer, ok := w.(interface{ remnantPCFAttachStarted() }); ok {
+		observer.remnantPCFAttachStarted()
+	}
+	var readIndex uint64''',
     "AddClient registration hook",
 )
 pcf = replace_once(
@@ -151,25 +151,25 @@ pcf = replace_once(
 // Body and Trailer remain shared: PCF streams the body and net/http may populate
 // trailers only after body delivery completes.
 func clonePCFResponseHeader(resp *http.Response) *http.Response {
-\tif resp == nil {
-\t\treturn nil
-\t}
-\tcopy := *resp
-\tcopy.Header = resp.Header.Clone()
-\tif copy.Trailer != nil {
-\t\tcopy.Trailer = resp.Trailer.Clone()
-\t}
-\treturn &copy
+	if resp == nil {
+		return nil
+	}
+	copy := *resp
+	copy.Header = resp.Header.Clone()
+	if copy.Trailer != nil {
+		copy.Trailer = resp.Trailer.Clone()
+	}
+	return &copy
 }
 // NewPCF returns a new instance of a ProgressiveCollapseForwarder. A negative''',
     "insert PCF response clone helper",
 )
 pcf = replace_once(
     pcf,
-'''\tpcf := &progressiveCollapseForwarder{
-\t\tresp:           resp,''',
-'''\tpcf := &progressiveCollapseForwarder{
-\t\tresp:           clonePCFResponseHeader(resp),''',
+'''	pcf := &progressiveCollapseForwarder{
+		resp:           resp,''',
+'''	pcf := &progressiveCollapseForwarder{
+		resp:           clonePCFResponseHeader(resp),''',
     "snapshot response on PCF creation",
 )
 pcf = replace_once(
@@ -179,12 +179,12 @@ pcf = replace_once(
 // Body and Trailer remain shared: PCF streams the body and net/http may populate
 // trailers only after body delivery completes.
 func clonePCFResponseHeader(resp *http.Response) *http.Response {
-\tif resp == nil {
-\t\treturn nil
-\t}
-\tcopy := *resp
-\tcopy.Header = resp.Header.Clone()
-\treturn &copy
+	if resp == nil {
+		return nil
+	}
+	copy := *resp
+	copy.Header = resp.Header.Clone()
+	return &copy
 }
 
 // NewPCF returns a new instance of a ProgressiveCollapseForwarder. A negative''',
@@ -192,21 +192,21 @@ func clonePCFResponseHeader(resp *http.Response) *http.Response {
 )
 pcf = replace_once(
     pcf,
-'''\tpcf := &progressiveCollapseForwarder{
-\t\tresp:           resp,''',
-'''\tpcf := &progressiveCollapseForwarder{
-\t\tresp:           clonePCFResponseHeader(resp),''',
+'''	pcf := &progressiveCollapseForwarder{
+		resp:           resp,''',
+'''	pcf := &progressiveCollapseForwarder{
+		resp:           clonePCFResponseHeader(resp),''',
     "snapshot response at PCF construction",
 )
 pcf = replace_once(
     pcf,
 '''// GetResp returns the response from the original request
 func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
-\treturn pcf.resp
+	return pcf.resp
 }''',
 '''// GetResp returns a recipient-private response and Header snapshot.
 func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
-\treturn clonePCFResponseHeader(pcf.resp)
+	return clonePCFResponseHeader(pcf.resp)
 }''',
     "return isolated response headers per PCF recipient",
 )
