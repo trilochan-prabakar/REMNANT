@@ -33,26 +33,26 @@ replace_once(
 
 replace_once(
     pcf_path, Path(pcf_path).read_text(encoding="utf-8"),
-'''\t\tif n > 0 {
-\t\t\tif _, werr := w.Write(buf[0:n]); werr != nil {
-\t\t\t\terr = werr
-\t\t\t\tbreak
-\t\t\t}
-\t\t\treadIndex++
-\t\t}''',
-'''\t\tif n > 0 {
-\t\t\tif _, werr := w.Write(buf[0:n]); werr != nil {
-\t\t\t\terr = werr
-\t\t\t\tbreak
-\t\t\t}
-\t\t\tif observer, ok := w.(interface{ remnantPCFChunkWritten(int) error }); ok {
-\t\t\t\tif ferr := observer.remnantPCFChunkWritten(n); ferr != nil {
-\t\t\t\t\terr = ferr
-\t\t\t\t\tbreak
-\t\t\t\t}
-\t\t\t}
-\t\t\treadIndex++
-\t\t}''',
+'''		if n > 0 {
+			if _, werr := w.Write(buf[0:n]); werr != nil {
+				err = werr
+				break
+			}
+			readIndex++
+		}''',
+'''		if n > 0 {
+			if _, werr := w.Write(buf[0:n]); werr != nil {
+				err = werr
+				break
+			}
+			if observer, ok := w.(interface{ remnantPCFChunkWritten(int) error }); ok {
+				if ferr := observer.remnantPCFChunkWritten(n); ferr != nil {
+					err = ferr
+					break
+				}
+			}
+			readIndex++
+		}''',
     "PCF progressive body-chunk flush hook",
 )
 
