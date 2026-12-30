@@ -1,11 +1,12 @@
 // Package engines instrumentation overlay for REMNANT's pinned Trickster v2.2.0 build.
-// This file is copied into pkg/proxy/engines only by Dockerfile.instrumented.
 package engines
 
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
+	"net/http"
 
 	"github.com/trickstercache/trickster/v2/pkg/observability/logging"
 	"github.com/trickstercache/trickster/v2/pkg/observability/logging/logger"
@@ -32,12 +33,6 @@ func remnantPCFFieldsWithFlightHash(pr *proxyRequest, role, flightHash string) l
 	}
 }
 
-func remnantPCFFields(pr *proxyRequest, role string) logging.Pairs {
-	return remnantPCFFieldsWithFlightHash(pr, role, "")
-}
-
-// remnantPCFEventWithFlightHash records lifecycle observations using a stable
-// flight identifier captured before Trickster mutates the request cache key.
 func remnantPCFEventWithFlightHash(pr *proxyRequest, event, role string, extra logging.Pairs, flightHash string) {
 	fields := remnantPCFFieldsWithFlightHash(pr, role, flightHash)
 	fields["remnant_event"] = event
@@ -47,16 +42,12 @@ func remnantPCFEventWithFlightHash(pr *proxyRequest, event, role string, extra l
 	logger.InfoSynchronous("remnant_pcf_observation", fields)
 }
 
-// remnantPCFEvent records lifecycle observations using synthetic correlation
-// labels and a one-way truncated hash of the internal cache key. It never logs
-// credentials or the raw cache key.
 func remnantPCFEvent(pr *proxyRequest, event, role string, extra logging.Pairs) {
 	remnantPCFEventWithFlightHash(pr, event, role, extra, "")
 }
 
-// remnantPCFClient wraps a response writer with metadata that is observed from
-// inside ProgressiveCollapseForwarder.AddClient, after the PCF increments its
-// active-client count. The wrapper delegates all writes unchanged.
+// remnantPCFClient preserves ResponseWriter behavior and exposes the underlying
+// writer chain to http.ResponseController. PCF headers are flushed before body data.
 func remnantPCFClientWithFlightHash(pr *proxyRequest, writer io.Writer, role, flightHash string) io.Writer {
 	return remnantPCFClientWriter{
 		Writer: writer,
@@ -73,12 +64,71 @@ type remnantPCFClientWriter struct {
 	fields logging.Pairs
 }
 
-func (w remnantPCFClientWriter) remnantPCFAttachStarted() {
+func (w remnantPCFClientWriter) Header() http.Header {
+	if rw, ok := w.Writer.(http.ResponseWriter); ok {
+		return rw.Header()
+	}
+	return make(http.Header)
+}
+
+func (w remnantPCFClientWriter) WriteHeader(code int) {
+	if rw, ok := w.Writer.(http.ResponseWriter); ok {
+		rw.WriteHeader(code)
+	}
+}
+
+func (w remnantPCFClientWriter) Unwrap() http.ResponseWriter {
+	if rw, ok := w.Writer.(http.ResponseWriter); ok {
+		return rw
+	}
+	return nil
+}
+
+func (w remnantPCFClientWriter) FlushError() error {
+	rw, ok := w.Writer.(http.ResponseWriter)
+	if !ok {
+		return errors.New("underlying response writer does not support flushing")
+	}
+	return http.NewResponseController(rw).Flush()
+}
+
+func (w remnantPCFClientWriter) remnantPCFAttachStarted() error {
+	if err := w.FlushError(); err != nil {
+		return err
+	}
 	fields := logging.Pairs{
-		"remnant_event": "pcf_client_registered",
+		"remnant_event":        "pcf_client_registered",
+		"remnant_header_flush": "success",
 	}
 	for key, value := range w.fields {
 		fields[key] = value
 	}
 	logger.InfoSynchronous("remnant_pcf_observation", fields)
+	return nil
 }
+
+ // remnantPCFChunkWritten makes each newly available PCF chunk visible to the
+ // attached client instead of waiting for net/http's response buffer to fill.
+ func (w remnantPCFClientWriter) remnantPCFChunkWritten(n int) error {
+ 	if err := w.FlushError(); err != nil {
+ 		fields := logging.Pairs{
+ 			"remnant_event": "pcf_client_chunk_flush_failed",
+ 			"chunk_bytes": n,
+ 			"flush_error": err.Error(),
+ 		}
+ 		for key, value := range w.fields {
+ 			fields[key] = value
+ 		}
+ 		logger.InfoSynchronous("remnant_pcf_observation", fields)
+ 		return err
+ 	}
+ 	fields := logging.Pairs{
+ 		"remnant_event": "pcf_client_chunk_flushed",
+ 		"chunk_bytes": n,
+ 	}
+ 	for key, value := range w.fields {
+ 		fields[key] = value
+ 	}
+ 	logger.InfoSynchronous("remnant_pcf_observation", fields)
+ 	return nil
+ }
