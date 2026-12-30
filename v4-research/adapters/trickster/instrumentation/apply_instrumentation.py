@@ -11,6 +11,16 @@ opc = opc_path.read_text(encoding="utf-8")
 
 opc = replace_once(
     opc,
+'''func handlePCF(pr *proxyRequest) error {
+	o := pr.rsc.BackendOptions''',
+'''func handlePCF(pr *proxyRequest) error {
+	o := pr.rsc.BackendOptions
+	flightIDHash := remnantPCFKeyHash(pr.key)''',
+    "stable PCF flight identifier hash",
+)
+
+opc = replace_once(
+    opc,
 '''		if err := pcf.AddClient(pr.responseWriter); err != nil {
 			abortOnCopyError(pr.responseWriter, pr.Request, err)
 			return err
