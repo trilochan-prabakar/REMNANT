@@ -42,6 +42,16 @@ opc = replace_once(
 		return serveUncollapsed(pr, resp, reader)
 	}
 ''',
+'''	var pcf ProgressiveCollapseForwarder
+	if (contentLength < 0 || (contentLength > 0 && contentLength < int64(o.MaxObjectSizeBytes))) &&
+		collapseEligible(pr.Request, resp.StatusCode, resp.Header, pr.rsc.PathConfig) {
+		pr.writeResponseHeader()
+		pcf = NewPCF(resp, contentLength, int64(o.MaxObjectSizeBytes))
+	}
+	if pcf == nil {
+		return serveUncollapsed(pr, resp, reader)
+	}
+''',
     "PCF eligibility decision",
 )
 
