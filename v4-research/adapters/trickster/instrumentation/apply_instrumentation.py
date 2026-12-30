@@ -155,7 +155,7 @@ pcf = replace_once(
     pcf,
 '''// NewPCF returns a new instance of a ProgressiveCollapseForwarder. A negative''',
 '''// clonePCFResponseHeader makes the response and mutable Header map private.
-// Body and Trailer remain shared: PCF streams the body and net/http may populate
+// Body and Trailer remain shared: PCF streams the body and net/http populates
 // trailers only after body delivery completes.
 func clonePCFResponseHeader(resp *http.Response) *http.Response {
 	if resp == nil {
@@ -163,9 +163,6 @@ func clonePCFResponseHeader(resp *http.Response) *http.Response {
 	}
 	copy := *resp
 	copy.Header = resp.Header.Clone()
-	if copy.Trailer != nil {
-		copy.Trailer = resp.Trailer.Clone()
-	}
 	return &copy
 }
 // NewPCF returns a new instance of a ProgressiveCollapseForwarder. A negative''',
