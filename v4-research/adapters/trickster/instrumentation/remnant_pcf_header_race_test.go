@@ -2,15 +2,17 @@ package engines
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"runtime"
+	"strings"
 	"sync"
 	"testing"
 )
 
 func TestREMNANTPCFResponseHeadersAreRecipientIsolated(t *testing.T) {
-	leaderResponse := &http.Response{StatusCode: http.StatusOK, Header: make(http.Header, 8192)}
+	leaderResponse := &http.Response{StatusCode: http.StatusOK, Header: make(http.Header, 8192), Body: io.NopCloser(strings.NewReader("stream-body")), Trailer: http.Header{"X-Stream-Trailer": []string{"preserved"}}}
 	leaderResponse.Header.Set("Content-Range", "bytes 0-7/8")
 	leaderResponse.Header.Set("X-Response-Snapshot", "before-pcf")
 	for i := 0; i < 8192; i++ {
@@ -26,8 +28,12 @@ func TestREMNANTPCFResponseHeadersAreRecipientIsolated(t *testing.T) {
 	if firstRecipient == nil || secondRecipient == nil {
 		t.Fatal("PCF returned a nil response")
 	}
-	if got := pcf.GetResp(); got == nil || got.Body != leaderResponse.Body || got.Trailer == nil {
+	thirdRecipient := pcf.GetResp()
+	if thirdRecipient == nil || thirdRecipient.Body != leaderResponse.Body || thirdRecipient.Trailer.Get("X-Stream-Trailer") != "preserved" {
 		t.Fatal("response clone did not preserve the streamed body or trailer metadata")
+	}
+	if thirdRecipient.Trailer == leaderResponse.Trailer {
+		t.Fatal("recipient trailer metadata still aliases the leader response")
 	}
 
 	start := make(chan struct{})
