@@ -35,32 +35,12 @@ opc = replace_once(
 '''\tvar pcf ProgressiveCollapseForwarder
 \tif (contentLength < 0 || (contentLength > 0 && contentLength < int64(o.MaxObjectSizeBytes))) &&
 \t\tcollapseEligible(pr.Request, resp.StatusCode, resp.Header, pr.rsc.PathConfig) {
+\t\tpr.writeResponseHeader()
 \t\tpcf = NewPCF(resp, contentLength, int64(o.MaxObjectSizeBytes))
 \t}
 \tif pcf == nil {
 \t\treturn serveUncollapsed(pr, resp, reader)
-\t}''',
-'''\tflightIDHash := remnantPCFKeyHash(pr.key)
-\tvar pcf ProgressiveCollapseForwarder
-\tsizeEligible := contentLength < 0 || (contentLength > 0 && contentLength < int64(o.MaxObjectSizeBytes))
-\tresponseEligible := collapseEligible(pr.Request, resp.StatusCode, resp.Header, pr.rsc.PathConfig)
-\tremnantPCFEventWithFlightHash(pr, "pcf_candidate_evaluated", "leader", logging.Pairs{
-\t\t"content_length": contentLength,
-\t\t"max_object_size_bytes": o.MaxObjectSizeBytes,
-\t\t"size_eligible": sizeEligible,
-\t\t"response_eligible": responseEligible,
-\t}, flightIDHash)
-\tif sizeEligible && responseEligible {
-\t\tpcf = NewPCF(resp, contentLength, int64(o.MaxObjectSizeBytes))
 \t}
-\tif pcf == nil {
-\t\tremnantPCFEventWithFlightHash(pr, "pcf_session_not_created", "leader", logging.Pairs{
-\t\t\t"content_length": contentLength,
-\t\t\t"size_eligible": sizeEligible,
-\t\t\t"response_eligible": responseEligible,
-\t\t}, flightIDHash)
-\t\treturn serveUncollapsed(pr, resp, reader)
-\t}''',
     "PCF eligibility decision",
 )
 
@@ -140,6 +120,13 @@ opc = replace_once(
     "existing-session fast-path wrapper",
 )
 
+opc = replace_once(
+    opc,
+'''\tpr.writeResponseHeader()
+\tpr.responseWriter = PrepareResponseWriter(pr.responseWriter, resp.StatusCode, resp.Header, nil)''',
+'''\tpr.responseWriter = PrepareResponseWriter(pr.responseWriter, resp.StatusCode, resp.Header, nil)''',
+    "remove late leader response-header mutation after PCF snapshot",
+)
 opc_path.write_text(opc, encoding="utf-8")
 
 pcf_path = Path("pkg/proxy/engines/progressive_collapse_forwarder.go")
@@ -156,6 +143,43 @@ pcf = replace_once(
 \t}
 \tvar readIndex uint64''',
     "AddClient registration hook",
+)
+pcf = replace_once(
+    pcf,
+'''// NewPCF returns a new instance of a ProgressiveCollapseForwarder. A negative''',
+'''// clonePCFResponseHeader makes the response and mutable Header map private.
+// Body and Trailer remain shared: PCF streams the body and net/http may populate
+// trailers only after body delivery completes.
+func clonePCFResponseHeader(resp *http.Response) *http.Response {
+\tif resp == nil {
+\t\treturn nil
+\t}
+\tcopy := *resp
+\tcopy.Header = resp.Header.Clone()
+\treturn &copy
+}
+// NewPCF returns a new instance of a ProgressiveCollapseForwarder. A negative''',
+    "insert PCF response clone helper",
+)
+pcf = replace_once(
+    pcf,
+'''\tpcf := &progressiveCollapseForwarder{
+\t\tresp:           resp,''',
+'''\tpcf := &progressiveCollapseForwarder{
+\t\tresp:           clonePCFResponseHeader(resp),''',
+    "snapshot response on PCF creation",
+)
+pcf = replace_once(
+    pcf,
+'''// GetResp returns the response from the original request
+func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
+\treturn pcf.resp
+}''',
+'''// GetResp returns a recipient-private response and Header snapshot.
+func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
+\treturn clonePCFResponseHeader(pcf.resp)
+}''',
+    "return isolated response headers to each PCF recipient",
 )
 pcf_path.write_text(pcf, encoding="utf-8")
 
