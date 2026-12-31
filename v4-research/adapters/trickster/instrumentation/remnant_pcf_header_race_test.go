@@ -28,6 +28,11 @@ func TestREMNANTPCFResponseHeadersAreRecipientIsolated(t *testing.T) {
 	if firstRecipient == nil || secondRecipient == nil {
 		t.Fatal("PCF returned a nil response")
 	}
+	if fmt.Sprintf("%p", firstRecipient.Header) == fmt.Sprintf("%p", leaderResponse.Header) ||
+		fmt.Sprintf("%p", secondRecipient.Header) == fmt.Sprintf("%p", leaderResponse.Header) ||
+		fmt.Sprintf("%p", firstRecipient.Header) == fmt.Sprintf("%p", secondRecipient.Header) {
+		t.Fatal("PCF recipient Header maps are not independently cloned")
+	}
 	thirdRecipient := pcf.GetResp()
 	if thirdRecipient == nil || thirdRecipient.Body != leaderResponse.Body || thirdRecipient.Trailer.Get("X-Stream-Trailer") != "preserved" {
 		t.Fatal("response clone did not preserve the streamed body or trailer metadata")
