@@ -186,4 +186,20 @@ func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
 }''',
     "return isolated response headers per PCF recipient",
 )
+
+pcf = replace_once(
+    pcf,
+'''func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
+	return clonePCFResponseHeader(pcf.resp)
+}''',
+'''func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
+	resp := *pcf.resp
+	resp.Header = make(http.Header, len(pcf.resp.Header))
+	for key, values := range pcf.resp.Header {
+		resp.Header[key] = append([]string(nil), values...)
+	}
+	return &resp
+}''',
+    "enforce independent recipient header ownership",
+)
 print("instrumentation patch applied; all source anchors matched exactly")
