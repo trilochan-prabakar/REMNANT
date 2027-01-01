@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"runtime"
 	"strings"
 	"sync"
@@ -28,9 +29,9 @@ func TestREMNANTPCFResponseHeadersAreRecipientIsolated(t *testing.T) {
 	if firstRecipient == nil || secondRecipient == nil {
 		t.Fatal("PCF returned a nil response")
 	}
-	if fmt.Sprintf("%p", firstRecipient.Header) == fmt.Sprintf("%p", leaderResponse.Header) ||
-		fmt.Sprintf("%p", secondRecipient.Header) == fmt.Sprintf("%p", leaderResponse.Header) ||
-		fmt.Sprintf("%p", firstRecipient.Header) == fmt.Sprintf("%p", secondRecipient.Header) {
+	if reflect.ValueOf(firstRecipient.Header).Pointer() == reflect.ValueOf(leaderResponse.Header).Pointer() ||
+		reflect.ValueOf(secondRecipient.Header).Pointer() == reflect.ValueOf(leaderResponse.Header).Pointer() ||
+		reflect.ValueOf(firstRecipient.Header).Pointer() == reflect.ValueOf(secondRecipient.Header).Pointer() {
 		t.Fatal("PCF recipient Header maps are not independently cloned")
 	}
 	thirdRecipient := pcf.GetResp()
