@@ -14,6 +14,8 @@ command -v go >/dev/null
 command -v tcpdump >/dev/null
 command -v tshark >/dev/null
 bash "$ROOT/scripts/generate-lab-certificate.sh"
+sudo install -m 0644 "$ROOT/certs/lab.pem" /usr/local/share/ca-certificates/quic-bound-lab.crt
+sudo update-ca-certificates
 (
   cd "$ROOT/backend-go"
   go mod tidy
