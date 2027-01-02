@@ -34,13 +34,14 @@ class H3ProbeProtocol(QuicConnectionProtocol):
         return json.loads(body.decode())
 
 async def run(args):
+    tenants=[f"tenant-{chr(97+i)}" for i in range(args.tenant_count)]
     config=QuicConfiguration(is_client=True,alpn_protocols=H3_ALPN,server_name="tenant-a.lab.test")
     config.load_verify_locations(cafile=str(args.cert))
     with args.keylog.open("w",encoding="utf-8") as keylog:
         config.secrets_log_file=keylog
         records=[]
         async with connect("127.0.0.1",args.port,configuration=config,create_protocol=H3ProbeProtocol) as client:
-            for tenant in ("tenant-a","tenant-b"):
+            for tenant in tenants:
                 exp=f"QBT-AIOQUIC-{tenant.upper()}-0001"
                 body=await client.get(f"{tenant}.lab.test:{args.port}",exp)
                 if body.get("experiment_id")!=exp or body.get("tenant")!=tenant:
@@ -48,7 +49,7 @@ async def run(args):
                 records.append({"type":"independent_client_request","experiment_id":exp,"authority":f"{tenant}.lab.test:{args.port}","expected_tenant":tenant,"response_tenant":body.get("tenant"),"protocol":"h3","connection_scope":"same_aioquic_connection"})
         args.output.parent.mkdir(parents=True,exist_ok=True)
         args.output.write_text("".join(json.dumps(x,sort_keys=True)+"\n" for x in records),encoding="utf-8")
-        print(json.dumps({"client":"aioquic","protocol":"h3","requests":len(records),"same_connection":True},sort_keys=True))
+        print(json.dumps({"client":"aioquic","protocol":"h3","requests":len(records),"same_connection":True,"tenant_count":args.tenant_count},sort_keys=True))
 
 def main():
     ap=argparse.ArgumentParser()
@@ -56,6 +57,7 @@ def main():
     ap.add_argument("--cert",type=Path,required=True)
     ap.add_argument("--keylog",type=Path,required=True)
     ap.add_argument("--output",type=Path,required=True)
+    ap.add_argument("--tenant-count",type=int,default=2,choices=[2,3,5,10])
     asyncio.run(run(ap.parse_args()))
 
 if __name__=="__main__": main()
