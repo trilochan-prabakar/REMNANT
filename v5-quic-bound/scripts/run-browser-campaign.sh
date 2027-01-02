@@ -97,7 +97,7 @@ stop_capture
 python "$ROOT/browser/capture_wire.py" --pcap "$ROOT/out/phase0-fault.pcapng" --keylog "$ROOT/out/chromium-fault-keylog.txt" --output "$ROOT/out/wire-fault.jsonl"
 
 PYTHONPATH="$ROOT/analysis-python" python -m quic_bound.collect --output "$ROOT/out/evidence.jsonl" \
-  $ROOT/out/browser.jsonl" "$ROOT/out/browser-fresh.jsonl" "$ROOT/out/gateway.jsonl" "$ROOT/out/tenant-a.jsonl" "$ROOT/out/tenant-b.jsonl" "$ROOT/out/wire.jsonl" "$ROOT/out/wire-fresh.jsonl" \
+  "$ROOT/out/browser.jsonl" "$ROOT/out/browser-fresh.jsonl" "$ROOT/out/gateway.jsonl" "$ROOT/out/tenant-a.jsonl" "$ROOT/out/tenant-b.jsonl" "$ROOT/out/wire.jsonl" "$ROOT/out/wire-fresh.jsonl" \
   "$ROOT/out/browser-fault.jsonl" "$ROOT/out/gateway-fault.jsonl" "$ROOT/out/wire-fault.jsonl"
 PYTHONPATH="$ROOT/analysis-python" python -m quic_bound.oracle "$ROOT/out/evidence.jsonl" --output "$ROOT/out/decisions.jsonl"
 python - "$ROOT/out/decisions.jsonl" <<'PY'
