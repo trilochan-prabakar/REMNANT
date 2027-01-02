@@ -76,6 +76,8 @@ jobs:
           python -m playwright install chromium
       - name: Run Chromium HTTP/3 reuse and Phase 1 negative-control campaign
         run: bash v5-quic-bound/scripts/run-browser-campaign.sh
+      - name: Run ten-tenant HTTP/3 routing evaluation
+        run: bash v5-quic-bound/scripts/run-multi-tenant-campaign.sh
       - name: Upload sanitized Phase 0-1 decision and evidence summary
         if: always()
         uses: actions/upload-artifact@v4
@@ -113,5 +115,6 @@ jobs:
             v5-quic-bound/out/qlog/**
             v5-quic-bound/out/*.lifecycle.jsonl
             v5-quic-bound/out/gateway-fault.log
+            v5-quic-bound/out/multi-tenant/**
           if-no-files-found: ignore
           retention-days: 14
