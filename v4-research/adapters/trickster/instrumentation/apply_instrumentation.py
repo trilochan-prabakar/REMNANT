@@ -43,6 +43,15 @@ opc = replace_once(
 opc = replace_once(
     opc,
 '''\tvar pcf ProgressiveCollapseForwarder
+\tif (contentLength < 0 || (contentLength > 0 && contentLength < int64(o.MaxObjectSizeBytes))) &&
+\t\tcollapseEligible(pr.Request, resp.StatusCode, resp.Header, pr.rsc.PathConfig) {
+\t\tpcf = NewPCF(resp, contentLength, int64(o.MaxObjectSizeBytes))
+\t}
+\tif pcf == nil {
+\t\treturn serveUncollapsed(pr, resp, reader)
+\t}
+''',
+'''\tvar pcf ProgressiveCollapseForwarder
 \tsizeEligible := contentLength < 0 || (contentLength > 0 && contentLength < int64(o.MaxObjectSizeBytes))
 \tresponseEligible := false
 \tif sizeEligible {
@@ -61,10 +70,8 @@ opc = replace_once(
 \t\treturn serveUncollapsed(pr, resp, reader)
 \t}
 ''',
-'''
     "PCF eligibility decision",
 )
-
 opc = replace_once(
     opc,
 '''			if err := existingPCF.AddClient(pr.responseWriter); err != nil {
