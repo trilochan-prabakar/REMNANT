@@ -18,7 +18,7 @@ RUN python3 /tmp/apply_instrumentation.py \
     && cp /tmp/remnant_pcf_header_race_test.go pkg/proxy/engines/remnant_pcf_header_race_test.go \
     && gofmt -w pkg/proxy/engines/objectproxycache.go pkg/proxy/engines/progressive_collapse_forwarder.go pkg/proxy/engines/singleflight.go pkg/proxy/engines/remnant_pcf.go pkg/proxy/engines/remnant_pcf_socket_test.go pkg/proxy/engines/remnant_pcf_header_race_test.go \
     && go test -race ./pkg/proxy/engines -run '^(TestREMNANTPCFResponseHeadersAreRecipientIsolated|TestREMNANTPCFHeadersAndChunksFlushProgressively)$' -count=10 \
-    && go test ./pkg/proxy/engines \
+    && (go test -json ./pkg/proxy/engines > /tmp/engines-test.jsonl 2>&1; test_status=$?; python3 -c 'import json; p="/tmp/engines-test.jsonl"; rows=[json.loads(x) for x in open(p) if x.strip().startswith("{")]; bad=[r for r in rows if r.get("Action")=="fail" or (r.get("Action")=="output" and ("FAIL" in r.get("Output","") or "goleak" in r.get("Output","")) )]; [print(r.get("Package",""),r.get("Test",""),r.get("Action",""),r.get("Output",""),end="") for r in bad]; print("PACKAGE TEST STATUS:", next((r.get("Elapsed") for r in reversed(rows) if r.get("Action")=="fail" and not r.get("Test")), "unknown"));' ; test $test_status -eq 0) \
     && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/trickster ./cmd/trickster
 
 FROM gcr.io/distroless/static-debian12:nonroot
