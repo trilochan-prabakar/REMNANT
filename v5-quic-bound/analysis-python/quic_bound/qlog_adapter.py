@@ -28,7 +28,7 @@ def parse_qlog_text(content: str, source_path: str="qlog") -> list[dict[str,Any]
     except json.JSONDecodeError:
         pass
     records=[]
-    for part in stripped.replace("\\x1e","\\n").splitlines():
+    for part in stripped.replace("\x1e","\n").splitlines():
         part=part.strip()
         if not part: continue
         records.append(json.loads(part))
