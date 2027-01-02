@@ -66,6 +66,18 @@ python "$ROOT/browser/browser_probe.py" --run-label SAFE --output "$ROOT/out/bro
 sleep 1
 stop_capture
 python "$ROOT/browser/capture_wire.py" --pcap "$ROOT/out/phase0-safe.pcapng" --keylog "$ROOT/out/chromium-safe-keylog.txt" --output "$ROOT/out/wire.jsonl"
+
+# Fresh-process control: each origin is opened by an independent Chromium
+# process, so the packet tuples must show separate QUIC connections.
+sudo tcpdump -i lo -U -w "$ROOT/out/phase0-fresh.pcapng" 'udp port 8443' >/dev/null 2>&1 &
+CAPTURE_PID=$!
+sleep 1
+python "$ROOT/browser/fresh_connection_control.py" --output "$ROOT/out/browser-fresh.jsonl" \
+  --keylog-a "$ROOT/out/fresh-a-keylog.txt" --keylog-b "$ROOT/out/fresh-b-keylog.txt"
+sleep 1
+stop_capture
+cat "$ROOT/out/fresh-a-keylog.txt" "$ROOT/out/fresh-b-keylog.txt" > "$ROOT/out/chromium-fresh-keylog.txt"
+python "$ROOT/browser/capture_wire.py" --pcap "$ROOT/out/phase0-fresh.pcapng" --keylog "$ROOT/out/chromium-fresh-keylog.txt" --output "$ROOT/out/wire-fresh.jsonl"
 stop_gateway
 
 # Deliberate lab fault: pin the route to the first tenant on a reused connection.
@@ -85,7 +97,7 @@ stop_capture
 python "$ROOT/browser/capture_wire.py" --pcap "$ROOT/out/phase0-fault.pcapng" --keylog "$ROOT/out/chromium-fault-keylog.txt" --output "$ROOT/out/wire-fault.jsonl"
 
 PYTHONPATH="$ROOT/analysis-python" python -m quic_bound.collect --output "$ROOT/out/evidence.jsonl" \
-  "$ROOT/out/browser.jsonl" "$ROOT/out/gateway.jsonl" "$ROOT/out/tenant-a.jsonl" "$ROOT/out/tenant-b.jsonl" "$ROOT/out/wire.jsonl" \
+  $ROOT/out/browser.jsonl" "$ROOT/out/browser-fresh.jsonl" "$ROOT/out/gateway.jsonl" "$ROOT/out/tenant-a.jsonl" "$ROOT/out/tenant-b.jsonl" "$ROOT/out/wire.jsonl" "$ROOT/out/wire-fresh.jsonl" \
   "$ROOT/out/browser-fault.jsonl" "$ROOT/out/gateway-fault.jsonl" "$ROOT/out/wire-fault.jsonl"
 PYTHONPATH="$ROOT/analysis-python" python -m quic_bound.oracle "$ROOT/out/evidence.jsonl" --output "$ROOT/out/decisions.jsonl"
 python - "$ROOT/out/decisions.jsonl" <<'PY'
@@ -98,5 +110,12 @@ if not safe or safe["outcome"]!="SAFE":
     raise SystemExit(f"baseline cross-origin HTTP/3 reuse acceptance failed: {safe}")
 if not fault or fault["outcome"]!="UNSAFE":
     raise SystemExit(f"injected connection-scoped routing fault was not detected: {fault}")
-print("Phase 0 passed: baseline reuse classified SAFE; injected wrong-tenant delivery classified UNSAFE.")
+fresh_browser=[json.loads(line) for line in open(sys.argv[1].replace("decisions.jsonl","browser-fresh.jsonl"), encoding="utf-8") if line.strip()]
+fresh_wire=[json.loads(line) for line in open(sys.argv[1].replace("decisions.jsonl","wire-fresh.jsonl"), encoding="utf-8") if line.strip()]
+fresh_protocols=[row["protocol"] for row in fresh_browser if row["type"]=="browser_request"]
+if len(fresh_protocols)!=2 or any(protocol!="h3" for protocol in fresh_protocols):
+    raise SystemExit(f"fresh-connection controls did not negotiate HTTP/3: {fresh_protocols}")
+if len(fresh_wire)!=2 or len({row["connection_id"] for row in fresh_wire})!=2 or len({row["client_port"] for row in fresh_wire})!=2:
+    raise SystemExit(f"fresh-connection control did not prove distinct QUIC paths: {fresh_wire}")
+print("Phase 0 passed: SAFE baseline, UNSAFE injected fault, and distinct fresh-connection controls.")
 PY
