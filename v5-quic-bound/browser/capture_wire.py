@@ -28,7 +28,7 @@ def main() -> int:
     if not args.pcap.is_file() or not args.keylog.is_file():
         raise SystemExit("capture and TLS keylog must both exist")
     command = [
-        "tshark", "-r", str(args.pcap), "-o", f"tls.keylog_file:{args.keylog}",
+        "tshark", "-r", str(args.pcap), "-d", "udp.port==8443,quic", "-o", f"tls.keylog_file:{args.keylog}",
         "-Y", "http3.headers.authority && http3.headers.path && http3.stream.id && http3.headers.method == \"GET\"",
         "-T", "fields", "-E", "separator=\t", "-E", "occurrence=f",
     ]
