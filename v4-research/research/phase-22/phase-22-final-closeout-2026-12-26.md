@@ -26,7 +26,7 @@ The Phase 20 totals represent six frozen cells with 30 valid trials and 90 recip
 ## 3. Repository-side closeout actions
 
 - Align the manuscript readiness checklist with REMNANT V4 Research.
-- Correct claim C09 so it distinguishes the released V4.0.0 baseline from the separate V4 research continuation in PR #18.
+- Correct claim C09 so it distinguishes the released V4.0.0 baseline from the separate V4 research continuation in PR #20, stacked on PR #19.
 - Keep the phase evidence index at Phases 1–20; Phase 21 is the evidence/claim audit and Phase 22 is repository closeout, not another experimental evidence phase.
 - Add a machine-checkable closeout audit and CI workflow for manuscript status, naming, claim boundaries, evidence references and internal links.
 - Preserve invalid, incomplete, timeout and unsupported outcomes; no acceptance criteria or evidence grades are weakened.
@@ -45,13 +45,13 @@ No authorship, affiliation, funding, conflict-of-interest or ethics statement is
 
 ## 6. Release and pull-request boundary
 
-REMNANT V4.0.0 remains the released baseline. PR #18 is a separate V4 research continuation and must remain **open, draft and unmerged**. This closeout does not merge the PR, publish a release/tag, or change the released V4 implementation.
+REMNANT V4.0.0 remains the released baseline. PR #20 is the separate V4 research continuation, stacked on PR #19; both PRs must remain **open, draft and unmerged**. This closeout does not merge the PR, publish a release/tag, or change the released V4 implementation.
 
-The research directory and Phase 22 workflow use the REMNANT V4 Research identity. **Repository metadata note:** the PR head branch still has the historical name `research/v5-phase-6-advanced-proxies`. No branch rename has been performed; the connected GitHub operations available during this closeout did not expose a branch-rename action. The branch name does not change the project identity, research scope or released V4.0.0 baseline. A future branch rename, if desired, must preserve the existing PR history and keep PR #18 open and in draft.
+The research directory and Phase 22 workflow use the REMNANT V4 Research identity. The active PR #20 head is `research/v4-advanced-proxies`, stacked on PR #19's `research/v4-progressive-validation-audit` branch. Both pull requests remain open, draft and unmerged. The branch names and PR stacking do not change the project identity, research scope or released V4.0.0 baseline.
 
 ## 7. Final disposition
 
-The Phase 22 closeout audit passed in [GitHub Actions run #51892252229](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51892252229) on commit cd103800fde775155acfa8f3436ca0f9ccb5b9c4. The PR was rechecked after the run: PR #18 is open, draft and unmerged. The repository-side closeout is complete. Publication readiness is **not** certified: author, independent-review, venue and submission gates remain open. No Phase 23 is planned.
+The Phase 22 closeout audit passed in [GitHub Actions run #51892252229](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51892252229) on commit cd103800fde775155acfa8f3436ca0f9ccb5b9c4. The PRs were rechecked after the run: PR #19 and PR #20 are open, draft and unmerged. The repository-side closeout is complete. Publication readiness is **not** certified: author, independent-review, venue and submission gates remain open. No Phase 23 is planned.
 
 
 ## 8. Post-closeout documentation synchronization
