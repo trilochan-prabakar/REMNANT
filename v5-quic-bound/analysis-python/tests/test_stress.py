@@ -6,7 +6,7 @@ def sample(mode="safe",requests_per_tenant=1,concurrency=10):
     for n,rid in enumerate(ids):
         tenant="tenant-a" if rid=="LEADER" else "tenant-"+rid.split("-")[0]
         actual="tenant-a" if mode=="fault" else tenant
-        client.append({"experiment_id":rid,"expected_tenant":tenant,"response_tenant":actual,"stream_id":n*4,
+        client.append({"experiment_id":rid,"authority":tenant+".lab.test:8443","expected_tenant":tenant,"response_tenant":actual,"stream_id":n*4,
             "protocol":"h3","connection_scope":"one_quic_connection","latency_ms":float(n+1),"observed_peak_concurrency":min(concurrency,10*requests_per_tenant)})
         wire.append({"experiment_id":rid,"authority":tenant+".lab.test:8443","client_ip":"127.0.0.1","client_port":50000,"connection_id":"one-path","stream_id":n*4})
         gateway.append({"type":"gateway_route_selected","experiment_id":rid,
