@@ -1,0 +1,53 @@
+name: QUIC-BOUND V5 — Phase 0
+
+on:
+  push:
+    branches: [research/v5-quic-bound]
+    paths:
+      - "v5-quic-bound/**"
+      - ".github/workflows/v5-quic-bound.yml"
+  pull_request:
+    paths:
+      - "v5-quic-bound/**"
+      - ".github/workflows/v5-quic-bound.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module: [gateway-go, backend-go]
+    defaults:
+      run:
+        working-directory: v5-quic-bound/${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: true
+          cache-dependency-path: v5-quic-bound/${{ matrix.module }}/go.mod
+      - run: go mod tidy
+      - run: go test ./...
+      - run: go vet ./...
+      - run: go build ./...
+
+  python-oracle:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v5-quic-bound/analysis-python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: v5-quic-bound/analysis-python/pyproject.toml
+      - run: python -m pip install -e ".[test]"
+      - run: python -m pytest -q
+      - run: python -m compileall -q quic_bound
