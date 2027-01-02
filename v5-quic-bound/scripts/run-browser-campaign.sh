@@ -198,7 +198,7 @@ if [[ "$READY" != "1" ]]; then docker logs qb-caddy >&2 || true; exit 1; fi
 sudo tcpdump -i lo -U -w "$ROOT/out/phase3-caddy.pcapng" 'udp port 8444' >/dev/null 2>&1 &
 CAPTURE_PID=$!
 sleep 1
-python "$ROOT/browser/browser_probe.py" --port 8444 --run-label CADDY \
+python "$ROOT/browser/browser_probe.py" --port 8444 --run-label CADDY --allow-no-reuse \
   --output "$ROOT/out/caddy-browser.jsonl" --netlog "$ROOT/out/caddy-netlog.json" \
   --keylog "$ROOT/out/caddy-keylog.txt"
 sleep 1

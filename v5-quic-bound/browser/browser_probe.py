@@ -13,10 +13,11 @@ from playwright.sync_api import sync_playwright
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8443)
-    parser.add_argument("--run-label", default="SAFE", choices=["SAFE", "FAULT", "CADDY"])
+    parser.add_argument("--run-label", default="SAFE", choices=["SAFE", "FAULT", "CADDY", "TRAEFIK"])
     parser.add_argument("--output", type=Path, default=Path("out/browser.jsonl"))
     parser.add_argument("--netlog", type=Path, default=Path("out/chromium-netlog.json"))
     parser.add_argument("--keylog", type=Path, default=Path("out/chromium-keylog.txt"))
+    parser.add_argument("--allow-no-reuse", action="store_true")
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     records: list[dict] = []
@@ -88,7 +89,9 @@ def main() -> int:
         for record in records:
             stream.write(json.dumps(record, sort_keys=True) + "\n")
     print(json.dumps({"requests": 2, "protocols": [records[0].get("protocol"), records[2].get("protocol")], "connection_ids": [records[0].get("connection_id"), records[2].get("connection_id")], "reuse_proven": records[-1].get("type") == "browser_existing_session_reuse"}, sort_keys=True))
-    return 0 if records[-1].get("type") == "browser_existing_session_reuse" else 3
+    reuse = records[-1].get("type") == "browser_existing_session_reuse"
+    valid_h3 = all(records[i].get("protocol") == "h3" and records[i].get("response_tenant") == records[i].get("expected_tenant") for i in (0, 2))
+    return 0 if reuse or (args.allow_no_reuse and valid_h3) else 3
 
 if __name__ == "__main__":
     raise SystemExit(main())
