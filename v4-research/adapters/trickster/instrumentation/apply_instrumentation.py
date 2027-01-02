@@ -199,4 +199,12 @@ pcf = replace_once(
 }''',
     "enforce independent recipient header ownership",
 )
-print("instrumentation patch applied; all source anchors matched exactly")
+pcf_path.write_text(pcf, encoding="utf-8")
+
+# Verify the generated source on disk, not only the in-memory replacements.
+written_pcf = pcf_path.read_text(encoding="utf-8")
+if "resp:           clonePCFResponseHeader(resp)," not in written_pcf:
+    raise SystemExit("PCF response snapshot was not written to source")
+if "return &resp" not in written_pcf:
+    raise SystemExit("recipient-private GetResp implementation missing from source")
+print("instrumentation patch applied; PCF response isolation verified on disk")
