@@ -47,7 +47,7 @@ sudo tcpdump -i lo -U -w "$ROOT/out/phase0.pcapng" 'udp port 8443' >/dev/null 2>
 CAPTURE_PID=$!
 sleep 1
 python -m pip install -r "$ROOT/browser/requirements.txt"
-python -m playwright install --with-deps chromium
+python -m playwright install chromium
 python "$ROOT/browser/browser_probe.py" --output "$ROOT/out/browser.jsonl" --netlog "$ROOT/out/chromium-netlog.json" --keylog "$ROOT/out/chromium-keylog.txt"
 sleep 1
 sudo kill "$CAPTURE_PID" 2>/dev/null || true
