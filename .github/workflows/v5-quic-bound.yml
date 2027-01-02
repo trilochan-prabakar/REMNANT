@@ -78,11 +78,11 @@ jobs:
         run: bash v5-quic-bound/scripts/run-browser-campaign.sh
       - name: Run ten-tenant HTTP/3 routing evaluation
         run: bash v5-quic-bound/scripts/run-multi-tenant-campaign.sh
-      - name: Upload sanitized Phase 0-1 decision and evidence summary
+      - name: Upload sanitized Phase 0-5 evidence summary
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: quic-bound-phase0-1-evidence-summary
+          name: quic-bound-phase0-5-evidence-summary
           path: |
             v5-quic-bound/out/decisions.jsonl
             v5-quic-bound/out/decisions.jsonl
@@ -112,9 +112,13 @@ jobs:
             v5-quic-bound/out/aioquic-browser.jsonl
             v5-quic-bound/out/aioquic-wire.jsonl
             v5-quic-bound/out/phase2-aioquic.pcapng
+            v5-quic-bound/out/path-migration.jsonl
+            v5-quic-bound/out/path-migration-wire.jsonl
+            v5-quic-bound/out/phase5-migration.pcapng
             v5-quic-bound/out/qlog/**
             v5-quic-bound/out/*.lifecycle.jsonl
             v5-quic-bound/out/gateway-fault.log
             v5-quic-bound/out/multi-tenant/**
+            !v5-quic-bound/out/multi-tenant/*keylog*
           if-no-files-found: ignore
           retention-days: 14
