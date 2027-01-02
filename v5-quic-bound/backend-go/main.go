@@ -31,6 +31,7 @@ func main() {
 	http.HandleFunc("/healthz",func(w http.ResponseWriter,r *http.Request){w.WriteHeader(http.StatusNoContent)})
 	http.HandleFunc("/",func(w http.ResponseWriter,r *http.Request){
 		id:=r.Header.Get("X-Experiment-ID")
+		if id=="" { id=r.URL.Query().Get("qb_id") }
 		if id=="" { http.Error(w,"missing experiment ID",http.StatusBadRequest); return }
 		ev:=record{Time:time.Now().UTC().Format(time.RFC3339Nano),Type:"backend_request_received",ExperimentID:id,Tenant:*tenant,Path:r.URL.Path}
 		mu.Lock(); err:=json.NewEncoder(f).Encode(ev); mu.Unlock()
