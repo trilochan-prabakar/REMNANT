@@ -1,6 +1,6 @@
 # REMNANT V4 Research — Research and Implementation
 
-**Status (26 December 2026):** The REMNANT V4 research continuation is closed for experimentation and repository-side closeout. The Phase 21 evidence/claim audit passed; its artifact confirms 20 indexed experimental phases, 10 bounded claims, 180/180 Phase 20 trials, 540/540 recipient rows and zero broken README links. Phase 22 is the final repository-side closeout and adds no experiments. Its audit passed on commit `cd103800fde775155acfa8f3436ca0f9ccb5b9c4` (workflow [#51892252229](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51892252229)). The released V4.0.0 baseline is unchanged. PR #18 remains open, draft and unmerged. The PR head still uses the historical branch name `research/v5-phase-6-advanced-proxies`; the branch name is a repository metadata inconsistency, not a V5 project/release designation.
+**Status (26 December 2026):** The REMNANT V4 research continuation is closed for experimentation and repository-side closeout. The Phase 21 evidence/claim audit passed; its artifact confirms 20 indexed experimental phases, 10 bounded claims, 180/180 Phase 20 trials, 540/540 recipient rows and zero broken README links. Phase 22 is the final repository-side closeout and adds no experiments. Its audit passed on commit `cd103800fde775155acfa8f3436ca0f9ccb5b9c4` (workflow [#51892252229](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51892252229)). The released V4.0.0 baseline is unchanged. PR #20 remains open, draft and unmerged. The active research branch is `research/v4-advanced-proxies` (PR #20), stacked on `research/v4-progressive-validation-audit` (PR #19).
 
 **Research candidate:** *Phase-Controlled Differential Testing of Per-Recipient Eligibility in HTTP Request Coalescing.*
 
@@ -194,7 +194,7 @@ Earlier Phase 20 validation failures occurred before proxy experiments and are n
 
 ## Pull request and release state
 
-The additive REMNANT V4 research continuation is tracked on [PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18), which must remain **open, draft and unmerged** unless explicit merge authorization is provided. The separate V4.0.0 baseline is already released; this research continuation does not create or authorize another release or tag. The current PR head branch retains the legacy name `research/v5-phase-6-advanced-proxies`; no branch rename has been performed.
+The additive REMNANT V4 research continuation is tracked on [PR #20](https://github.com/trilochan-prabakar/REMNANT/pull/20), which must remain **open, draft and unmerged** unless explicit merge authorization is provided. The separate V4.0.0 baseline is already released; this research continuation does not create or authorize another release or tag. The active research branch is `research/v4-advanced-proxies` (PR #20), stacked on `research/v4-progressive-validation-audit` (PR #19).
 
 
 ### Phase 21 — Final evidence and claim audit
@@ -209,6 +209,6 @@ Phase 22 is the final closeout of this REMNANT V4 research continuation. It reco
 - [Phase 22 closeout audit](research/phase-22/audit_closeout.py)
 - [Phase 22 closeout workflow](../.github/workflows/remnant-v4-research-phase22-final-closeout.yml)
 
-The repository-side audit checks manuscript status, V4 naming, the Phase 1–20 experimental evidence index, the ten bounded claims, internal documentation links and the explicit research boundary. Human authorship, independent review, venue selection, external reproduction and submission authorization remain outstanding and cannot be certified by CI. No Phase 23 is planned. PR #18 remains open, draft and unmerged.
+The repository-side audit checks manuscript status, V4 naming, the Phase 1–20 experimental evidence index, the ten bounded claims, internal documentation links and the explicit research boundary. Human authorship, independent review, venue selection, external reproduction and submission authorization remain outstanding and cannot be certified by CI. No Phase 23 is planned. PR #20 remains open, draft and unmerged.
 
 **Final disposition:** repository-side closeout is complete; scholarly/publication readiness is not certified. Do not infer that green CI means independent validation, paper acceptance or submission approval.
