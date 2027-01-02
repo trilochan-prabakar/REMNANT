@@ -16,6 +16,9 @@ command -v tshark >/dev/null
 bash "$ROOT/scripts/generate-lab-certificate.sh"
 sudo install -m 0644 "$ROOT/certs/lab.pem" /usr/local/share/ca-certificates/quic-bound-lab.crt
 sudo update-ca-certificates
+mkdir -p "$HOME/.pki/nssdb"
+if [[ ! -f "$HOME/.pki/nssdb/cert9.db" ]]; then certutil -N -d "sql:$HOME/.pki/nssdb" --empty-password; fi
+certutil -A -d "sql:$HOME/.pki/nssdb" -n "QUIC-BOUND Lab CA" -t "C,," -i "$ROOT/certs/lab.pem"
 (
   cd "$ROOT/backend-go"
   go mod tidy
