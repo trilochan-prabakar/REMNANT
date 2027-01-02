@@ -79,6 +79,10 @@ var connSeq atomic.Uint64
 var firstTenant sync.Map
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/healthz" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		info, _ := r.Context().Value(connKey{}).(connInfo)
 		remote := info.Remote
 		if info.QUIC != nil { remote = info.QUIC.RemoteAddr().String() }
