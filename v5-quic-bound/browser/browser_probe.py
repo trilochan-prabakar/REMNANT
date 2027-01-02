@@ -39,10 +39,7 @@ def main() -> int:
         for tenant in ("tenant-a", "tenant-b"):
             exp = f"QBT-{tenant.upper()}-0001"
             url = f"https://{tenant}.lab.test:{args.port}/probe?qb_id={exp}"
-            response = page.goto(url, wait_until="domcontentloaded", timeout=15000)
-            if response is None:
-                raise RuntimeError(f"no browser response for {tenant}")
-            body = response.json()
+            body = page.evaluate("""async (target) => { const response = await fetch(target, {cache: 'no-store'}); if (!response.ok) throw new Error("HTTP " + response.status); return await response.json(); }""", url)
             if body.get("experiment_id") != exp:
                 raise RuntimeError(f"experiment ID mismatch for {tenant}: {body}")
             # Give CDP events a short event-loop turn before inspecting the map.
