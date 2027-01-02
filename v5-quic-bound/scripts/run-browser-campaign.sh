@@ -68,10 +68,6 @@ python "$ROOT/browser/browser_probe.py" --run-label SAFE --output "$ROOT/out/bro
 sleep 1
 stop_capture
 python "$ROOT/browser/capture_wire.py" --pcap "$ROOT/out/phase0-safe.pcapng" --keylog "$ROOT/out/chromium-safe-keylog.txt" --output "$ROOT/out/wire.jsonl"
-for qlog in "$ROOT"/out/qlog/*; do
-  [[ -f "$qlog" ]] || continue
-  PYTHONPATH="$ROOT/analysis-python" python -m quic_bound.qlog_adapter "$qlog" --output "$ROOT/out/$(basename "$qlog").lifecycle.jsonl"
-done
 
 # Fresh-process control: each origin is opened by an independent Chromium
 # process, so the packet tuples must show separate QUIC connections.
@@ -175,6 +171,11 @@ python "$ROOT/browser/browser_probe.py" --run-label FAULT --output "$ROOT/out/br
 sleep 1
 stop_capture
 python "$ROOT/browser/capture_wire.py" --pcap "$ROOT/out/phase0-fault.pcapng" --keylog "$ROOT/out/chromium-fault-keylog.txt" --output "$ROOT/out/wire-fault.jsonl"
+stop_gateway
+for qlog in "$ROOT"/out/qlog/*; do
+  [[ -f "$qlog" ]] || continue
+  PYTHONPATH="$ROOT/analysis-python" python -m quic_bound.qlog_adapter "$qlog" --output "$ROOT/out/$(basename "$qlog").lifecycle.jsonl"
+done
 
 PYTHONPATH="$ROOT/analysis-python" python -m quic_bound.collect --output "$ROOT/out/evidence.jsonl" \
   "$ROOT/out/browser.jsonl" "$ROOT/out/browser-fresh.jsonl" "$ROOT/out/gateway.jsonl" "$ROOT/out/tenant-a.jsonl" "$ROOT/out/tenant-b.jsonl" "$ROOT/out/wire.jsonl" "$ROOT/out/wire-fresh.jsonl" \
