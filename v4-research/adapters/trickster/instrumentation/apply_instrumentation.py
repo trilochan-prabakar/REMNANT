@@ -162,7 +162,10 @@ func clonePCFResponseHeader(resp *http.Response) *http.Response {
 		return nil
 	}
 	copy := *resp
-	copy.Header = resp.Header.Clone()
+	copy.Header = make(http.Header, len(resp.Header))
+	for key, values := range resp.Header {
+		copy.Header[key] = append([]string(nil), values...)
+	}
 	return &copy
 }
 // NewPCF returns a new instance of a ProgressiveCollapseForwarder. A negative''',
