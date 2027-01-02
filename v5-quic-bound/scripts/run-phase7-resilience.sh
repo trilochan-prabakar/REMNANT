@@ -3,8 +3,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/out/phase7"
 CLIENT_NS="qb7-client"; SERVER_NS="qb7-server"
+IP_FORWARD_OLD="$(sysctl -n net.ipv4.ip_forward)"
 mkdir -p "$OUT"; chmod 700 "$OUT"
-cleanup(){ sudo ip netns del "$CLIENT_NS" 2>/dev/null || true; sudo ip netns del "$SERVER_NS" 2>/dev/null || true; sudo ip link del qb7-client-host 2>/dev/null || true; sudo ip link del qb7-server-host 2>/dev/null || true; }
+cleanup(){ sudo ip netns del "$CLIENT_NS" 2>/dev/null || true; sudo ip netns del "$SERVER_NS" 2>/dev/null || true; sudo ip link del qb7-client-host 2>/dev/null || true; sudo ip link del qb7-server-host 2>/dev/null || true; sudo sysctl -w "net.ipv4.ip_forward=$IP_FORWARD_OLD" >/dev/null 2>&1 || true; }
 trap cleanup EXIT INT TERM
 cleanup
 for cmd in ip tc tcpdump tshark; do command -v "$cmd" >/dev/null || { echo "missing $cmd" >&2; exit 1; }; done
