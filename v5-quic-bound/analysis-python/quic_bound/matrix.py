@@ -72,6 +72,26 @@ def validate_matrix(matrix: dict) -> list[str]:
     if counts != sorted(set(counts)) or not counts: errors.append("tenant_counts must be unique and ascending")
     return errors
 
+
+def expand_phase4_matrix() -> list[dict]:
+    """Expand the Phase 4 tenant/routing/topology/request dimensions (72 cases)."""
+    phase=build_matrix()["phase_4"]
+    rows=[]
+    for tenants in phase["tenant_counts"]:
+        for routing in phase["routing_modes"]:
+            for topology in phase["backend_topologies"]:
+                for request_class in phase["request_classes"]:
+                    rows.append({
+                        "scenario_id": f"p4-t{tenants}-{routing}-{topology}-{request_class}".replace("_","-"),
+                        "tenant_count": tenants,
+                        "routing_mode": routing,
+                        "backend_topology": topology,
+                        "request_class": request_class,
+                        "requires_live_execution": True,
+                        "classification_policy": "INCONCLUSIVE unless request, route, backend and response evidence are all present",
+                    })
+    return rows
+
 def main() -> int:
     import argparse, json
     parser=argparse.ArgumentParser(description=__doc__)
