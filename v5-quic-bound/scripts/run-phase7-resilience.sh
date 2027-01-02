@@ -8,7 +8,7 @@ mkdir -p "$OUT"; chmod 700 "$OUT"
 cleanup(){ sudo ip netns del "$CLIENT_NS" 2>/dev/null || true; sudo ip netns del "$SERVER_NS" 2>/dev/null || true; sudo ip link del qb7-client-host 2>/dev/null || true; sudo ip link del qb7-server-host 2>/dev/null || true; sudo sysctl -w "net.ipv4.ip_forward=$IP_FORWARD_OLD" >/dev/null 2>&1 || true; }
 trap cleanup EXIT INT TERM
 cleanup
-for cmd in ip tc tcpdump tshark; do command -v "$cmd" >/dev/null || { echo "missing $cmd" >&2; exit 1; }; done
+for cmd in ip tc tcpdump tshark setpriv; do command -v "$cmd" >/dev/null || { echo "missing $cmd" >&2; exit 1; }; done
 sudo ip netns add "$CLIENT_NS"; sudo ip netns add "$SERVER_NS"
 sudo ip link add qb7-client-host type veth peer name qb7-client0
 sudo ip link set qb7-client0 netns "$CLIENT_NS"
@@ -28,7 +28,7 @@ bash "$ROOT/scripts/generate-multi-tenant-cert.sh"
 (cd "$ROOT/gateway-go" && go build -o "$OUT/gateway" .)
 for i in {0..9}; do
   letter=$(printf "\\$(printf '%03o' $((97+i)))"); tenant="tenant-$letter"
-  sudo ip netns exec "$SERVER_NS" "$OUT/backend" -tenant "$tenant" -listen "127.0.0.1:$((9101+i))" -events "$OUT/backend-$tenant.jsonl" >"$OUT/backend-$tenant.log" 2>&1 &
+  sudo ip netns exec "$SERVER_NS" setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups "$OUT/backend" -tenant "$tenant" -listen "127.0.0.1:$((9101+i))" -events "$OUT/backend-$tenant.jsonl" >"$OUT/backend-$tenant.log" 2>&1 &
 done
 for i in {0..9}; do
   port=$((9101+i)); ready=0
@@ -46,7 +46,7 @@ run_case(){
   sudo tc qdisc del dev qb7-server-host root 2>/dev/null || true
   sudo tc qdisc replace dev qb7-client-host root netem $impairment
   sudo tc qdisc replace dev qb7-server-host root netem $impairment
-  sudo ip netns exec "$SERVER_NS" "$OUT/gateway" -listen :8443 -cert "$ROOT/certs/multi.pem" -key "$ROOT/certs/multi-key.pem" -tenant-map "$ROOT/config/tenants-10.example.json" -routing "$([[ "$mode" == fault ]] && echo connection-scoped-fault || echo per-request-authority)" -events "$trial/gateway.jsonl" >"$trial/gateway.log" 2>&1 &
+  sudo ip netns exec "$SERVER_NS" setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups "$OUT/gateway" -listen :8443 -cert "$ROOT/certs/multi.pem" -key "$ROOT/certs/multi-key.pem" -tenant-map "$ROOT/config/tenants-10.example.json" -routing "$([[ "$mode" == fault ]] && echo connection-scoped-fault || echo per-request-authority)" -events "$trial/gateway.jsonl" >"$trial/gateway.log" 2>&1 &
   gateway_pid=$!; ready=0
   for attempt in {1..80}; do
     if sudo ip netns exec "$CLIENT_NS" curl -kfsS --resolve tenant-a.lab.test:8443:10.77.2.2 https://tenant-a.lab.test:8443/healthz >/dev/null; then ready=1; break; fi
@@ -58,7 +58,7 @@ run_case(){
   probe_args=(--host 10.77.2.2 --port 8443 --tenant-count 10 --requests-per-tenant 3 --concurrency 10 --run-label "$label" --cert "$ROOT/certs/multi.pem" --keylog "$trial/keylog.txt" --output "$trial/client.jsonl")
   [[ "$mode" == fault ]] && probe_args+=(--allow-wrong-tenant)
   set +e
-  sudo ip netns exec "$CLIENT_NS" python "$ROOT/browser/aioquic_stress_probe.py" "${probe_args[@]}"
+  sudo ip netns exec "$CLIENT_NS" setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups python "$ROOT/browser/aioquic_stress_probe.py" "${probe_args[@]}"
   probe_status=$?; set -e
   sleep .5
   sudo kill "$capture_pid" 2>/dev/null || true; wait "$capture_pid" 2>/dev/null || true
