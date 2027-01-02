@@ -1,0 +1,111 @@
+package main
+
+import (
+	"context"
+	"crypto/tls"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/quic-go/quic-go"
+	"github.com/quic-go/quic-go/http3"
+)
+
+type connKey struct{}
+type connInfo struct{ ID string; Remote string }
+
+type event struct {
+	Time string `json:"time"`
+	Type string `json:"type"`
+	ExperimentID string `json:"experiment_id,omitempty"`
+	ConnectionID string `json:"connection_instance_id,omitempty"`
+	Authority string `json:"authority,omitempty"`
+	ExpectedTenant string `json:"expected_tenant,omitempty"`
+	SelectedTenant string `json:"selected_tenant,omitempty"`
+	Upstream string `json:"upstream,omitempty"`
+	Error string `json:"error,omitempty"`
+}
+
+type recorder struct { mu sync.Mutex; out *os.File }
+func (r *recorder) emit(e event) {
+	e.Time = time.Now().UTC().Format(time.RFC3339Nano)
+	r.mu.Lock(); defer r.mu.Unlock()
+	_ = json.NewEncoder(r.out).Encode(e)
+}
+
+func main() {
+	addr := flag.String("listen", ":8443", "UDP listen address for HTTP/3")
+	cert := flag.String("cert", "certs/lab.pem", "TLS certificate")
+	key := flag.String("key", "certs/lab-key.pem", "TLS private key")
+	a := flag.String("tenant-a", "http://127.0.0.1:9001", "tenant A backend")
+	b := flag.String("tenant-b", "http://127.0.0.1:9002", "tenant B backend")
+	mode := flag.String("routing", "per-request-authority", "per-request-authority or connection-scoped-fault")
+	logPath := flag.String("events", "out/gateway.jsonl", "append-only gateway event log")
+	flag.Parse()
+
+	if *mode != "per-request-authority" && *mode != "connection-scoped-fault" { log.Fatal("invalid routing mode") }
+	if err := os.MkdirAll("out", 0700); err != nil { log.Fatal(err) }
+	f, err := os.OpenFile(*logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600); if err != nil { log.Fatal(err) }
+	defer f.Close()
+	rec := &recorder{out:f}
+
+	targetA, err := url.Parse(*a); if err != nil { log.Fatal(err) }
+	targetB, err := url.Parse(*b); if err != nil { log.Fatal(err) }
+	proxyA, proxyB := httputil.NewSingleHostReverseProxy(targetA), httputil.NewSingleHostReverseProxy(targetB)
+	var connSeq atomic.Uint64
+	var firstTenant sync.Map
+
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		info, _ := r.Context().Value(connKey{}).(connInfo)
+		id := r.Header.Get("X-Experiment-ID")
+		host := strings.ToLower(strings.Split(r.Host, ":")[0])
+		expected := ""
+		switch host { case "tenant-a.lab.test": expected = "tenant-a"; case "tenant-b.lab.test": expected = "tenant-b" }
+		rec.emit(event{Type:"gateway_request_received", ExperimentID:id, ConnectionID:info.ID, Authority:r.Host, ExpectedTenant:expected})
+		if id == "" || expected == "" { http.Error(w, "missing experiment ID or unknown authority", http.StatusBadRequest); return }
+
+		selected := expected
+		if *mode == "connection-scoped-fault" {
+			v, loaded := firstTenant.LoadOrStore(info.ID, expected)
+			if loaded { selected, _ = v.(string) }
+		}
+		upstream := targetA.String()
+		proxy := proxyA
+		if selected == "tenant-b" { upstream, proxy = targetB.String(), proxyB }
+		rec.emit(event{Type:"gateway_route_selected", ExperimentID:id, ConnectionID:info.ID, Authority:r.Host, ExpectedTenant:expected, SelectedTenant:selected, Upstream:upstream})
+		r.Header.Set("X-Experiment-ID", id)
+		r.Header.Set("X-Expected-Tenant", expected)
+		proxy.ModifyResponse = func(resp *http.Response) error {
+			resp.Header.Set("X-QB-Gateway-Route", selected)
+			resp.Header.Set("Cache-Control", "no-store")
+			return nil
+		}
+		proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, e error) {
+			rec.emit(event{Type:"gateway_upstream_error", ExperimentID:id, ConnectionID:info.ID, Error:e.Error()})
+			http.Error(w, "upstream unavailable", http.StatusBadGateway)
+		}
+		proxy.ServeHTTP(w,r)
+	})
+	tlsConf := &tls.Config{MinVersion:tls.VersionTLS13, NextProtos:[]string{http3.NextProtoH3}}
+	server := &http3.Server{
+		Addr:*addr, TLSConfig:tlsConf, Handler:handler,
+		QUICConfig:&quic.Config{MaxIdleTimeout:30*time.Second, KeepAlivePeriod:10*time.Second},
+		ConnContext:func(ctx context.Context, c *quic.Conn) context.Context {
+			id := fmt.Sprintf("qb-conn-%06d", connSeq.Add(1))
+			rec.emit(event{Type:"gateway_connection_opened", ConnectionID:id})
+			return context.WithValue(ctx, connKey{}, connInfo{ID:id, Remote:c.RemoteAddr().String()})
+		},
+	}
+	log.Printf("QUIC-BOUND HTTP/3 gateway listening on %s (routing=%s)", *addr, *mode)
+	if err := server.ListenAndServeTLS(*cert,*key); err != nil && !errors.Is(err,http.ErrServerClosed) { log.Fatal(err) }
+}
