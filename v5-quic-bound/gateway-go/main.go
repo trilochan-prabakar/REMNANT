@@ -123,8 +123,7 @@ func main() {
 		},
 	}
 	go func() {
-		tlsListener := tls.NewListener(tcpListener, tcpTLS)
-		if err := tcpServer.Serve(tlsListener); err != nil && !errors.Is(err,http.ErrServerClosed) { log.Printf("TCP TLS listener: %v",err) }
+		if err := tcpServer.ServeTLS(tcpListener, *cert, *key); err != nil && !errors.Is(err,http.ErrServerClosed) { log.Printf("TCP TLS listener: %v",err) }
 	}()
 
 	tlsConf := &tls.Config{MinVersion:tls.VersionTLS13, NextProtos:[]string{http3.NextProtoH3}}
