@@ -59,11 +59,11 @@ async def run(args):
     semaphore=asyncio.Semaphore(args.concurrency)
     with args.keylog.open("w",encoding="utf-8") as keylog:
         config.secrets_log_file=keylog
-        async with connect("127.0.0.1",args.port,configuration=config,create_protocol=H3ProbeProtocol) as client:
+        async with connect(args.host,args.port,configuration=config,create_protocol=H3ProbeProtocol) as client:
             # Establish the connection and a known tenant-A leader before the
             # concurrent follower wave. This makes the injected connection-
             # scoped fault deterministic rather than scheduler-dependent.
-            leader_id=f"QBT-P6-{args.run_label}-LEADER-0001"
+            leader_id=f"QBT-P7-{args.run_label}-LEADER-0001"
             leader=await client.get(f"tenant-a.lab.test:{args.port}",leader_id,"tenant-a",args.concurrency,"leader")
             active=0
             peak=0
@@ -93,6 +93,7 @@ async def run(args):
 
 def main():
     ap=argparse.ArgumentParser()
+    ap.add_argument("--host",default="127.0.0.1")
     ap.add_argument("--port",type=int,default=8443)
     ap.add_argument("--cert",type=Path,required=True)
     ap.add_argument("--keylog",type=Path,required=True)
