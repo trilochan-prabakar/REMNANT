@@ -28,6 +28,10 @@ func TestREMNANTPCFResponseHeadersAreRecipientIsolated(t *testing.T) {
 	if pcf == nil {
 		t.Fatal("expected a PCF session")
 	}
+	// Explicitly release the PCF lifecycle and source body even though this
+	// test only inspects response snapshots and never attaches a reader.
+	defer pcf.Close()
+	defer leaderResponse.Body.Close()
 	firstRecipient := pcf.GetResp()
 	secondRecipient := pcf.GetResp()
 	if firstRecipient == nil || secondRecipient == nil {
