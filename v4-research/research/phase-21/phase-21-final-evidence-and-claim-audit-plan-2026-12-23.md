@@ -11,8 +11,8 @@
 4. Verify internal links in the V4 research README and adapter README.
 5. Reconcile the machine-readable Phase 20 summary against its acceptance totals.
 6. Review the Phase 10 manuscript's publication status and novelty language.
-7. Confirm the repository's version boundary: V4.0.0 is the released project version; the active PR #18 work is the V4 research continuation.
-8. Record the PR #18 state without merging, closing or publishing anything.
+7. Confirm the repository's version boundary: V4.0.0 is the released project version; the active PR #20 work (stacked on PR #19) is the V4 research continuation.
+8. Record the PR #19 and PR #20 states without merging, closing or publishing anything.
 
 ## 2. Evidence model
 
@@ -44,7 +44,7 @@ Phase 21 closes only if:
 6. All internal links in the V4 research README and adapter README resolve.
 7. The manuscript is still labelled an internal-review draft, not submitted or accepted.
 8. The released V4 baseline and current V4 research scope are distinguished.
-9. PR #18 remains open, draft and unmerged; no merge, release or tag operation is performed.
+9. PR #19 and PR #20 remain open, draft and unmerged; no merge, release or tag operation is performed.
 10. Python/Rust tests, lint and the independent audit script pass.
 
 A failed gate is recorded and fixed at its source; acceptance criteria are not weakened. No experiment result is altered or silently excluded.
