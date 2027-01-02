@@ -51,6 +51,7 @@ func main(){
 	port:=flag.Int("port",8443,"gateway UDP port")
 	cert:=flag.String("cert","certs/lab.pem","trusted lab certificate")
 	output:=flag.String("output","out/path-migration.jsonl","JSONL output")
+	keylogPath:=flag.String("keylog","out/path-migration-keylog.txt","TLS key log output")
 	flag.Parse()
 	pem,err:=os.ReadFile(*cert);if err!=nil{log.Fatal(err)}
 	roots:=x509.NewCertPool();if !roots.AppendCertsFromPEM(pem){log.Fatal("could not load lab CA")}
@@ -60,7 +61,8 @@ func main(){
 	defer udp2.Close()
 	tr1:=&quic.Transport{Conn:udp1};defer tr1.Close()
 	tr2:=&quic.Transport{Conn:udp2};defer tr2.Close()
-	tlsConf:=&tls.Config{MinVersion:tls.VersionTLS13,RootCAs:roots,ServerName:"tenant-a.lab.test",NextProtos:[]string{http3.NextProtoH3}}
+	keylog,err:=os.OpenFile(*keylogPath,os.O_CREATE|os.O_TRUNC|os.O_WRONLY,0600);if err!=nil{log.Fatal(err)};defer keylog.Close()
+	tlsConf:=&tls.Config{MinVersion:tls.VersionTLS13,RootCAs:roots,ServerName:"tenant-a.lab.test",NextProtos:[]string{http3.NextProtoH3},KeyLogWriter:keylog}
 	ctx,cancel:=context.WithTimeout(context.Background(),15*time.Second);defer cancel()
 	conn,err:=tr1.Dial(ctx,&net.UDPAddr{IP:net.ParseIP("127.0.0.1"),Port:*port},tlsConf,&quic.Config{Tracer:qlog.DefaultConnectionTracer,MaxIdleTimeout:30*time.Second})
 	if err!=nil{log.Fatal(err)}

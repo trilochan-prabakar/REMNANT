@@ -24,7 +24,7 @@ import (
 )
 
 type connKey struct{}
-type connInfo struct{ ID string; Remote string }
+type connInfo struct{ ID string; Remote string; QUIC *quic.Conn }
 
 type event struct {
 	Time string `json:"time"`
@@ -80,13 +80,15 @@ var firstTenant sync.Map
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		info, _ := r.Context().Value(connKey{}).(connInfo)
+		remote := info.Remote
+		if info.QUIC != nil { remote = info.QUIC.RemoteAddr().String() }
 		id := r.Header.Get("X-Experiment-ID")
 		if id == "" { id = r.URL.Query().Get("qb_id") }
 		host := strings.ToLower(strings.Split(r.Host, ":")[0])
 		route, knownAuthority := routes[host]
 		expected := ""
 		if knownAuthority { expected = route.Tenant }
-		rec.emit(event{Type:"gateway_request_received", ExperimentID:id, ConnectionID:info.ID, Authority:r.Host, ExpectedTenant:expected})
+		rec.emit(event{Type:"gateway_request_received", ExperimentID:id, ConnectionID:info.ID, Authority:r.Host, ExpectedTenant:expected, RemoteAddr:remote})
 		if id == "" || expected == "" { http.Error(w, "missing experiment ID or unknown authority", http.StatusBadRequest); return }
 
 		selected := expected
@@ -97,7 +99,7 @@ var firstTenant sync.Map
 		target, routed := routesByTenant[selected]
 		if !routed { http.Error(w, "selected tenant has no configured upstream", http.StatusInternalServerError); return }
 		upstream := target.String()
-		rec.emit(event{Type:"gateway_route_selected", ExperimentID:id, ConnectionID:info.ID, Authority:r.Host, ExpectedTenant:expected, SelectedTenant:selected, Upstream:upstream})
+		rec.emit(event{Type:"gateway_route_selected", ExperimentID:id, ConnectionID:info.ID, Authority:r.Host, ExpectedTenant:expected, SelectedTenant:selected, Upstream:upstream, RemoteAddr:remote})
 
 		proxy := &httputil.ReverseProxy{
 			Rewrite: func(pr *httputil.ProxyRequest) {
@@ -131,7 +133,7 @@ var firstTenant sync.Map
 		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
 			id := fmt.Sprintf("qb-tcp-%06d", connSeq.Add(1))
 			rec.emit(event{Type:"gateway_connection_opened", ConnectionID:id, RemoteAddr:c.RemoteAddr().String()})
-			return context.WithValue(ctx, connKey{}, connInfo{ID:id, Remote:c.RemoteAddr().String()})
+			return context.WithValue(ctx, connKey{}, connInfo{ID:id, Remote:c.RemoteAddr().String(), QUIC:c})
 		},
 	}
 	go func() {

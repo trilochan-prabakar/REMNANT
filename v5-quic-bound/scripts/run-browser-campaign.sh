@@ -129,6 +129,32 @@ if len({x["connection_id"] for x in wire})!=1:
  raise SystemExit("aioquic requests did not share one observed QUIC path")
 print("Phase 2 aioquic adapter passed: independent client sent two authorities over one QUIC path.")
 PY
+# Phase 5 client-initiated path migration: two local UDP paths, one QUIC/H3 connection.
+sudo tcpdump -i lo -U -w "$ROOT/out/phase5-migration.pcapng" 'udp port 8443' >/dev/null 2>&1 &
+CAPTURE_PID=$!
+sleep 1
+(cd "$ROOT/gateway-go" && go run ./cmd/path-migration -port 8443 -cert "$ROOT/certs/lab.pem" \
+  -keylog "$ROOT/out/path-migration-keylog.txt" -output "$ROOT/out/path-migration.jsonl")
+sleep 1
+stop_capture
+python "$ROOT/browser/capture_wire.py" --pcap "$ROOT/out/phase5-migration.pcapng" \
+  --keylog "$ROOT/out/path-migration-keylog.txt" --output "$ROOT/out/path-migration-wire.jsonl"
+python - "$ROOT/out/path-migration.jsonl" "$ROOT/out/path-migration-wire.jsonl" "$ROOT/out/gateway.jsonl" <<'PY'
+import json,sys
+client=[json.loads(x) for x in open(sys.argv[1],encoding="utf-8") if x.strip()]
+wire=[json.loads(x) for x in open(sys.argv[2],encoding="utf-8") if x.strip()]
+gateway=[json.loads(x) for x in open(sys.argv[3],encoding="utf-8") if x.strip()]
+migration=next((x for x in client if x["type"]=="path_migration"),None)
+if not migration or not migration["path_validated"] or not migration["path_switched"] or migration["old_local_address"]==migration["new_local_address"]:
+ raise SystemExit(f"client path migration was not validated: {migration}")
+if len(wire)!=2 or len({x["client_ip"] for x in wire})!=2:
+ raise SystemExit(f"wire did not corroborate two source paths: {wire}")
+ids={"QBT-MIGRATION-TENANT-A-0001","QBT-MIGRATION-TENANT-B-0001"}
+routes=[x for x in gateway if x.get("type")=="gateway_route_selected" and x.get("experiment_id") in ids]
+if len(routes)!=2 or len({x.get("connection_instance_id") for x in routes})!=1 or len({x.get("remote_addr") for x in routes})!=2:
+ raise SystemExit(f"gateway did not corroborate one connection across two peer paths: {routes}")
+print("Phase 5 QUIC path migration passed: one server connection handled requests over two independently observed client paths.")
+PY
 stop_gateway
 
 
