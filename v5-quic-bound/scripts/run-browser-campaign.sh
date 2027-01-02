@@ -16,10 +16,12 @@ command -v tshark >/dev/null
 bash "$ROOT/scripts/generate-lab-certificate.sh"
 (
   cd "$ROOT/backend-go"
+  go mod tidy
   go build -o "$ROOT/out/tenant-backend" .
 )
 (
   cd "$ROOT/gateway-go"
+  go mod tidy
   go build -o "$ROOT/out/http3-gateway" .
 )
 "$ROOT/out/tenant-backend" -tenant tenant-a -listen 127.0.0.1:9001 -events "$ROOT/out/tenant-a.jsonl" &
