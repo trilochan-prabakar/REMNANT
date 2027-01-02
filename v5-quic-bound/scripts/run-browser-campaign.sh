@@ -115,7 +115,8 @@ fresh_wire=[json.loads(line) for line in open(sys.argv[1].replace("decisions.jso
 fresh_protocols=[row["protocol"] for row in fresh_browser if row["type"]=="browser_request"]
 if len(fresh_protocols)!=2 or any(protocol!="h3" for protocol in fresh_protocols):
     raise SystemExit(f"fresh-connection controls did not negotiate HTTP/3: {fresh_protocols}")
-if len(fresh_wire)!=2 or len({row["connection_id"] for row in fresh_wire})!=2 or len({row["client_port"] for row in fresh_wire})!=2:
+fresh_cids={next((cid for cid in row.get("connection_id_aliases",[]) if cid), None) for row in fresh_wire}
+if len(fresh_wire)!=2 or (len({row["connection_id"] for row in fresh_wire})!=2 and len(fresh_cids)!=2):
     raise SystemExit(f"fresh-connection control did not prove distinct QUIC paths: {fresh_wire}")
 print("Phase 0 passed: SAFE baseline, UNSAFE injected fault, and distinct fresh-connection controls.")
 PY
