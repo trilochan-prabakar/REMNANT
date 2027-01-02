@@ -61,7 +61,6 @@ func main() {
 
 	targetA, err := url.Parse(*a); if err != nil { log.Fatal(err) }
 	targetB, err := url.Parse(*b); if err != nil { log.Fatal(err) }
-	proxyA, proxyB := httputil.NewSingleHostReverseProxy(targetA), httputil.NewSingleHostReverseProxy(targetB)
 	var connSeq atomic.Uint64
 	var firstTenant sync.Map
 
@@ -79,20 +78,26 @@ func main() {
 			v, loaded := firstTenant.LoadOrStore(info.ID, expected)
 			if loaded { selected, _ = v.(string) }
 		}
+		target := targetA
 		upstream := targetA.String()
-		proxy := proxyA
-		if selected == "tenant-b" { upstream, proxy = targetB.String(), proxyB }
+		if selected == "tenant-b" { target, upstream = targetB, targetB.String() }
 		rec.emit(event{Type:"gateway_route_selected", ExperimentID:id, ConnectionID:info.ID, Authority:r.Host, ExpectedTenant:expected, SelectedTenant:selected, Upstream:upstream})
-		r.Header.Set("X-Experiment-ID", id)
-		r.Header.Set("X-Expected-Tenant", expected)
-		proxy.ModifyResponse = func(resp *http.Response) error {
-			resp.Header.Set("X-QB-Gateway-Route", selected)
-			resp.Header.Set("Cache-Control", "no-store")
-			return nil
-		}
-		proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, e error) {
-			rec.emit(event{Type:"gateway_upstream_error", ExperimentID:id, ConnectionID:info.ID, Error:e.Error()})
-			http.Error(w, "upstream unavailable", http.StatusBadGateway)
+
+		proxy := &httputil.ReverseProxy{
+			Rewrite: func(pr *httputil.ProxyRequest) {
+				pr.SetURL(target)
+				pr.Out.Header.Set("X-Experiment-ID", id)
+				pr.Out.Header.Set("X-Expected-Tenant", expected)
+			},
+			ModifyResponse: func(resp *http.Response) error {
+				resp.Header.Set("X-QB-Gateway-Route", selected)
+				resp.Header.Set("Cache-Control", "no-store")
+				return nil
+			},
+			ErrorHandler: func(w http.ResponseWriter, r *http.Request, e error) {
+				rec.emit(event{Type:"gateway_upstream_error", ExperimentID:id, ConnectionID:info.ID, Error:e.Error()})
+				http.Error(w, "upstream unavailable", http.StatusBadGateway)
+			},
 		}
 		proxy.ServeHTTP(w,r)
 	})
