@@ -31,7 +31,7 @@ def main() -> int:
     command = [
         "tshark", "-r", str(args.pcap), "-d", "udp.port==8443,quic", "-o", f"tls.keylog_file:{args.keylog}",
         "-Y", "http3.headers.authority && http3.headers.path && quic.stream.stream_id && http3.headers.method == \"GET\"",
-        "-T", "fields", "-E", "separator=\t", "-E", "occurrence=f",
+        "-T", "fields", "-E", "separator=\t", "-E", "occurrence=a",
     ]
     for field in FIELDS:
         command.extend(["-e", field])
@@ -52,7 +52,12 @@ def main() -> int:
         sport, dport = first(row["udp.srcport"]), first(row["udp.dstport"])
         authority, path = first(row["http3.headers.authority"]), first(row["http3.headers.path"])
         match = re.search(r"(?:[?&])qb_id=([A-Za-z0-9-]+)", path)
-        if not match or not all((src, dst, sport, dport, authority, row["quic.stream.stream_id"])):
+        stream_ids = [int(value) for value in row["quic.stream.stream_id"].split(",") if value.strip().isdigit()]
+        # Client-initiated bidirectional HTTP/3 request streams have QUIC IDs
+        # congruent to 0 modulo 4. Unidirectional control/QPACK streams are
+        # excluded, even if they share a packet with request headers.
+        request_streams = [value for value in stream_ids if value % 4 == 0]
+        if not match or not all((src, dst, sport, dport, authority)) or not request_streams:
             continue
         endpoints = sorted([f"{src}:{sport}", f"{dst}:{dport}"])
         events.append({
@@ -61,7 +66,7 @@ def main() -> int:
             "authority": authority,
             "connection_id": "<->".join(endpoints),
             "connection_id_aliases": [first(row["quic.dcid"]), first(row["quic.scid"])],
-            "stream_id": int(first(row["quic.stream.stream_id"])),
+            "stream_id": request_streams[-1],
             "remote_ip": dst,
             "remote_port": int(dport),
             "client_ip": src,
