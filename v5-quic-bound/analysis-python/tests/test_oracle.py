@@ -76,3 +76,14 @@ def test_gateway_route_on_different_connection_is_inconclusive():
     rows = evidence()
     rows[7]["connection_instance_id"] = "qb-conn-000002"
     assert classify_request("QBT-B-0001", rows)["outcome"] == "INCONCLUSIVE"
+
+def test_duplicate_browser_request_is_inconclusive():
+    rows = evidence()
+    duplicate = next(e for e in rows if e.get("type") == "browser_request" and e.get("experiment_id") == "QBT-B-0001")
+    rows.append(duplicate.copy())
+    assert classify_request("QBT-B-0001", rows)["outcome"] == "INCONCLUSIVE"
+
+def test_event_arrival_order_does_not_change_decision():
+    rows = evidence()
+    assert classify_request("QBT-B-0001", rows)["outcome"] == "SAFE"
+    assert classify_request("QBT-B-0001", list(reversed(rows)))["outcome"] == "SAFE"
