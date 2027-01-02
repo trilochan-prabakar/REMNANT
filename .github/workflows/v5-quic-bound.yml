@@ -85,5 +85,9 @@ jobs:
             v5-quic-bound/out/decisions.jsonl
             v5-quic-bound/out/browser.jsonl
             v5-quic-bound/out/wire.jsonl
+            v5-quic-bound/out/gateway.log
+            v5-quic-bound/out/tenant-a.log
+            v5-quic-bound/out/tenant-b.log
+            v5-quic-bound/out/chromium-netlog.json
           if-no-files-found: ignore
           retention-days: 14
