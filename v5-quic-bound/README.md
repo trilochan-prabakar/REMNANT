@@ -51,3 +51,16 @@ See:
 ## Isolation
 
 All QUIC-BOUND work belongs under `v5-quic-bound/` on `research/v5-quic-bound`. V1–V4, current `main`, and open PRs #19/#20 are out of scope and must remain untouched.
+
+
+## Phases 1–5 execution
+
+The core experimental work for Phases 1–5 has been implemented and validated. The execution report records the exact controls, client/proxy adapters, ten-tenant baseline and fault campaigns, QUIC path-migration evidence, validation results, and remaining boundaries:
+
+[Phases 1–5 execution results](../docs/QUIC-BOUND-V5-PHASES-1-5-RESULTS.md)
+
+Successful end-to-end workflow: [GitHub Actions run 53310060027](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53310060027).
+
+Additional reproduction commands:
+- Ten-tenant baseline and injected-fault campaign: bash v5-quic-bound/scripts/run-multi-tenant-campaign.sh
+- Traefik HTTP/3 proxy campaign: bash v5-quic-bound/scripts/run-traefik-campaign.sh
