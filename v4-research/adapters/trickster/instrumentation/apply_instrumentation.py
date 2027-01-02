@@ -42,24 +42,26 @@ opc = replace_once(
 
 opc = replace_once(
     opc,
-'''	var pcf ProgressiveCollapseForwarder
-	if (contentLength < 0 || (contentLength > 0 && contentLength < int64(o.MaxObjectSizeBytes))) &&
-		collapseEligible(pr.Request, resp.StatusCode, resp.Header, pr.rsc.PathConfig) {
-		pcf = NewPCF(resp, contentLength, int64(o.MaxObjectSizeBytes))
-	}
-	if pcf == nil {
-		return serveUncollapsed(pr, resp, reader)
-	}
+'''\tvar pcf ProgressiveCollapseForwarder
+\tsizeEligible := contentLength < 0 || (contentLength > 0 && contentLength < int64(o.MaxObjectSizeBytes))
+\tresponseEligible := false
+\tif sizeEligible {
+\t\tresponseEligible = collapseEligible(pr.Request, resp.StatusCode, resp.Header, pr.rsc.PathConfig)
+\t}
+\tremnantPCFEvent(pr, "pcf_candidate_evaluated", "leader", logging.Pairs{
+\t\t"size_eligible": sizeEligible,
+\t\t"response_eligible": responseEligible,
+\t\t"content_length": contentLength,
+\t\t"max_object_size_bytes": o.MaxObjectSizeBytes,
+\t})
+\tif sizeEligible && responseEligible {
+\t\tpcf = NewPCF(resp, contentLength, int64(o.MaxObjectSizeBytes))
+\t}
+\tif pcf == nil {
+\t\treturn serveUncollapsed(pr, resp, reader)
+\t}
 ''',
-'''	var pcf ProgressiveCollapseForwarder
-	if (contentLength < 0 || (contentLength > 0 && contentLength < int64(o.MaxObjectSizeBytes))) &&
-		collapseEligible(pr.Request, resp.StatusCode, resp.Header, pr.rsc.PathConfig) {
-		pcf = NewPCF(resp, contentLength, int64(o.MaxObjectSizeBytes))
-	}
-	if pcf == nil {
-		return serveUncollapsed(pr, resp, reader)
-	}
-''',
+'''
     "PCF eligibility decision",
 )
 
