@@ -143,6 +143,8 @@ cat > "$ROOT/out/Caddyfile" <<'CADDY'
 }
 :8444 {
   tls /certs/lab.pem /certs/lab-key.pem
+  header Access-Control-Allow-Origin *
+  header Access-Control-Allow-Methods "GET, OPTIONS"
   log {
     output file /logs/caddy-access.json
     format json
@@ -157,14 +159,16 @@ cat > "$ROOT/out/Caddyfile" <<'CADDY'
   }
 }
 CADDY
-docker run -d --name qb-caddy --user 0:0 --network host \
+docker run -d --name qb-caddy --user 0:0 --network host --entrypoint /usr/bin/caddy \
   -v "$ROOT/out/Caddyfile:/etc/caddy/Caddyfile:ro" \
   -v "$ROOT/certs:/certs:ro" -v "$ROOT/out:/logs" \
   caddy:2.10.0 caddy run --config /etc/caddy/Caddyfile >/dev/null
+READY=0
 for i in $(seq 1 40); do
-  if curl -kfsS --resolve tenant-a.lab.test:8444:127.0.0.1 https://tenant-a.lab.test:8444/healthz >/dev/null; then break; fi
+  if curl -kfsS --resolve tenant-a.lab.test:8444:127.0.0.1 https://tenant-a.lab.test:8444/healthz >/dev/null; then READY=1; break; fi
   sleep 0.25
 done
+if [[ "$READY" != "1" ]]; then docker logs qb-caddy >&2 || true; exit 1; fi
 sudo tcpdump -i lo -U -w "$ROOT/out/phase3-caddy.pcapng" 'udp port 8444' >/dev/null 2>&1 &
 CAPTURE_PID=$!
 sleep 1
