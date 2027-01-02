@@ -1,13 +1,13 @@
 from quic_bound.stress import evaluate
 
-def sample(mode="safe",requests_per_tenant=1):
+def sample(mode="safe",requests_per_tenant=1,concurrency=10):
     ids=["LEADER"]+[f"{t}-{i}" for t in "abcdefghij" for i in range(1,requests_per_tenant+1)]
     client=[];wire=[];gateway=[];backends=[]
     for n,rid in enumerate(ids):
         tenant="tenant-a" if rid=="LEADER" else "tenant-"+rid.split("-")[0]
         actual="tenant-a" if mode=="fault" else tenant
         client.append({"experiment_id":rid,"expected_tenant":tenant,"response_tenant":actual,
-            "protocol":"h3","connection_scope":"one_quic_connection","latency_ms":float(n+1),"observed_peak_concurrency":min(10,10*requests_per_tenant)})
+            "protocol":"h3","connection_scope":"one_quic_connection","latency_ms":float(n+1),"observed_peak_concurrency":min(concurrency,10*requests_per_tenant)})
         wire.append({"experiment_id":rid,"connection_id":"one-path","stream_id":n*4})
         gateway.append({"type":"gateway_route_selected","experiment_id":rid,
             "connection_instance_id":"one-connection","selected_tenant":actual})
@@ -22,7 +22,7 @@ def test_safe_concurrent_evidence_passes():
     assert r["observed_peak_concurrency"]==10
 
 def test_fault_is_detected_for_every_non_a_follower():
-    c,w,g,b=sample("fault",3)
+    c,w,g,b=sample("fault",3,25)
     r=evaluate(c,w,g,b,"fault",25,3)
     assert r["wrong_tenant_requests"]==27
 
