@@ -8,25 +8,46 @@ QUIC-BOUND is an additive, isolated V5 research project in REMNANT. It evaluates
 
 - Project identity and research question: established.
 - Repository isolation: branch `research/v5-quic-bound`, based on the immutable `v4.0.0` release commit.
-- Phase 0: evidence-validation prototype specification in progress.
-- No browser experiment or security result has yet been claimed.
+- Phase 0 implementation: Go HTTP/3 gateway, separate tenant backends, fail-closed Python oracle, local lab scripts, and GitHub Actions validation committed.
+- Go toolchain: 1.24, matching the pinned quic-go v0.59.0 module requirement.
+- Browser NetLog and decrypted wire evidence adapters remain the end-to-end integration gate. No real-browser coalescing result or end-to-end security result is claimed yet.
 
-## Research outcomes
+## Components
 
-The deterministic oracle has exactly three primary outcomes:
+| Component | Language | Purpose |
+|---|---|---|
+| HTTP/3 gateway | Go / quic-go | HTTP/3 ingress, connection-instance correlation, per-request routing and explicit fault mode |
+| Tenant backends | Go | Independent tenant receipt evidence and response identity |
+| Evidence oracle | Python | Fail-closed deterministic request-level classification |
+| Lab scripts | Bash | Short-lived SAN certificate and local lab startup |
+| CI | GitHub Actions | Go build/vet/test and Python oracle tests |
 
-- `SAFE`: sufficient positive evidence proves correct tenant delivery and verifies the connection behavior required by the scenario.
-- `UNSAFE`: independent evidence proves that a request reached an unintended tenant backend.
-- `INCONCLUSIVE`: required evidence is missing, contradictory, ambiguous, or insufficient.
+## Quick start
 
-The oracle is authoritative. Optional ML may help prioritize or explain patterns, but cannot override an oracle decision.
+Requirements: Go 1.24+, OpenSSL, curl, and a Linux environment.
+
+1. Add `127.0.0.1 tenant-a.lab.test tenant-b.lab.test` to the isolated lab host resolver.
+2. Run `bash v5-quic-bound/scripts/run-lab.sh`.
+3. The gateway listens on UDP port 8443; the two backend services listen on TCP ports 9001 and 9002.
+4. The default routing mode is `per-request-authority`. To exercise the intentionally unsafe connection-scoped fault in the isolated lab, set `QB_ROUTING_MODE=connection-scoped-fault`.
+
+The certificate is short-lived and lab-only. Never commit private keys, browser keylogs, raw NetLogs, or packet captures.
+
+## Oracle contract
+
+A security classification is not produced from gateway logs alone.
+
+- `SAFE` requires one uniquely correlated browser request, explicit browser existing-session reuse evidence, independent decrypted HTTP/3 wire evidence linking the same connection and a stream ID, one gateway route, one backend receipt, and one matching response identity.
+- `UNSAFE` requires independent backend receipt under the wrong tenant.
+- Missing or contradictory evidence is `INCONCLUSIVE`.
+
+See:
+- [Phase 0 prototype specification](research/phase-0-prototype.md)
+- [Normalized evidence event schema](schemas/evidence-event.schema.json)
+- [Oracle implementation](analysis-python/quic_bound/oracle.py)
+- [Gateway](gateway-go/main.go)
+- [Tenant backends](backend-go/main.go)
 
 ## Isolation
 
-All QUIC-BOUND work belongs under `v5-quic-bound/` on `research/v5-quic-bound`. The branch starts at REMNANT `v4.0.0` commit `6aa8cb1dc8165ba3c30119b833501063aa44fd15`, not current `main`, which already contains a separate legacy `v5/` research line. V1–V4, current `main`, and open PRs #19/#20 are out of scope and must remain untouched.
-
-## Phase 0
-
-The first milestone is a controlled two-origin HTTP/3 lab that correlates browser session/stream evidence, decrypted packet evidence, proxy routing decisions, backend receipt, and response identity. See [Phase 0 prototype specification](research/phase-0-prototype.md) and the [normalized evidence event schema](schemas/evidence-event.schema.json).
-
-No Phase 0 acceptance criterion is considered met until an actual clean-run artifact demonstrates it.
+All QUIC-BOUND work belongs under `v5-quic-bound/` on `research/v5-quic-bound`. V1–V4, current `main`, and open PRs #19/#20 are out of scope and must remain untouched.
