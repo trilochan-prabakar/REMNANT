@@ -20,6 +20,7 @@ import (
 
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
+	"github.com/quic-go/quic-go/qlog"
 )
 
 type connKey struct{}
@@ -129,7 +130,7 @@ func main() {
 	tlsConf := &tls.Config{MinVersion:tls.VersionTLS13, NextProtos:[]string{http3.NextProtoH3}}
 	server := &http3.Server{
 		Addr:*addr, TLSConfig:tlsConf, Handler:handler,
-		QUICConfig:&quic.Config{MaxIdleTimeout:30*time.Second, KeepAlivePeriod:10*time.Second},
+		QUICConfig:&quic.Config{MaxIdleTimeout:30*time.Second, KeepAlivePeriod:10*time.Second, Tracer:qlog.DefaultConnectionTracer},
 		ConnContext:func(ctx context.Context, c *quic.Conn) context.Context {
 			id := fmt.Sprintf("qb-conn-%06d", connSeq.Add(1))
 			rec.emit(event{Type:"gateway_connection_opened", ConnectionID:id, RemoteAddr:c.RemoteAddr().String()})

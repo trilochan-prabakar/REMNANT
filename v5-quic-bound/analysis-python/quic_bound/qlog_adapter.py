@@ -16,6 +16,32 @@ def _parts(row: Any) -> tuple[str, dict]:
         return str(row.get("name") or row.get("event") or ""), data if isinstance(data,dict) else {}
     return "",{}
 
+def parse_qlog_text(content: str, source_path: str="qlog") -> list[dict[str,Any]]:
+    """Accept both contained qlog JSON and streaming JSON-SEQ records."""
+    stripped=content.strip()
+    if not stripped:
+        raise ValueError("qlog input is empty")
+    try:
+        document=json.loads(stripped)
+        if isinstance(document,dict) and "traces" in document:
+            return parse_qlog(document,source_path)
+    except json.JSONDecodeError:
+        pass
+    records=[]
+    for part in stripped.replace("\\x1e","\\n").splitlines():
+        part=part.strip()
+        if not part: continue
+        records.append(json.loads(part))
+    events=[]
+    for record in records:
+        if isinstance(record,list) or (isinstance(record,dict) and ("name" in record or "event" in record)):
+            events.append(record)
+        elif isinstance(record,dict) and isinstance(record.get("events"),list):
+            events.extend(record["events"])
+    if not events:
+        raise ValueError("qlog JSON-SEQ contains no recognized event records")
+    return parse_qlog({"traces":[{"events":events}]},source_path)
+
 def parse_qlog(document: dict[str,Any], source_path: str="qlog") -> list[dict[str,Any]]:
     traces=document.get("traces")
     if not isinstance(traces,list):
@@ -46,7 +72,7 @@ def main() -> int:
     ap.add_argument("qlog",type=Path)
     ap.add_argument("--output",type=Path)
     args=ap.parse_args()
-    rows=parse_qlog(json.loads(args.qlog.read_text(encoding="utf-8")),str(args.qlog))
+    rows=parse_qlog_text(args.qlog.read_text(encoding="utf-8"),str(args.qlog))
     rendered="".join(json.dumps(x,sort_keys=True)+"\n" for x in rows)
     if args.output:
         args.output.parent.mkdir(parents=True,exist_ok=True)
