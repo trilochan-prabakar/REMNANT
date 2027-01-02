@@ -188,7 +188,7 @@ CADDY
 docker run -d --name qb-caddy --user 0:0 --network host --entrypoint /usr/bin/caddy \
   -v "$ROOT/out/Caddyfile:/etc/caddy/Caddyfile:ro" \
   -v "$ROOT/certs:/certs:ro" -v "$ROOT/out:/logs" \
-  caddy:2.10.0 caddy run --config /etc/caddy/Caddyfile >/dev/null
+  caddy:2.10.0 run --config /etc/caddy/Caddyfile >/dev/null
 READY=0
 for i in $(seq 1 40); do
   if curl -kfsS --resolve tenant-a.lab.test:8444:127.0.0.1 https://tenant-a.lab.test:8444/healthz >/dev/null; then READY=1; break; fi
