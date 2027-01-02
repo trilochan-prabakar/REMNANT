@@ -39,7 +39,7 @@ for i in {0..9}; do
 done
 run_case(){
   mode="$1"; scenario="$2"; impairment="$3"
-  label="\${scenario^^}-\${mode^^}"
+  label="${scenario^^}-${mode^^}"
   trial="$OUT/$label"; mkdir -p "$trial"; chmod 700 "$trial"
   sudo tc qdisc del dev qb7-client-host root 2>/dev/null || true
   sudo tc qdisc del dev qb7-server-host root 2>/dev/null || true
@@ -57,7 +57,7 @@ run_case(){
   probe_args=(--host 10.77.2.2 --port 8443 --tenant-count 10 --requests-per-tenant 3 --concurrency 10 --run-label "$label" --cert "$ROOT/certs/multi.pem" --keylog "$trial/keylog.txt" --output "$trial/client.jsonl")
   [[ "$mode" == fault ]] && probe_args+=(--allow-wrong-tenant)
   set +e
-  sudo ip netns exec "$CLIENT_NS" python "$ROOT/browser/aioquic_stress_probe.py" "\${probe_args[@]}"
+  sudo ip netns exec "$CLIENT_NS" python "$ROOT/browser/aioquic_stress_probe.py" "${probe_args[@]}"
   probe_status=$?; set -e
   sleep .5
   sudo kill "$capture_pid" 2>/dev/null || true; wait "$capture_pid" 2>/dev/null || true
@@ -66,7 +66,7 @@ run_case(){
   sudo tshark -r "$trial/traffic.pcapng" -q >/dev/null
   python "$ROOT/browser/capture_wire.py" --port 8443 --pcap "$trial/traffic.pcapng" --keylog "$trial/keylog.txt" --output "$trial/wire.jsonl"
   args=(); for letter in {a..j}; do args+=( "$OUT/backend-tenant-$letter.jsonl" ); done
-  PYTHONPATH="$ROOT/analysis-python" python "$ROOT/analysis-python/quic_bound/stress.py" --client "$trial/client.jsonl" --wire "$trial/wire.jsonl" --gateway "$trial/gateway.jsonl" --backends "\${args[@]}" --mode "$mode" --concurrency 10 --requests-per-tenant 3 --output "$trial/summary.json"
+  PYTHONPATH="$ROOT/analysis-python" python "$ROOT/analysis-python/quic_bound/stress.py" --client "$trial/client.jsonl" --wire "$trial/wire.jsonl" --gateway "$trial/gateway.jsonl" --backends "${args[@]}" --mode "$mode" --concurrency 10 --requests-per-tenant 3 --output "$trial/summary.json"
   tc -s qdisc show dev qb7-client-host >"$trial/client-qdisc.txt"
   tc -s qdisc show dev qb7-server-host >"$trial/server-qdisc.txt"
   printf '%s\n' "$impairment" >"$trial/impairment.txt"
