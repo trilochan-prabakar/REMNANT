@@ -1,0 +1,4 @@
+services:
+  varnish:
+    volumes:
+      - ./default.t2-streaming-diagnostic.vcl:/etc/varnish/default.vcl:ro

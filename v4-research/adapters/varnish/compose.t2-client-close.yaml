@@ -1,0 +1,4 @@
+services:
+  varnish:
+    volumes:
+      - ./default.t2-client-close-diagnostic.vcl:/etc/varnish/default.vcl:ro

@@ -1,0 +1,159 @@
+name: REMNANT V4 Research Phase 14 Varnish T2 TCP Delivery Trace
+
+on:
+  push:
+    paths:
+      - "v4-research/research/phase-14/summarize_tcp_trace.py"
+      - "v4-research/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml"
+      - "v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-*.example.yaml"
+      - ".github/workflows/remnant-v4-research-phase14-varnish-t2-tcp-trace.yml"
+  pull_request:
+    paths:
+      - "v4-research/research/phase-14/summarize_tcp_trace.py"
+      - "v4-research/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml"
+      - "v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-*.example.yaml"
+      - ".github/workflows/remnant-v4-research-phase14-varnish-t2-tcp-trace.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remnant-v4-research-phase14-varnish-t2-tcp-trace-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tcp-delivery-trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: v4-research/analysis-python/pyproject.toml
+      - name: Install test and packet-metadata tools
+        run: |
+          set -euo pipefail
+          python -m pip install -e "v4-research/analysis-python[dev]"
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y tcpdump tshark
+          tcpdump --version
+          tshark --version
+      - name: Validate runner and oracle
+        run: |
+          set -euo pipefail
+          cargo test --manifest-path v4-research/runner-rust/Cargo.toml --all-targets
+          ruff check v4-research/analysis-python/remnant_analysis v4-research/analysis-python/tests
+          pytest -q v4-research/analysis-python/tests
+      - name: Validate frozen no-follower scenarios
+        run: |
+          set -euo pipefail
+          for scenario in \
+            v4-research/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml \
+            v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-16k.example.yaml \
+            v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-24k.example.yaml \
+            v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-32k.example.yaml; do
+            cargo run --quiet --manifest-path v4-research/runner-rust/Cargo.toml -- validate --scenario "$scenario"
+          done
+      - name: Run balanced-order T2 attempts with TCP metadata capture
+        shell: bash
+        run: |
+          set -uo pipefail
+          compose="v4-research/adapters/varnish/compose.yaml"
+          output="v4-research/research/phase-14/artifacts/varnish-t2-tcp-trace"
+          mkdir -p "$output"
+          scenarios=(
+            "v4-research/research/phase-1/examples/E10-T2-follower-matrix-none-8k.example.yaml"
+            "v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-16k.example.yaml"
+            "v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-24k.example.yaml"
+            "v4-research/research/phase-1/examples/V12-no-follower-t2-first-chunk-32k.example.yaml"
+          )
+          capture_pid=""
+          cleanup() {
+            if [[ -n "$capture_pid" ]]; then
+              sudo kill -INT "$capture_pid" 2>/dev/null || true
+              wait "$capture_pid" 2>/dev/null || true
+            fi
+            rm -f "$output/temporary-host-traffic.pcap"
+            docker compose -f "$compose" logs --no-color > "$output/docker-compose.log" 2>&1 || true
+            docker compose -f "$compose" images > "$output/images.txt" 2>&1 || true
+            docker compose -f "$compose" down -v || true
+          }
+          trap cleanup EXIT
+          docker compose -f "$compose" config --quiet
+          docker compose -f "$compose" up --build -d
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8189/healthz >/dev/null && curl --fail --silent http://127.0.0.1:8084/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" ps > "$output/compose-ps.txt"
+            docker compose -f "$compose" logs --no-color > "$output/startup-failure.log" 2>&1
+            exit 1
+          fi
+          sudo tcpdump -i any -s 96 -B 4096 -U -w "$output/temporary-host-traffic.pcap" 'tcp and (port 8084 or port 8088 or port 80)' > "$output/tcpdump.log" 2>&1 &
+          capture_pid=$!
+          sleep 2
+          for attempt in $(seq 1 30); do
+            attempt_output="$output/attempt-$attempt"
+            mkdir -p "$attempt_output"
+            order_file="$attempt_output/execution-order.jsonl"
+            : > "$order_file"
+            rotation=$(( (attempt - 1) % 4 ))
+            for position in 0 1 2 3; do
+              index=$(( (rotation + position) % 4 ))
+              scenario="${scenarios[$index]}"
+              name="$(basename "$scenario" .example.yaml)"
+              printf '{"block":%d,"position":%d,"scenario":"%s"}\n' "$attempt" "$position" "$name" >> "$order_file"
+              bash v4-research/adapters/run-phase6-schedule.sh \
+                --adapter-dir v4-research/adapters/varnish \
+                --proxy-url http://127.0.0.1:8084 \
+                --origin-control-url http://127.0.0.1:8189 \
+                --proxy-image varnish:9.1.0@sha256:a1bcb3c09d4f7e8496ee42c342b8bbe8395c3631256c41e5856676a9e7f3bdff \
+                --output-root "$attempt_output" \
+                --scenario "$scenario" \
+                --config compose.yaml --config default.vcl
+            done
+          done
+          sudo kill -INT "$capture_pid"
+          wait "$capture_pid" || true
+          capture_pid=""
+          pcap_path="$output/temporary-host-traffic.pcap"
+          sudo install -o "$USER" -g "$USER" -m 0644 "$pcap_path" /tmp/remnant-phase14-host-traffic.pcap
+          namei -l /tmp/remnant-phase14-host-traffic.pcap
+          stat /tmp/remnant-phase14-host-traffic.pcap
+          test -r /tmp/remnant-phase14-host-traffic.pcap
+          if ! tshark -r /tmp/remnant-phase14-host-traffic.pcap -T fields \
+            -E header=y -E separator=$'\t' -E quote=d \
+            -e frame.time_epoch -e ip.src -e ip.dst \
+            -e tcp.srcport -e tcp.dstport -e tcp.stream -e tcp.seq -e tcp.ack \
+            -e tcp.len -e tcp.flags -e tcp.analysis.retransmission \
+            > "$output/tcp-packets.tsv"; then
+            echo "tshark packet metadata extraction failed" >&2
+            exit 1
+          fi
+          test -s "$output/tcp-packets.tsv"
+          rm -f /tmp/remnant-phase14-host-traffic.pcap "$pcap_path"
+          sudo chown -R "$USER":"$USER" "$output"
+          sha256sum "$output/tcp-packets.tsv" > "$output/tcp-packets.sha256"
+          docker compose -f "$compose" ps > "$output/compose-ps.txt"
+      - name: Reconcile attempts, UTC offsets and TCP observations
+        if: always()
+        run: |
+          python v4-research/research/phase-14/summarize_tcp_trace.py \
+            --root v4-research/research/phase-14/artifacts/varnish-t2-tcp-trace \
+            --blocks 30
+      - name: Upload Phase 14 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v4-research-phase14-varnish-t2-tcp-trace
+          path: v4-research/research/phase-14/artifacts/varnish-t2-tcp-trace/
+          if-no-files-found: warn
+          retention-days: 30

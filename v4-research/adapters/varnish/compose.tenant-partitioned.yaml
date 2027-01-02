@@ -1,0 +1,4 @@
+services:
+  varnish:
+    volumes:
+      - ./default-tenant-partitioned.vcl:/etc/varnish/default.vcl:ro

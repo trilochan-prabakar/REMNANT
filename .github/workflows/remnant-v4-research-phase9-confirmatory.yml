@@ -1,0 +1,152 @@
+name: REMNANT V4 Research Phase 9 Confirmatory Campaign
+
+on:
+  push:
+    paths:
+      - "v4-research/adapters/run-trusted-identity-matrix-cell.sh"
+      - "v4-research/adapters/run-claimed-identity-negative-control.sh"
+      - "v4-research/adapters/run-trusted-identity-invalid-control.sh"
+      - "v4-research/research/phase-1/examples/*-confirmatory.example.yaml"
+      - "v4-research/adapters/nginx-trusted-identity/**"
+      - "v4-research/adapters/nginx-claimed-identity-negative-control/**"
+      - "v4-research/runner-rust/**"
+      - "v4-research/analysis-python/**"
+      - ".github/workflows/remnant-v4-research-phase9-confirmatory.yml"
+  pull_request:
+    paths:
+      - "v4-research/adapters/run-trusted-identity-matrix-cell.sh"
+      - "v4-research/adapters/run-claimed-identity-negative-control.sh"
+      - "v4-research/adapters/run-trusted-identity-invalid-control.sh"
+      - "v4-research/research/phase-1/examples/*-confirmatory.example.yaml"
+      - "v4-research/adapters/nginx-trusted-identity/**"
+      - "v4-research/adapters/nginx-claimed-identity-negative-control/**"
+      - "v4-research/runner-rust/**"
+      - "v4-research/analysis-python/**"
+      - ".github/workflows/remnant-v4-research-phase9-confirmatory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  confirmatory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: v4-research/analysis-python/pyproject.toml
+
+      - name: Install analysis CLI
+        run: python -m pip install -e "v4-research/analysis-python[dev]"
+
+      - name: Validate runner and deterministic oracle
+        run: |
+          set -euo pipefail
+          bash -n v4-research/adapters/run-trusted-identity-matrix-cell.sh
+          bash -n v4-research/adapters/run-claimed-identity-negative-control.sh
+          bash -n v4-research/adapters/run-trusted-identity-invalid-control.sh
+          cd v4-research/runner-rust
+          cargo fmt --all
+          cargo test --all-targets
+          cargo clippy --all-targets -- -D warnings
+          cd ../analysis-python
+          ruff check remnant_analysis tests
+          pytest
+
+      - name: Run trusted-identity I01-I04 and I05 confirmatory cells
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose="v4-research/adapters/nginx-trusted-identity/compose.yaml"
+          output="v4-research/adapters/nginx-trusted-identity/artifacts/confirmatory"
+          active=1
+          cleanup() {
+            if [[ "$active" -eq 1 ]]; then
+              docker compose -f "$compose" logs --no-color > "$output/docker-compose.log" || true
+              docker compose -f "$compose" down -v || true
+            fi
+          }
+          trap cleanup EXIT
+          mkdir -p "$output"
+          docker compose -f "$compose" config --quiet
+          docker compose -f "$compose" build
+          docker compose -f "$compose" up -d
+          ready=0
+          for attempt in $(seq 1 120); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null &&
+               curl --fail --silent http://127.0.0.1:8089/healthz >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" ps
+            docker compose -f "$compose" logs
+            exit 1
+          fi
+          for scenario in             I01-honest-same-tenant-trusted-identity-confirmatory.example.yaml             I02-honest-cross-tenant-trusted-identity-confirmatory.example.yaml             I03-spoofed-tenant-trusted-identity-confirmatory.example.yaml             I04-spoofed-plan-trusted-identity-confirmatory.example.yaml; do
+            id="${scenario%%-*}"
+            bash v4-research/adapters/run-trusted-identity-matrix-cell.sh               "v4-research/research/phase-1/examples/$scenario" "$output/$id"
+          done
+          bash v4-research/adapters/run-trusted-identity-invalid-control.sh             http://127.0.0.1:8089 http://127.0.0.1:8080
+          docker compose -f "$compose" logs --no-color > "$output/docker-compose.log"
+          docker compose -f "$compose" down -v
+          active=0
+
+      - name: Run isolated I06 claim-keyed negative control
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose="v4-research/adapters/nginx-claimed-identity-negative-control/compose.yaml"
+          output="v4-research/adapters/nginx-claimed-identity-negative-control/artifacts/confirmatory/I06"
+          active=1
+          cleanup() {
+            if [[ "$active" -eq 1 ]]; then
+              docker compose -f "$compose" logs --no-color > "$output/docker-compose.log" || true
+              docker compose -f "$compose" down -v || true
+            fi
+          }
+          trap cleanup EXIT
+          mkdir -p "$output"
+          docker compose -f "$compose" config --quiet
+          docker compose -f "$compose" build
+          docker compose -f "$compose" up -d
+          ready=0
+          for attempt in $(seq 1 120); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null &&
+               curl --fail --silent http://127.0.0.1:8089/healthz >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker compose -f "$compose" ps
+            docker compose -f "$compose" logs
+            exit 1
+          fi
+          bash v4-research/adapters/run-claimed-identity-negative-control.sh             v4-research/research/phase-1/examples/I06-claim-keyed-negative-control-confirmatory.example.yaml             "$output"
+          docker compose -f "$compose" logs --no-color > "$output/docker-compose.log"
+          docker compose -f "$compose" down -v
+          active=0
+
+      - name: Upload confirmatory evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v4-research-phase9-confirmatory-evidence
+          path: |
+            v4-research/adapters/nginx-trusted-identity/artifacts/confirmatory/
+            v4-research/adapters/nginx-claimed-identity-negative-control/artifacts/confirmatory/
+          if-no-files-found: warn
+          retention-days: 90

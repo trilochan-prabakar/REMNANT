@@ -1,0 +1,45 @@
+varnishtest "T2 progressive first-chunk delivery across reused backend connection"
+
+barrier b1 cond 2
+barrier b2 cond 2
+
+server s1 {
+    rxreq
+    expect req.url == "/one"
+    send "HTTP/1.1 200 OK\r\nContent-Length: 8453\r\nCache-Control: public, max-age=60\r\n\r\n"
+    send_n 8267 "A"
+    barrier b1 sync
+    send_n 186 "B"
+
+    rxreq
+    expect req.url == "/two"
+    send "HTTP/1.1 200 OK\r\nContent-Length: 8453\r\nCache-Control: public, max-age=60\r\n\r\n"
+    send_n 8267 "C"
+    barrier b2 sync
+    send_n 186 "D"
+} -start
+
+varnish v1 -vcl+backend {
+    sub vcl_backend_response {
+        set beresp.ttl = 60s;
+        set beresp.do_stream = true;
+    }
+} -start
+
+client c1 {
+    txreq -url "/one"
+    rxresphdrs
+    expect resp.status == 200
+    # Require the complete 8 KiB first segment before releasing later bytes.
+    recv 8267
+    barrier b1 sync
+    recv 186
+
+    txreq -url "/two"
+    rxresphdrs
+    expect resp.status == 200
+    # Repeat on the same client/backend keep-alive connections.
+    recv 8267
+    barrier b2 sync
+    recv 186
+} -run

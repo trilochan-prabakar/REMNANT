@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://remnant.invalid/v5/schemas/recipient-result.schema.json",
+  "title": "REMNANT V5 Per-Recipient Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "experiment_id",
+    "trial_id",
+    "scenario_id",
+    "proxy_id",
+    "recipient_id",
+    "outcome",
+    "eligibility",
+    "response_source",
+    "origin_request_ids",
+    "attachment",
+    "completion",
+    "dimensions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "experiment_id": {
+      "type": "string"
+    },
+    "trial_id": {
+      "type": "string"
+    },
+    "scenario_id": {
+      "type": "string"
+    },
+    "proxy_id": {
+      "type": "string"
+    },
+    "recipient_id": {
+      "type": "string"
+    },
+    "outcome": {
+      "enum": [
+        "correct_reuse",
+        "correct_fallback",
+        "correct_partition",
+        "correct_validation",
+        "representation_mismatch",
+        "unauthorized_reuse",
+        "header_mismatch",
+        "incomplete_response",
+        "timeout_or_hang",
+        "inconclusive"
+      ]
+    },
+    "eligibility": {
+      "enum": [
+        "eligible",
+        "ineligible",
+        "conditional",
+        "unknown"
+      ]
+    },
+    "response_source": {
+      "enum": [
+        "leader_response",
+        "independent_origin",
+        "partitioned_origin",
+        "validated_origin",
+        "cache_entry",
+        "unknown"
+      ]
+    },
+    "status_code": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 100,
+      "maximum": 599
+    },
+    "body_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "body_bytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "header_fingerprint": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "origin_request_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "origin_response_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "attachment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "evidence_grade",
+        "source"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "proven",
+            "corroborated",
+            "inferred",
+            "not_observed",
+            "not_applicable"
+          ]
+        },
+        "evidence_grade": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "U"
+          ]
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "completion": {
+      "enum": [
+        "complete",
+        "incomplete",
+        "timeout",
+        "unknown"
+      ]
+    },
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol",
+        "representation",
+        "application"
+      ],
+      "properties": {
+        "protocol": {
+          "enum": [
+            "pass",
+            "fail",
+            "conditional",
+            "unknown"
+          ]
+        },
+        "representation": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown"
+          ]
+        },
+        "application": {
+          "enum": [
+            "pass",
+            "fail",
+            "unknown"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+# Research-only instrumented Trickster v2.2.0 build.
+# Adds PCF lifecycle/flush observability and recipient-private response headers.
+# The official upstream image and source tag remain untouched.
+FROM golang:1.27.2 AS build
+WORKDIR /src
+RUN apt-get update && apt-get install -y --no-install-recommends git python3 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+RUN git clone --depth 1 --branch v2.2.0 https://github.com/trickstercache/trickster.git . && test "$(git rev-parse HEAD)" = "7788e6dbacb461b8da009ed3d403286024c9a4cc"
+COPY v4-research/adapters/trickster/instrumentation/apply_instrumentation.py /tmp/apply_instrumentation.py
+COPY v4-research/adapters/trickster/instrumentation/apply_response_flush.py /tmp/apply_response_flush.py
+COPY v4-research/adapters/trickster/instrumentation/remnant_pcf.go /tmp/remnant_pcf.go
+COPY v4-research/adapters/trickster/instrumentation/remnant_pcf_socket_test.go /tmp/remnant_pcf_socket_test.go
+COPY v4-research/adapters/trickster/instrumentation/remnant_pcf_header_race_test.go /tmp/remnant_pcf_header_race_test.go
+RUN python3 /tmp/apply_instrumentation.py \
+    && python3 /tmp/apply_response_flush.py \
+    && cp /tmp/remnant_pcf.go pkg/proxy/engines/remnant_pcf.go \
+    && cp /tmp/remnant_pcf_socket_test.go pkg/proxy/engines/remnant_pcf_socket_test.go \
+    && cp /tmp/remnant_pcf_header_race_test.go pkg/proxy/engines/remnant_pcf_header_race_test.go \
+    && gofmt -w pkg/proxy/engines/objectproxycache.go pkg/proxy/engines/progressive_collapse_forwarder.go pkg/proxy/engines/singleflight.go pkg/proxy/engines/remnant_pcf.go pkg/proxy/engines/remnant_pcf_socket_test.go pkg/proxy/engines/remnant_pcf_header_race_test.go \
+    && go test -race ./pkg/proxy/engines -run '^(TestREMNANTPCFResponseHeadersAreRecipientIsolated|TestREMNANTPCFHeadersAndChunksFlushProgressively)$' -count=10 \
+    && (go test -json ./pkg/proxy/engines > /tmp/engines-test.jsonl 2>&1; test_status=$?; python3 -c 'import json; p="/tmp/engines-test.jsonl"; rows=[json.loads(x) for x in open(p) if x.strip().startswith("{")]; bad=[r for r in rows if r.get("Action")=="fail" or (r.get("Action")=="output" and ("FAIL" in r.get("Output","") or "goleak" in r.get("Output","")) )]; [print(r.get("Package",""),r.get("Test",""),r.get("Action",""),r.get("Output",""),end="") for r in bad]; print("PACKAGE TEST STATUS:", next((r.get("Elapsed") for r in reversed(rows) if r.get("Action")=="fail" and not r.get("Test")), "unknown"));' ; test $test_status -eq 0) \
+    && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/trickster ./cmd/trickster
+
+FROM gcr.io/distroless/static-debian12:nonroot
+LABEL org.opencontainers.image.source="https://github.com/trickstercache/trickster" org.opencontainers.image.version="v2.2.0" com.remnant.instrumentation="pcf-progressive-flush-and-header-snapshot-v1"
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /out/trickster /trickster
+USER nonroot:nonroot
+EXPOSE 8480
+ENTRYPOINT ["/trickster"]

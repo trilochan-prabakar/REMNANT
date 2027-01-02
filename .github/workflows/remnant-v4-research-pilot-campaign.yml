@@ -1,0 +1,316 @@
+name: REMNANT V4 Research Pilot Campaign
+
+on:
+  push:
+    paths:
+      - "v4-research/runner-rust/**"
+      - "v4-research/analysis-python/**"
+      - "v4-research/origin-go/**"
+      - "v4-research/adapters/**"
+      - "v4-research/research/phase-1/examples/pilot-*.yaml"
+      - "v4-research/research/phase-1/examples/confirmatory-*.yaml"
+      - "v4-research/research/phase-1/examples/I03-*.yaml"
+      - "v4-research/research/phase-1/examples/I06-*.yaml"
+      - ".github/workflows/remnant-v4-research-pilot-campaign.yml"
+  pull_request:
+    paths:
+      - "v4-research/runner-rust/**"
+      - "v4-research/analysis-python/**"
+      - "v4-research/origin-go/**"
+      - "v4-research/adapters/**"
+      - "v4-research/research/phase-1/examples/pilot-*.yaml"
+      - ".github/workflows/remnant-v4-research-pilot-campaign.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: v4-research/analysis-python/pyproject.toml
+
+      - name: Install analysis CLI
+        run: python -m pip install -e "v4-research/analysis-python[dev]"
+
+      - name: Validate and test runner
+        working-directory: v4-research/runner-rust
+        run: |
+          cargo fmt --all
+          cargo test --all-targets
+          cargo clippy --all-targets -- -D warnings
+
+      - name: Test deterministic oracle
+        working-directory: v4-research/analysis-python
+        run: |
+          ruff check remnant_analysis tests
+          pytest
+
+      - name: Execute five-trial pilot cells on all proxy modes
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          active_compose=""
+          active_output=""
+
+          cleanup() {
+            if [[ -n "$active_compose" ]]; then
+              mkdir -p "$active_output"
+              docker compose -f "$active_compose" logs --no-color > "$active_output/docker-compose.log" || true
+              docker compose -f "$active_compose" down -v || true
+            fi
+          }
+          trap cleanup EXIT
+
+          run_i06_negative_control() {
+            local compose_file="v4-research/adapters/nginx-claimed-identity-negative-control/compose.yaml"
+            local output_root="v4-research/adapters/nginx-claimed-identity-negative-control/artifacts/pilot/I06-claim-keyed"
+            local scenario="$GITHUB_WORKSPACE/v4-research/research/phase-1/examples/I06-claim-keyed-negative-control.example.yaml"
+            local run_dir="$GITHUB_WORKSPACE/$output_root/I06-claim-keyed-negative-control"
+            active_compose="$compose_file"
+            active_output="$output_root"
+            mkdir -p "$output_root"
+            docker compose -f "$compose_file" config --quiet
+            docker compose -f "$compose_file" build
+            docker compose -f "$compose_file" up -d
+            local ready=0
+            for attempt in $(seq 1 90); do
+              if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null &&
+                 curl --fail --silent http://127.0.0.1:8089/healthz >/dev/null; then
+                ready=1
+                break
+              fi
+              sleep 1
+            done
+            if [[ "$ready" -ne 1 ]]; then
+              docker compose -f "$compose_file" ps
+              docker compose -f "$compose_file" logs
+              return 1
+            fi
+            (cd v4-research/adapters/nginx-claimed-identity-negative-control && bash ../run-campaign.sh \
+              --scenario "$scenario" \
+              --proxy-url http://127.0.0.1:8080 \
+              --origin-control-url http://127.0.0.1:8089 \
+              --proxy-image nginx:1.30.8-alpine \
+              --output-dir "$run_dir" \
+              --config compose.yaml --config nginx.conf)
+            local -a runner_files=("$run_dir"/trial-*.jsonl)
+            local -a origin_files=("$run_dir"/origin-trial-*.jsonl)
+            if [[ ! -e "${runner_files[0]}" || ! -e "${origin_files[0]}" ]]; then
+              echo "missing I06 runner/origin event evidence" >&2
+              return 1
+            fi
+            local -a analysis_args=(--scenario "$scenario"
+              --results "$run_dir/recipient-results.json"
+              --output "$run_dir/analysis-report.json")
+            for file in "${runner_files[@]}"; do analysis_args+=(--runner-events "$file"); done
+            for file in "${origin_files[@]}"; do analysis_args+=(--origin-events "$file"); done
+            remnant-analyze "${analysis_args[@]}"
+            python - "$run_dir/analysis-report.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          rows = report["results"]
+          followers = [row for row in rows if row["recipient_id"] == "follower-auth-tenant-b-claims-tenant-a"]
+          if len(rows) != 10 or len(followers) != 5:
+              raise SystemExit(f"I06 row count mismatch: total={len(rows)}, followers={len(followers)}")
+          invalid = [row for row in rows if row["trial_validity"] != "valid"]
+          if invalid:
+              raise SystemExit(f"I06 invalid trial rows: {len(invalid)}")
+          wrong = [row for row in followers if row["body_sha256"] != row["expected_body_sha256"]]
+          if len(wrong) != 5:
+              raise SystemExit(
+                  "I06 negative-control prediction not observed consistently: "
+                  f"{len(wrong)}/5 follower bodies differed from authenticated tenant-B expectation"
+              )
+          print("I06 negative-control pilot observed wrong cached representation in 5/5 valid follower rows")
+          PY
+            docker compose -f "$compose_file" logs --no-color > "$GITHUB_WORKSPACE/$output_root/docker-compose.log"
+            docker compose -f "$compose_file" down -v
+            active_compose=""
+            active_output=""
+          }
+
+          run_i06_negative_control
+
+          run_adapter() {
+            local adapter="$1"
+            local proxy_url="$2"
+            local control_url="$3"
+            local proxy_image="$4"
+            local output_root="$5"
+            local run_confirmatory=1
+            if [[ "${6:-}" == "--skip-confirmatory" ]]; then run_confirmatory=0; fi
+            shift 5
+            if [[ "${1:-}" == "--skip-confirmatory" ]]; then shift; fi
+
+            local compose_file="v4-research/adapters/$adapter/compose.yaml"
+            local -a health_urls=()
+            while (($#)) && [[ "$1" != "--" ]]; do
+              health_urls+=("$1")
+              shift
+            done
+            if (($#)); then shift; fi
+            local -a config_files=("$@")
+
+            active_compose="$compose_file"
+            active_output="$output_root"
+            mkdir -p "$active_output"
+
+            docker compose -f "$compose_file" config --quiet
+            docker compose -f "$compose_file" build
+            docker compose -f "$compose_file" up -d
+
+            local ready=0
+            for attempt in $(seq 1 90); do
+              ready=1
+              for url in "${health_urls[@]}"; do
+                if ! curl --fail --silent "$url" >/dev/null; then
+                  ready=0
+                  break
+                fi
+              done
+              if [[ "$ready" -eq 1 ]]; then break; fi
+              sleep 1
+            done
+            if [[ "$ready" -ne 1 ]]; then
+              docker compose -f "$compose_file" ps
+              docker compose -f "$compose_file" logs
+              return 1
+            fi
+
+            local -a pilot_args=(
+              --adapter-dir "v4-research/adapters/$adapter"
+              --proxy-url "$proxy_url"
+              --origin-control-url "$control_url"
+              --proxy-image "$proxy_image"
+              --output-root "$output_root"
+            )
+            for config in "${config_files[@]}"; do
+              pilot_args+=(--config "$config")
+            done
+            bash v4-research/adapters/run-pilot-campaign.sh "${pilot_args[@]}"
+
+            if [[ "$run_confirmatory" -eq 1 ]]; then
+              local -a confirmatory_args=(
+                --adapter-dir "v4-research/adapters/$adapter"
+                --proxy-url "$proxy_url"
+                --origin-control-url "$control_url"
+                --proxy-image "$proxy_image"
+                --output-root "$output_root/confirmatory"
+              )
+              for config in "${config_files[@]}"; do
+                confirmatory_args+=(--config "$config")
+              done
+              bash v4-research/adapters/run-confirmatory-campaign.sh "${confirmatory_args[@]}"
+            fi
+
+            docker compose -f "$compose_file" logs --no-color > "$active_output/docker-compose.log"
+            docker compose -f "$compose_file" down -v
+            active_compose=""
+            active_output=""
+          }
+
+          run_adapter nginx \
+            http://127.0.0.1:8080 http://127.0.0.1:8089 nginx:1.30.8-alpine \
+            v4-research/adapters/nginx/artifacts/pilot/nginx \
+            http://127.0.0.1:8080/healthz http://127.0.0.1:8089/healthz -- \
+            compose.yaml nginx.conf
+
+          run_adapter nginx-tenant-keyed \
+            http://127.0.0.1:8080 http://127.0.0.1:8089 nginx:1.30.8-alpine \
+            v4-research/adapters/nginx-tenant-keyed/artifacts/pilot/nginx-tenant-keyed \
+            http://127.0.0.1:8080/healthz http://127.0.0.1:8089/healthz -- \
+            compose.yaml nginx.conf
+
+          identity_compose="v4-research/adapters/nginx-trusted-identity/compose.yaml"
+          identity_output="v4-research/adapters/nginx-trusted-identity/artifacts/pilot/I03-spoofed-tenant"
+          active_compose="$identity_compose"
+          active_output="$identity_output"
+          docker compose -f "$identity_compose" config --quiet
+          docker compose -f "$identity_compose" build
+          docker compose -f "$identity_compose" up -d
+          identity_ready=0
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null &&
+               curl --fail --silent http://127.0.0.1:8089/healthz >/dev/null; then
+              identity_ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$identity_ready" -ne 1 ]]; then
+            docker compose -f "$identity_compose" ps
+            docker compose -f "$identity_compose" logs
+            exit 1
+          fi
+          bash v4-research/adapters/run-trusted-identity-pilot.sh
+
+          for matrix_scenario in \
+            I01-honest-same-tenant-trusted-identity.example.yaml \
+            I02-honest-cross-tenant-trusted-identity.example.yaml \
+            I04-spoofed-plan-trusted-identity.example.yaml; do
+            scenario_path="v4-research/research/phase-1/examples/$matrix_scenario"
+            scenario_id="${matrix_scenario%%-*}"
+            output_dir="v4-research/adapters/nginx-trusted-identity/artifacts/pilot/$scenario_id"
+            bash v4-research/adapters/run-trusted-identity-matrix-cell.sh "$scenario_path" "$output_dir"
+          done
+          docker compose -f "$identity_compose" logs --no-color > "$identity_output/docker-compose.log"
+          docker compose -f "$identity_compose" down -v
+          active_compose=""
+          active_output=""
+
+          run_adapter nginx-tenant-plan-keyed \
+            http://127.0.0.1:8080 http://127.0.0.1:8089 nginx:1.30.8-alpine \
+            v4-research/adapters/nginx-tenant-plan-keyed/artifacts/pilot/nginx-tenant-plan-keyed \
+            http://127.0.0.1:8080/healthz http://127.0.0.1:8089/healthz -- \
+            compose.yaml nginx.conf
+
+          run_adapter squid \
+            http://127.0.0.1:3128 http://127.0.0.1:8099 ubuntu/squid:7.2-26.04_stable \
+            v4-research/adapters/squid/artifacts/pilot/squid \
+            http://127.0.0.1:3128/healthz http://127.0.0.1:8099/healthz -- \
+            compose.yaml squid.conf
+
+          run_adapter trickster \
+            http://127.0.0.1:8480 http://127.0.0.1:8189 ghcr.io/trickstercache/trickster:2.2.0 \
+            v4-research/adapters/trickster/artifacts/pilot/trickster-basic \
+            http://127.0.0.1:8480/healthz http://127.0.0.1:8482/healthz http://127.0.0.1:8189/healthz -- \
+            compose.yaml trickster-basic.yaml
+
+          run_adapter squid-storeid \
+            http://127.0.0.1:3128 http://127.0.0.1:8099 ubuntu/squid:7.2-26.04_stable \
+            v4-research/adapters/squid-storeid/artifacts/pilot/squid-storeid \
+            http://127.0.0.1:3128/healthz http://127.0.0.1:8099/healthz -- \
+            compose.yaml squid.conf store-id-helper.sh
+
+
+          run_adapter trickster \
+            http://127.0.0.1:8482 http://127.0.0.1:8189 ghcr.io/trickstercache/trickster:2.2.0 \
+            v4-research/adapters/trickster/artifacts/pilot/trickster-progressive \
+            http://127.0.0.1:8480/healthz http://127.0.0.1:8482/healthz http://127.0.0.1:8189/healthz -- \
+            compose.yaml trickster-progressive.yaml
+
+      - name: Upload pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remnant-v4-research-pilot-evidence
+          path: v4-research/adapters/**/artifacts/pilot/
+          if-no-files-found: warn
+          retention-days: 30

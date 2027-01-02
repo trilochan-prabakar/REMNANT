@@ -1,0 +1,46 @@
+name: REMNANT V4 Research Python Analysis
+
+on:
+  push:
+    paths:
+      - "v4-research/analysis-python/**"
+      - "v4-research/research/phase-1/**"
+      - "v4-research/adapters/run-campaign.sh"
+      - "v4-research/adapters/run-pilot-campaign.sh"
+      - ".github/workflows/remnant-v4-research-analysis-python.yml"
+  pull_request:
+    paths:
+      - "v4-research/analysis-python/**"
+      - "v4-research/research/phase-1/**"
+      - ".github/workflows/remnant-v4-research-analysis-python.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v4-research/analysis-python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: v4-research/analysis-python/pyproject.toml
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Ruff
+        run: ruff check remnant_analysis tests
+      - name: Tests
+        run: pytest
+      - name: Validate campaign launcher
+        working-directory: .
+        run: |
+          bash -n v4-research/adapters/run-campaign.sh
+          bash v4-research/adapters/run-campaign.sh --help
+          bash -n v4-research/adapters/run-pilot-campaign.sh
+          bash v4-research/adapters/run-pilot-campaign.sh --help

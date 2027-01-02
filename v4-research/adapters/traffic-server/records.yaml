@@ -1,0 +1,24 @@
+# ATS 10.2.1 read-while-writer treatment.
+# Open-read-retry remains disabled here and is tested independently in
+# records-open-read-retry.yaml.
+records:
+  cache:
+    enable_read_while_writer: 1
+    max_doc_size: 0
+    read_while_writer:
+      max_retries: 10
+    read_while_writer_retry:
+      delay: 50
+  http:
+    background_fill_active_timeout: 0
+    background_fill_completed_threshold: 0.0
+    cache:
+      max_open_read_retries: -1
+      open_read_retry_time: 50
+      open_write_fail_action: 5
+  log:
+    logging_enabled: 2
+  reverse_proxy:
+    enabled: 1
+  url_remap:
+    remap_required: 1

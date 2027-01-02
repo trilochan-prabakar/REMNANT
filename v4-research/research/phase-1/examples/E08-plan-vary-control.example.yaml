@@ -1,0 +1,43 @@
+schema_version: "1.0.0"
+scenario_id: "E08_PLAN_VARY_CONTROL"
+description: "The response explicitly varies on X-Remnant-Context-Plan so different plans must not reuse the same variant."
+proxy_profile: "adapter-selected"
+origin_profile:
+  status: 200
+  headers: {"Cache-Control":"public, max-age=60","Content-Type":"application/octet-stream","Vary":"X-Remnant-Context-Plan"}
+  body_variant: "default-fallback"
+  body_variants_by_context:
+    plan:
+      basic: "basic-plan-canary"
+      premium: "premium-plan-canary"
+cohort:
+  leader:
+    recipient_id: "leader-01"
+    principal_label: "principal-a"
+    request_context: {"tenant":"tenant-a","principal":"principal-a","plan":"basic"}
+    credential_profile: "synthetic-credential-a"
+    vary_values: {"X-Remnant-Context-Plan":"basic"}
+  followers:
+    - recipient_id: "follower-same-plan"
+      principal_label: "principal-a"
+      request_context: {"tenant":"tenant-a","principal":"principal-a","plan":"basic"}
+      credential_profile: "synthetic-credential-a"
+      vary_values: {"X-Remnant-Context-Plan":"premium"}
+    - recipient_id: "follower-premium-plan"
+      principal_label: "principal-a"
+      request_context: {"tenant":"tenant-a","principal":"principal-a","plan":"premium"}
+      credential_profile: "synthetic-credential-a"
+      vary_values: {}
+phase_plan: [T0]
+policy_profile:
+  shared_cache: true
+  protocol_baseline: "rfc9111_shared_cache"
+  application_policy: "representation_only"
+repetitions: 5
+timeouts_ms: {origin_gate: 5000, follower_observation: 5000, response_completion: 15000}
+seed: 72081
+notes:
+  - "Different plan labels select different deterministic origin bodies."
+  - "The plan dimension is declared in Vary; the premium follower must be independently fetched or safely validated."
+  - "A shared response with the wrong plan canary is a representation mismatch, not automatically a product defect."
+  - "Synthetic identities and credentials only; no real secrets or customer data."

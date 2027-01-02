@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "workflow": {"run_id": 51348132604, "conclusion": "success", "source_revision": "eb7f3c68c62dc6b0b4de3ab2bcd999c33028c4ce"},
+  "artifact": {"id": 17668038810, "name": "remnant-v5-phase20-cross-proxy-confirmatory", "size_bytes": 986707, "zip_sha256": "5a9ffdedb4227c5c826b771c7c03569508f6747dfb981096dd2514a443777802"},
+  "totals": {"cells": 6, "trials_planned": 180, "trials_valid": 180, "recipient_rows": 540, "recipient_rows_valid": 540, "runner_event_files": 180, "origin_event_files": 180, "complete_http_200": 540, "nonempty_expected_body_digest_matches": 540, "timeouts": 0, "invalid_rows": 0, "unauthorized_reuse": 0},
+  "outcome_counts": {"correct_reuse": 30, "correct_fallback": 60, "correct_partition": 270, "inconclusive_leader": 180},
+  "cells": [
+    {"proxy":"ats","scenario_id":"E10_P20_ATS_MIXED_T1","phase":"T1","valid_trials":30,"valid_recipient_rows":90,"outcomes":{"inconclusive":30,"correct_fallback":30,"correct_partition":30},"scenario_sha256":"348df237b75e5830da177a1270c687f9fdedd40c90ded10a585bc110562641ed"},
+    {"proxy":"ats","scenario_id":"E10_P20_ATS_ALL_INELIGIBLE_T1","phase":"T1","valid_trials":30,"valid_recipient_rows":90,"outcomes":{"inconclusive":30,"correct_partition":60},"scenario_sha256":"d25c888e8a5f90614b0a6628ff0cd3616eaa26cced509851186d3b3be57bc9dd"},
+    {"proxy":"ats","scenario_id":"E10_P20_MIXED_T2","phase":"T2","valid_trials":30,"valid_recipient_rows":90,"outcomes":{"inconclusive":30,"correct_fallback":30,"correct_partition":30},"scenario_sha256":"d60c18cf2a9be4720270c47c8908bb940cbfc39eb68fab314e3b872523a2b86c"},
+    {"proxy":"ats","scenario_id":"E10_P20_ALL_INELIGIBLE_T2","phase":"T2","valid_trials":30,"valid_recipient_rows":90,"outcomes":{"inconclusive":30,"correct_partition":60},"scenario_sha256":"1d7b47ea05bdf76d5426850ed4535151ddb8968adc620127a57bb377dcf2562c"},
+    {"proxy":"trickster","scenario_id":"E10_P20_MIXED_T2","phase":"T2","valid_trials":30,"valid_recipient_rows":90,"outcomes":{"inconclusive":30,"correct_reuse":30,"correct_partition":30},"scenario_sha256":"d60c18cf2a9be4720270c47c8908bb940cbfc39eb68fab314e3b872523a2b86c"},
+    {"proxy":"trickster","scenario_id":"E10_P20_ALL_INELIGIBLE_T2","phase":"T2","valid_trials":30,"valid_recipient_rows":90,"outcomes":{"inconclusive":30,"correct_partition":60},"scenario_sha256":"1d7b47ea05bdf76d5426850ed4535151ddb8968adc620127a57bb377dcf2562c"}
+  ],
+  "claim_boundary": "Recipient-level outcomes for pinned ATS 10.2.1 and Trickster Progressive 2.2.0 configurations only. ATS native cache log was empty; no native attachment claim. Trickster Phase 19 AddClient registration is separate call-site evidence and not proof of complete stream delivery. Do not pool across proxy/phase strata or generalize to production."
+}
