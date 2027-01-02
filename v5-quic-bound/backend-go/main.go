@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"flag"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -42,5 +41,4 @@ func main() {
 	})
 	log.Printf("%s backend listening on %s",*tenant,*addr)
 	log.Fatal(http.ListenAndServe(*addr,nil))
-	_ = fmt.Sprintf("%s",*tenant)
 }
