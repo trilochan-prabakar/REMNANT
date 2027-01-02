@@ -35,8 +35,9 @@ def evaluate(client,wire,gateway,backends,mode:str,concurrency:int,requests_per_
     if len({x.get("connection_instance_id") for x in routes})!=1:
         raise ValueError("gateway requests were not handled on one connection instance")
     backend_by_id={}
+    wanted=set(ids)
     for event in backends:
-        if event.get("type")=="backend_request_received":
+        if event.get("type")=="backend_request_received" and event.get("experiment_id") in wanted:
             backend_by_id.setdefault(event.get("experiment_id"),[]).append(event.get("tenant"))
     if set(backend_by_id)!=set(ids) or any(len(v)!=1 for v in backend_by_id.values()):
         raise ValueError("backend receipts are missing or duplicated")
