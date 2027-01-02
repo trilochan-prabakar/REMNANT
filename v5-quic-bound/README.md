@@ -10,7 +10,7 @@ QUIC-BOUND is an additive, isolated V5 research project in REMNANT. It evaluates
 - Repository isolation: branch `research/v5-quic-bound`, based on the immutable `v4.0.0` release commit.
 - Phase 0 implementation: Go HTTP/3 gateway, separate tenant backends, fail-closed Python oracle, local lab scripts, and GitHub Actions validation committed.
 - Go toolchain: 1.24, matching the pinned quic-go v0.59.0 module requirement.
-- Chromium CDP browser probe, TLS key logging, TShark HTTP/3 wire extraction, source-event collector, and end-to-end campaign runner are implemented. Their live CI execution is the current acceptance gate; no result is claimed until the complete campaign passes.
+- Chromium CDP browser probe, TLS key logging, TShark HTTP/3 wire extraction, source-event collector, and end-to-end baseline/fault campaign runner are implemented. The campaign must demonstrate a baseline `SAFE` result and detect an intentionally injected connection-scoped routing fault as `UNSAFE` before Phase 0 is accepted.
 
 ## Components
 
@@ -31,7 +31,7 @@ Requirements: Go 1.24+, OpenSSL, curl, and a Linux environment.
 3. The gateway listens on UDP port 8443; the two backend services listen on TCP ports 9001 and 9002.
 4. The default routing mode is `per-request-authority`. To exercise the intentionally unsafe connection-scoped fault in the isolated lab, set `QB_ROUTING_MODE=connection-scoped-fault`.
 
-The certificate is short-lived and lab-only. Never commit private keys, browser keylogs, raw NetLogs, or packet captures. For the complete Chromium + packet-capture campaign, run `bash v5-quic-bound/scripts/run-browser-campaign.sh` on Ubuntu 24.04 with Go 1.24, OpenSSL, tcpdump, TShark, and Playwright Chromium available.
+The certificate is short-lived and lab-only. Never commit private keys, browser keylogs, raw NetLogs, or packet captures. For the complete Chromium + packet-capture campaign, run `bash v5-quic-bound/scripts/run-browser-campaign.sh` on Ubuntu 24.04 with Go 1.24, OpenSSL, tcpdump, TShark, NSS certutil, and Playwright Chromium available. The campaign runs both the normal authority-routing baseline and a deliberately faulty connection-scoped routing mode; it requires `SAFE` for the baseline and `UNSAFE` for the injected fault.
 
 ## Oracle contract
 
