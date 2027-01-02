@@ -8,6 +8,7 @@ import argparse
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 FIELDS = [
@@ -34,7 +35,12 @@ def main() -> int:
     ]
     for field in FIELDS:
         command.extend(["-e", field])
-    result = subprocess.run(command, check=True, capture_output=True, text=True)
+    try:
+        result = subprocess.run(command, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as exc:
+        sys.stderr.write(exc.stderr or "")
+        sys.stderr.write(exc.stdout or "")
+        raise
     events = []
     for line in result.stdout.splitlines():
         parts = line.split("\t")
