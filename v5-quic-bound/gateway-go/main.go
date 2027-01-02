@@ -8,7 +8,6 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -46,7 +45,7 @@ func (r *recorder) emit(e event) {
 }
 
 func main() {
-	addr := flag.String("listen", ":8443", "UDP HTTP/3 and TCP HTTP/2 listen address")
+	addr := flag.String("listen", ":8443", "UDP listen address for HTTP/3")
 	cert := flag.String("cert", "certs/lab.pem", "TLS certificate")
 	key := flag.String("key", "certs/lab-key.pem", "TLS private key")
 	a := flag.String("tenant-a", "http://127.0.0.1:9001", "tenant A backend")
@@ -106,26 +105,6 @@ func main() {
 		}
 		proxy.ServeHTTP(w,r)
 	})
-
-	// HTTP/3 and HTTP/2 deliberately share the numeric port on separate UDP/TCP
-	// sockets. This makes protocol fallback a real negotiated transport control.
-	tcpTLS := &tls.Config{MinVersion:tls.VersionTLS12, NextProtos:[]string{"h2", "http/1.1"}}
-	tcpListener, err := net.Listen("tcp", *addr)
-	if err != nil { log.Fatal(err) }
-	tcpServer := &http.Server{
-		Handler: handler,
-		TLSConfig: tcpTLS,
-		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
-			id := fmt.Sprintf("qb-tcp-%06d", connSeq.Add(1))
-			rec.emit(event{Type:"gateway_connection_opened", ConnectionID:id, RemoteAddr:c.RemoteAddr().String()})
-			return context.WithValue(ctx, connKey{}, connInfo{ID:id, Remote:c.RemoteAddr().String()})
-		},
-	}
-	go func() {
-		tlsListener := tls.NewListener(tcpListener, tcpTLS)
-		if err := tcpServer.Serve(tlsListener); err != nil && !errors.Is(err,http.ErrServerClosed) { log.Printf("TCP TLS listener: %v",err) }
-	}()
-
 	tlsConf := &tls.Config{MinVersion:tls.VersionTLS13, NextProtos:[]string{http3.NextProtoH3}}
 	server := &http3.Server{
 		Addr:*addr, TLSConfig:tlsConf, Handler:handler,
@@ -136,6 +115,6 @@ func main() {
 			return context.WithValue(ctx, connKey{}, connInfo{ID:id, Remote:c.RemoteAddr().String()})
 		},
 	}
-	log.Printf("QUIC-BOUND HTTP/3 + HTTP/2 gateway listening on %s (routing=%s)", *addr, *mode)
+	log.Printf("QUIC-BOUND HTTP/3 gateway listening on %s (routing=%s)", *addr, *mode)
 	if err := server.ListenAndServeTLS(*cert,*key); err != nil && !errors.Is(err,http.ErrServerClosed) { log.Fatal(err) }
 }

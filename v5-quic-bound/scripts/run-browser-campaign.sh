@@ -78,6 +78,33 @@ sleep 1
 stop_capture
 cat "$ROOT/out/fresh-a-keylog.txt" "$ROOT/out/fresh-b-keylog.txt" > "$ROOT/out/chromium-fresh-keylog.txt"
 python "$ROOT/browser/capture_wire.py" --pcap "$ROOT/out/phase0-fresh.pcapng" --keylog "$ROOT/out/chromium-fresh-keylog.txt" --output "$ROOT/out/wire-fresh.jsonl"
+
+# Phase 1 controls: endpoint mismatch must create independent HTTP/3 sessions;
+# the mixed protocol case must negotiate HTTP/3 then HTTP/2, never coalescing.
+sudo tcpdump -i lo -U -w "$ROOT/out/phase1-endpoint.pcapng" 'udp port 8443' >/dev/null 2>&1 &
+CAPTURE_PID=$!
+sleep 1
+python "$ROOT/browser/phase1_controls.py" --output "$ROOT/out/phase1-controls.jsonl" \
+  --keylog "$ROOT/out/phase1-keylog.txt"
+sleep 1
+stop_capture
+python "$ROOT/browser/capture_wire.py" --pcap "$ROOT/out/phase1-endpoint.pcapng" \
+  --keylog "$ROOT/out/phase1-keylog.txt" --output "$ROOT/out/phase1-wire.jsonl"
+python - "$ROOT/out/phase1-controls.jsonl" "$ROOT/out/phase1-wire.jsonl" <<'PY'
+import json, sys
+controls=[json.loads(x) for x in open(sys.argv[1],encoding="utf-8") if x.strip()]
+wire=[json.loads(x) for x in open(sys.argv[2],encoding="utf-8") if x.strip()]
+results={x.get("control"):x.get("result") for x in controls if x.get("type")=="control_result"}
+if results.get("endpoint_mismatch")!="PASS" or results.get("http2_fallback")!="PASS":
+    raise SystemExit(f"Phase 1 browser controls failed: {results}")
+endpoint=[x for x in wire if x["experiment_id"].startswith("QBT-ENDPOINT-")]
+if len(endpoint)!=2 or len({x["connection_id"] for x in endpoint})!=2:
+    raise SystemExit(f"Phase 1 endpoint wire control did not prove distinct QUIC paths: {endpoint}")
+protocols=[x["protocol"] for x in controls if x.get("control")=="http2_fallback" and x["type"]=="browser_request"]
+if protocols != ["h3","h2"]:
+    raise SystemExit(f"Phase 1 HTTP/2 fallback mismatch: {protocols}")
+print("Phase 1 live controls passed: endpoint mismatch uses distinct h3 paths; fallback negotiates h2.")
+PY
 stop_gateway
 
 # Deliberate lab fault: pin the route to the first tenant on a reused connection.

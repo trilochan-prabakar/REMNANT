@@ -1,4 +1,4 @@
-name: QUIC-BOUND V5 — Phase 0
+name: QUIC-BOUND V5 — Phases 0-5
 
 on:
   push:
@@ -74,13 +74,13 @@ jobs:
           python -m pip install -e "v5-quic-bound/analysis-python[test]"
           python -m pip install -r v5-quic-bound/browser/requirements.txt
           python -m playwright install chromium
-      - name: Run actual Chromium HTTP/3 reuse campaign
+      - name: Run Chromium HTTP/3 reuse and Phase 1 negative-control campaign
         run: bash v5-quic-bound/scripts/run-browser-campaign.sh
-      - name: Upload sanitized Phase 0 decision and evidence summary
+      - name: Upload sanitized Phase 0-1 decision and evidence summary
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: quic-bound-phase0-evidence-summary
+          name: quic-bound-phase0-1-evidence-summary
           path: |
             v5-quic-bound/out/decisions.jsonl
             v5-quic-bound/out/decisions.jsonl
@@ -100,6 +100,9 @@ jobs:
             v5-quic-bound/out/chromium-netlog.json
             v5-quic-bound/out/phase0-safe.pcapng
             v5-quic-bound/out/phase0-fault.pcapng
+            v5-quic-bound/out/phase1-controls.jsonl
+            v5-quic-bound/out/phase1-wire.jsonl
+            v5-quic-bound/out/phase1-endpoint.pcapng
             v5-quic-bound/out/gateway-fault.log
           if-no-files-found: ignore
           retention-days: 14
