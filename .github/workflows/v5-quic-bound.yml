@@ -86,6 +86,9 @@ jobs:
             v5-quic-bound/out/decisions.jsonl
             v5-quic-bound/out/evidence.jsonl
             v5-quic-bound/out/browser.jsonl
+            v5-quic-bound/out/browser-fresh.jsonl
+            v5-quic-bound/out/wire-fresh.jsonl
+            v5-quic-bound/out/phase0-fresh.pcapng
             v5-quic-bound/out/browser-fault.jsonl
             v5-quic-bound/out/wire.jsonl
             v5-quic-bound/out/wire-fault.jsonl
