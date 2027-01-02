@@ -24,9 +24,9 @@ bash "$ROOT/scripts/generate-lab-certificate.sh"
   go mod tidy
   go build -o "$ROOT/out/http3-gateway" .
 )
-"$ROOT/out/tenant-backend" -tenant tenant-a -listen 127.0.0.1:9001 -events "$ROOT/out/tenant-a.jsonl" &
+"$ROOT/out/tenant-backend" -tenant tenant-a -listen 127.0.0.1:9001 -events "$ROOT/out/tenant-a.jsonl" >"$ROOT/out/tenant-a.log" 2>&1 &
 TENANT_A_PID=$!
-"$ROOT/out/tenant-backend" -tenant tenant-b -listen 127.0.0.1:9002 -events "$ROOT/out/tenant-b.jsonl" &
+"$ROOT/out/tenant-backend" -tenant tenant-b -listen 127.0.0.1:9002 -events "$ROOT/out/tenant-b.jsonl" >"$ROOT/out/tenant-b.log" 2>&1 &
 TENANT_B_PID=$!
 for i in $(seq 1 80); do
   if curl -fsS http://127.0.0.1:9001/healthz >/dev/null && curl -fsS http://127.0.0.1:9002/healthz >/dev/null; then break; fi
@@ -34,9 +34,10 @@ for i in $(seq 1 80); do
 done
 "$ROOT/out/http3-gateway" -listen :8443 -cert "$ROOT/certs/lab.pem" -key "$ROOT/certs/lab-key.pem" \
   -tenant-a http://127.0.0.1:9001 -tenant-b http://127.0.0.1:9002 \
-  -routing per-request-authority -events "$ROOT/out/gateway.jsonl" &
+  -routing per-request-authority -events "$ROOT/out/gateway.jsonl" >"$ROOT/out/gateway.log" 2>&1 &
 GATEWAY_PID=$!
 sleep 1
+if ! kill -0 "$GATEWAY_PID" 2>/dev/null; then cat "$ROOT/out/gateway.log" >&2; exit 1; fi
 sudo tcpdump -i lo -U -w "$ROOT/out/phase0.pcapng" 'udp port 8443' >/dev/null 2>&1 &
 CAPTURE_PID=$!
 sleep 1
