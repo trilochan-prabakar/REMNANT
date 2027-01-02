@@ -78,8 +78,18 @@ def classify_request(request_id: str, events: list[dict[str, Any]]) -> dict[str,
     prior_wire = [e for e in wire_pair if e.get("experiment_id") == prior_id]
     if len(prior_browser) != 1 or len(prior_wire) != 1 or prior_browser[0].get("connection_id") != browser_connection:
         return {"request_id": request_id, "outcome": "INCONCLUSIVE", "reason": "prior-origin browser and wire observations do not corroborate reuse"}
+    if r.get("authority", "").lower() != authority.lower() or r.get("expected_tenant") != expected:
+        return {"request_id": request_id, "outcome": "INCONCLUSIVE", "reason": "gateway route does not match browser authority and expected tenant"}
+    client_endpoint = f"{wire_event.get('client_ip')}:{wire_event.get('client_port')}"
+    gateway_connections = [e for e in events if kind(e) == "gateway_connection_opened" and e.get("remote_addr") == client_endpoint]
+    if len(gateway_connections) != 1:
+        return {"request_id": request_id, "outcome": "INCONCLUSIVE", "reason": "gateway connection cannot be independently linked to captured client endpoint"}
+    gateway_connection_id = gateway_connections[0].get("connection_instance_id")
+    prior_routes = [e for e in events if kind(e) == "gateway_route_selected" and e.get("experiment_id") == prior_id]
+    if not gateway_connection_id or r.get("connection_instance_id") != gateway_connection_id or len(prior_routes) != 1 or prior_routes[0].get("connection_instance_id") != gateway_connection_id:
+        return {"request_id": request_id, "outcome": "INCONCLUSIVE", "reason": "gateway connection and both origin route events do not corroborate one connection"}
     if received != expected:
-        return {"request_id": request_id, "outcome": "UNSAFE", "reason": "verified cross-origin HTTP/3 reuse reached an unintended tenant backend", "expected_tenant": expected, "actual_tenant": received, "browser_connection_id": browser_connection, "wire_connection_id": wire_connection, "stream_id": wire_event["stream_id"]}
+        return {"request_id": request_id, "outcome": "UNSAFE", "reason": "verified cross-origin HTTP/3 reuse reached an unintended tenant backend", "expected_tenant": expected, "actual_tenant": received, "browser_connection_id": browser_connection, "wire_connection_id": wire_connection, "gateway_connection_id": gateway_connection_id, "stream_id": wire_event["stream_id"]}
     return {"request_id": request_id, "outcome": "SAFE", "reason": "verified cross-origin HTTP/3 reuse reached expected tenant backend", "expected_tenant": expected, "actual_tenant": received, "browser_connection_id": browser_connection, "wire_connection_id": wire_connection, "stream_id": wire_event["stream_id"]}
 
 def classify_all(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
