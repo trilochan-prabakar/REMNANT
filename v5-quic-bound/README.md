@@ -10,7 +10,7 @@ QUIC-BOUND is an additive, isolated V5 research project in REMNANT. It evaluates
 - Repository isolation: branch `research/v5-quic-bound`, based on the immutable `v4.0.0` release commit.
 - Phase 0 implementation: Go HTTP/3 gateway, separate tenant backends, fail-closed Python oracle, local lab scripts, and GitHub Actions validation committed.
 - Go toolchain: 1.24, matching the pinned quic-go v0.59.0 module requirement.
-- **Phases 0–6 core evidence chain passed:** Chromium and aioquic HTTP/3 requests, decrypted packet evidence, cross-implementation proxies, ten-tenant routing, QUIC path migration, and concurrent safe/fault campaigns are implemented and validated. The final Python suite passed 33 tests. See the [Phase 6 results](../docs/QUIC-BOUND-V5-PHASE6-RESULTS.md) and [Phase 0 results](../docs/QUIC-BOUND-V5-PHASE0-RESULTS.md).
+- **Phases 0–7 core evidence chain is under validation:** Chromium and aioquic HTTP/3 requests, decrypted packet evidence, cross-implementation proxies, ten-tenant routing, QUIC path migration, and concurrent safe/fault campaigns are implemented and validated. Phase 7 adds isolated network impairment trials with a fail-closed evidence validator. See the [Phase 6 results](../docs/QUIC-BOUND-V5-PHASE6-RESULTS.md) and [Phase 0 results](../docs/QUIC-BOUND-V5-PHASE0-RESULTS.md).
 
 ## Components
 
@@ -67,3 +67,8 @@ Additional reproduction commands:
 - Ten-tenant baseline and injected-fault campaign: bash v5-quic-bound/scripts/run-multi-tenant-campaign.sh
 - Traefik HTTP/3 proxy campaign: bash v5-quic-bound/scripts/run-traefik-campaign.sh
 - Phase 6 concurrent safe/fault stress matrix: bash v5-quic-bound/scripts/run-phase6-stress.sh
+
+
+## Phase 7 — network impairment and resilience
+
+Phase 7 adds eight isolated safe/fault trials across delay+jitter, packet loss, packet reordering, and bandwidth-rate profiles. Client and server run in dedicated network namespaces joined by veth interfaces; tc netem is scoped to those interfaces only. The campaign correlates HTTP/3 client, decrypted wire, gateway, and backend evidence under each impairment profile. See [Phase 7 methodology](../docs/QUIC-BOUND-V5-PHASE7-RESULTS.md). Results are pending CI validation.
