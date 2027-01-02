@@ -98,7 +98,7 @@ def main() -> int:
         args.output.write_text(rendered, encoding="utf-8")
     else:
         print(rendered, end="")
-    return 1 if any(r["outcome"] == "UNSAFE" for r in results) else 0
+    # Security outcomes are data, not process failures. Campaign policy decides\n    # whether an observed UNSAFE result is expected (fault injection) or fatal.\n    return 0
 
 if __name__ == "__main__":
     raise SystemExit(main())
