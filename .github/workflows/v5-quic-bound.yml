@@ -89,5 +89,6 @@ jobs:
             v5-quic-bound/out/tenant-a.log
             v5-quic-bound/out/tenant-b.log
             v5-quic-bound/out/chromium-netlog.json
+            v5-quic-bound/out/phase0.pcapng
           if-no-files-found: ignore
           retention-days: 14
