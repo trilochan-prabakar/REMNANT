@@ -42,9 +42,9 @@ async def run(args):
         records=[]
         async with connect("127.0.0.1",args.port,configuration=config,create_protocol=H3ProbeProtocol) as client:
             for tenant in tenants:
-                exp=f"QBT-AIOQUIC-{tenant.upper()}-0001"
+                exp=f"QBT-{args.run_label}-{tenant.upper()}-0001"
                 body=await client.get(f"{tenant}.lab.test:{args.port}",exp)
-                if body.get("experiment_id")!=exp or body.get("tenant")!=tenant:
+                if body.get("experiment_id")!=exp or (not args.allow_wrong_tenant and body.get("tenant")!=tenant):
                     raise RuntimeError(f"wrong tenant response for {exp}: {body}")
                 records.append({"type":"independent_client_request","experiment_id":exp,"authority":f"{tenant}.lab.test:{args.port}","expected_tenant":tenant,"response_tenant":body.get("tenant"),"protocol":"h3","connection_scope":"same_aioquic_connection"})
         args.output.parent.mkdir(parents=True,exist_ok=True)
@@ -58,6 +58,8 @@ def main():
     ap.add_argument("--keylog",type=Path,required=True)
     ap.add_argument("--output",type=Path,required=True)
     ap.add_argument("--tenant-count",type=int,default=2,choices=[2,3,5,10])
+    ap.add_argument("--run-label",default="AIOQUIC")
+    ap.add_argument("--allow-wrong-tenant",action="store_true")
     asyncio.run(run(ap.parse_args()))
 
 if __name__=="__main__": main()

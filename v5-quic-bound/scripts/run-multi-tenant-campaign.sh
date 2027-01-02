@@ -67,3 +67,41 @@ for letter in "abcdefghij":
   raise SystemExit(f"backend receipt missing or wrong for {expected}")
 print("Ten-tenant same-connection routing experiment passed with independent wire and backend corroboration.")
 PY
+# Repeat with the intentionally unsafe connection-scoped routing mode.
+"$OUT/gateway" -listen :8443 -cert "$ROOT/certs/multi.pem" -key "$ROOT/certs/multi-key.pem" \
+  -tenant-map "$ROOT/config/tenants-10.example.json" -routing connection-scoped-fault \
+  -events "$OUT/gateway-fault.jsonl" >"$OUT/gateway-fault.log" 2>&1 &
+GATEWAY_PID=$!
+sleep 1
+sudo tcpdump -i lo -U -w "$OUT/tenants-10-fault.pcapng" 'udp port 8443' >/dev/null 2>&1 &
+CAPTURE_PID=$!
+sleep 1
+python "$ROOT/browser/aioquic_probe.py" --port 8443 --tenant-count 10 --run-label AIOQUIC-FAULT \
+  --allow-wrong-tenant --cert "$ROOT/certs/multi.pem" --keylog "$OUT/aioquic-fault-keylog.txt" \
+  --output "$OUT/aioquic-fault-browser.jsonl"
+sleep 1
+stop_capture
+kill "$GATEWAY_PID" 2>/dev/null || true
+wait "$GATEWAY_PID" 2>/dev/null || true
+GATEWAY_PID=""
+python "$ROOT/browser/capture_wire.py" --pcap "$OUT/tenants-10-fault.pcapng" \
+  --keylog "$OUT/aioquic-fault-keylog.txt" --output "$OUT/wire-fault.jsonl"
+python - "$OUT/aioquic-fault-browser.jsonl" "$OUT/wire-fault.jsonl" "$OUT/gateway-fault.jsonl" "$OUT" <<'PY'
+import json,sys
+from pathlib import Path
+browser=[json.loads(x) for x in open(sys.argv[1],encoding="utf-8") if x.strip()]
+wire=[json.loads(x) for x in open(sys.argv[2],encoding="utf-8") if x.strip()]
+gateway=[json.loads(x) for x in open(sys.argv[3],encoding="utf-8") if x.strip()]
+out=Path(sys.argv[4])
+if len(browser)!=10 or len(wire)!=10: raise SystemExit("fault campaign did not produce ten client and wire events")
+if len({x["connection_id"] for x in wire})!=1: raise SystemExit("fault requests did not share one QUIC path")
+routes=[x for x in gateway if x.get("type")=="gateway_route_selected"]
+if len(routes)!=10 or any(x.get("selected_tenant")!="tenant-a" for x in routes): raise SystemExit("connection-scoped fault did not pin all requests to tenant A")
+for letter in "bcdefghij":
+ tenant=f"tenant-{letter}"
+ rid=f"QBT-AIOQUIC-FAULT-{tenant.upper()}-0001"
+ receipts=[json.loads(x) for x in open(out/"tenant-a.jsonl",encoding="utf-8") if x.strip()]
+ if not any(x.get("experiment_id")==rid and x.get("tenant")=="tenant-a" for x in receipts):
+  raise SystemExit(f"wrong-tenant backend receipt missing for {rid}")
+print("Ten-tenant injected fault passed: nine follower authorities were delivered to tenant A.")
+PY
