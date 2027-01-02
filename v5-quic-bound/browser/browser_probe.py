@@ -15,6 +15,7 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=8443)
     parser.add_argument("--output", type=Path, default=Path("out/browser.jsonl"))
     parser.add_argument("--netlog", type=Path, default=Path("out/chromium-netlog.json"))
+    parser.add_argument("--keylog", type=Path, default=Path("out/chromium-keylog.txt"))
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     records: list[dict] = []
@@ -25,6 +26,7 @@ def main() -> int:
             "--host-resolver-rules=MAP tenant-a.lab.test 127.0.0.1, MAP tenant-b.lab.test 127.0.0.1",
             "--ignore-certificate-errors",
             f"--log-net-log={args.netlog.resolve()}",
+            f"--ssl-key-log-file={args.keylog.resolve()}",
             "--net-log-capture-mode=Everything",
         ])
         context = browser.new_context(ignore_https_errors=True)
@@ -55,7 +57,7 @@ def main() -> int:
                 "authority": f"{tenant}.lab.test:{args.port}",
                 "expected_tenant": tenant,
                 "protocol": cdp_response.get("protocol"),
-                "connection_id": str(cdp_response.get("connectionId")),
+                "connection_id": str(cdp_response.get("connectionId")) if cdp_response.get("connectionId") is not None else None,
                 "remote_ip": cdp_response.get("remoteIPAddress"),
                 "remote_port": cdp_response.get("remotePort"),
                 "response_tenant": body.get("tenant"),
@@ -66,11 +68,12 @@ def main() -> int:
                 "tenant": body.get("tenant"),
             })
         first, second = records[0], records[2]
-        if first.get("protocol") == "h3" and second.get("protocol") == "h3" and first.get("connection_id") == second.get("connection_id"):
+        if first.get("protocol") == "h3" and second.get("protocol") == "h3" and first.get("connection_id") not in (None, "None", "") and first.get("connection_id") == second.get("connection_id"):
             records.append({
                 "type": "browser_existing_session_reuse",
                 "experiment_id": second["experiment_id"],
                 "connection_id": second["connection_id"],
+                "prior_experiment_id": first["experiment_id"],
                 "basis": "Chromium CDP Network.responseReceived: same h3 connectionId across distinct origins",
             })
         else:
