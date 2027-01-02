@@ -10,7 +10,7 @@ QUIC-BOUND is an additive, isolated V5 research project in REMNANT. It evaluates
 - Repository isolation: branch `research/v5-quic-bound`, based on the immutable `v4.0.0` release commit.
 - Phase 0 implementation: Go HTTP/3 gateway, separate tenant backends, fail-closed Python oracle, local lab scripts, and GitHub Actions validation committed.
 - Go toolchain: 1.24, matching the pinned quic-go v0.59.0 module requirement.
-- Browser NetLog and decrypted wire evidence adapters remain the end-to-end integration gate. No real-browser coalescing result or end-to-end security result is claimed yet.
+- Chromium CDP browser probe, TLS key logging, TShark HTTP/3 wire extraction, source-event collector, and end-to-end campaign runner are implemented. Their live CI execution is the current acceptance gate; no result is claimed until the complete campaign passes.
 
 ## Components
 
@@ -18,7 +18,7 @@ QUIC-BOUND is an additive, isolated V5 research project in REMNANT. It evaluates
 |---|---|---|
 | HTTP/3 gateway | Go / quic-go | HTTP/3 ingress, connection-instance correlation, per-request routing and explicit fault mode |
 | Tenant backends | Go | Independent tenant receipt evidence and response identity |
-| Evidence oracle | Python | Fail-closed deterministic request-level classification |
+| Browser probe | Python / Chromium CDP | Real HTTP/3 protocol and connection-ID observation across two origins |\n| Wire adapter | Python / TShark | Decrypted HTTP/3 authority, stream ID, QUIC CID and endpoint evidence |\n| Evidence collector | Python | Append-only source stream collation |\n| Evidence oracle | Python | Fail-closed deterministic request-level classification |
 | Lab scripts | Bash | Short-lived SAN certificate and local lab startup |
 | CI | GitHub Actions | Go build/vet/test and Python oracle tests |
 
@@ -31,7 +31,7 @@ Requirements: Go 1.24+, OpenSSL, curl, and a Linux environment.
 3. The gateway listens on UDP port 8443; the two backend services listen on TCP ports 9001 and 9002.
 4. The default routing mode is `per-request-authority`. To exercise the intentionally unsafe connection-scoped fault in the isolated lab, set `QB_ROUTING_MODE=connection-scoped-fault`.
 
-The certificate is short-lived and lab-only. Never commit private keys, browser keylogs, raw NetLogs, or packet captures.
+The certificate is short-lived and lab-only. Never commit private keys, browser keylogs, raw NetLogs, or packet captures. For the complete Chromium + packet-capture campaign, run `bash v5-quic-bound/scripts/run-browser-campaign.sh` on Ubuntu 24.04 with Go 1.24, OpenSSL, tcpdump, TShark, and Playwright Chromium available.
 
 ## Oracle contract
 
