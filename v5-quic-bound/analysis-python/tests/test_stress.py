@@ -8,10 +8,11 @@ def sample(mode="safe",requests_per_tenant=1,concurrency=10):
         actual="tenant-a" if mode=="fault" else tenant
         client.append({"experiment_id":rid,"expected_tenant":tenant,"response_tenant":actual,
             "protocol":"h3","connection_scope":"one_quic_connection","latency_ms":float(n+1),"observed_peak_concurrency":min(concurrency,10*requests_per_tenant)})
-        wire.append({"experiment_id":rid,"connection_id":"one-path","stream_id":n*4})
+        wire.append({"experiment_id":rid,"authority":tenant+".lab.test:8443","client_ip":"127.0.0.1","client_port":50000,"connection_id":"one-path","stream_id":n*4})
         gateway.append({"type":"gateway_route_selected","experiment_id":rid,
             "connection_instance_id":"one-connection","selected_tenant":actual})
         backends.append({"type":"backend_request_received","experiment_id":rid,"tenant":actual})
+    gateway.insert(0,{"type":"gateway_connection_opened","connection_instance_id":"one-connection","remote_addr":"127.0.0.1:50000"})
     return client,wire,gateway,backends
 
 def test_safe_concurrent_evidence_passes():

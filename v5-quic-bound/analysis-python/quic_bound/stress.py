@@ -37,6 +37,18 @@ def evaluate(client,wire,gateway,backends,mode:str,concurrency:int,requests_per_
         raise ValueError("gateway route evidence is incomplete or duplicated")
     if len({x.get("connection_instance_id") for x in routes})!=1:
         raise ValueError("gateway requests were not handled on one connection instance")
+    gateway_connection_id=routes[0].get("connection_instance_id")
+    opened=[x for x in gateway if x.get("type")=="gateway_connection_opened" and x.get("connection_instance_id")==gateway_connection_id]
+    if len(opened)!=1:
+        raise ValueError("route connection does not have exactly one gateway connection-open event")
+    wire_by_id={x["experiment_id"]:x for x in wire}
+    for row in client:
+        packet=wire_by_id[row["experiment_id"]]
+        if packet.get("authority","").lower()!=row.get("authority","").lower():
+            raise ValueError(f"wire authority mismatch for {row['experiment_id']}")
+        endpoint=f"{packet.get('client_ip')}:{packet.get('client_port')}"
+        if opened[0].get("remote_addr")!=endpoint:
+            raise ValueError("gateway connection-open endpoint does not match decrypted wire endpoint")
     backend_by_id={}
     wanted=set(ids)
     for event in backends:
