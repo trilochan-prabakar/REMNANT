@@ -33,6 +33,7 @@ type event struct {
 	ExpectedTenant string `json:"expected_tenant,omitempty"`
 	SelectedTenant string `json:"selected_tenant,omitempty"`
 	Upstream string `json:"upstream,omitempty"`
+	RemoteAddr string `json:"remote_addr,omitempty"`
 	Error string `json:"error,omitempty"`
 }
 
@@ -108,7 +109,7 @@ func main() {
 		QUICConfig:&quic.Config{MaxIdleTimeout:30*time.Second, KeepAlivePeriod:10*time.Second},
 		ConnContext:func(ctx context.Context, c *quic.Conn) context.Context {
 			id := fmt.Sprintf("qb-conn-%06d", connSeq.Add(1))
-			rec.emit(event{Type:"gateway_connection_opened", ConnectionID:id, Upstream:c.RemoteAddr().String()})
+			rec.emit(event{Type:"gateway_connection_opened", ConnectionID:id, RemoteAddr:c.RemoteAddr().String()})
 			return context.WithValue(ctx, connKey{}, connInfo{ID:id, Remote:c.RemoteAddr().String()})
 		},
 	}
