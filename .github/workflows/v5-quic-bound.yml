@@ -73,7 +73,7 @@ jobs:
         run: |
           python -m pip install -e "v5-quic-bound/analysis-python[test]"
           python -m pip install -r v5-quic-bound/browser/requirements.txt
-          python -m playwright install --with-deps chromium
+          python -m playwright install chromium
       - name: Run actual Chromium HTTP/3 reuse campaign
         run: bash v5-quic-bound/scripts/run-browser-campaign.sh
       - name: Upload sanitized Phase 0 decision and evidence summary
