@@ -107,6 +107,9 @@ jobs:
             v5-quic-bound/out/caddy-wire.jsonl
             v5-quic-bound/out/caddy.log
             v5-quic-bound/out/phase3-caddy.pcapng
+            v5-quic-bound/out/aioquic-browser.jsonl
+            v5-quic-bound/out/aioquic-wire.jsonl
+            v5-quic-bound/out/phase2-aioquic.pcapng
             v5-quic-bound/out/qlog/**
             v5-quic-bound/out/*.lifecycle.jsonl
             v5-quic-bound/out/gateway-fault.log

@@ -107,6 +107,28 @@ if protocols != ["h3","h2"]:
     raise SystemExit(f"Phase 1 HTTP/2 fallback mismatch: {protocols}")
 print("Phase 1 live controls passed: endpoint mismatch uses distinct h3 paths; fallback negotiates h2.")
 PY
+# Independent HTTP/3 client adapter: same connection, distinct authorities.
+sudo tcpdump -i lo -U -w "$ROOT/out/phase2-aioquic.pcapng" 'udp port 8443' >/dev/null 2>&1 &
+CAPTURE_PID=$!
+sleep 1
+python "$ROOT/browser/aioquic_probe.py" --port 8443 --cert "$ROOT/certs/lab.pem" \
+  --keylog "$ROOT/out/aioquic-keylog.txt" --output "$ROOT/out/aioquic-browser.jsonl"
+sleep 1
+stop_capture
+python "$ROOT/browser/capture_wire.py" --pcap "$ROOT/out/phase2-aioquic.pcapng" \
+  --keylog "$ROOT/out/aioquic-keylog.txt" --output "$ROOT/out/aioquic-wire.jsonl"
+python - "$ROOT/out/aioquic-browser.jsonl" "$ROOT/out/aioquic-wire.jsonl" <<'PY'
+import json,sys
+browser=[json.loads(x) for x in open(sys.argv[1],encoding="utf-8") if x.strip()]
+wire=[json.loads(x) for x in open(sys.argv[2],encoding="utf-8") if x.strip()]
+if len(browser)!=2 or len(wire)!=2:
+ raise SystemExit(f"aioquic evidence incomplete: browser={len(browser)} wire={len(wire)}")
+if {x["experiment_id"] for x in browser}!={x["experiment_id"] for x in wire}:
+ raise SystemExit("aioquic request IDs do not correlate with decrypted HTTP/3 wire evidence")
+if len({x["connection_id"] for x in wire})!=1:
+ raise SystemExit("aioquic requests did not share one observed QUIC path")
+print("Phase 2 aioquic adapter passed: independent client sent two authorities over one QUIC path.")
+PY
 stop_gateway
 
 
