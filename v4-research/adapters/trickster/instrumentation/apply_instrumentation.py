@@ -156,9 +156,11 @@ func clonePCFResponseHeader(resp *http.Response) *http.Response {
 		return nil
 	}
 	copy := *resp
-	copy.Header = make(http.Header, len(resp.Header))
-	for key, values := range resp.Header {
-		copy.Header[key] = append([]string(nil), values...)
+	if resp.Header != nil {
+		copy.Header = make(http.Header, len(resp.Header))
+		for key, values := range resp.Header {
+			copy.Header[key] = append([]string(nil), values...)
+		}
 	}
 	return &copy
 }
@@ -190,12 +192,7 @@ pcf = replace_once(
 	return clonePCFResponseHeader(pcf.resp)
 }''',
 '''func (pcf *progressiveCollapseForwarder) GetResp() *http.Response {
-	resp := *pcf.resp
-	resp.Header = make(http.Header, len(pcf.resp.Header))
-	for key, values := range pcf.resp.Header {
-		resp.Header[key] = append([]string(nil), values...)
-	}
-	return &resp
+	return clonePCFResponseHeader(pcf.resp)
 }''',
     "enforce independent recipient header ownership",
 )
