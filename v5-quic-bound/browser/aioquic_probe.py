@@ -20,7 +20,7 @@ class H3ProbeProtocol(QuicConnectionProtocol):
         path=f"/probe?qb_id={experiment_id}"
         self.http.send_headers(stream_id,[(b":method",b"GET"),(b":scheme",b"https"),(b":authority",authority.encode()),(b":path",path.encode()),(b"cache-control",b"no-store")])
         self.http.send_data(stream_id,b"",end_stream=True)
-        await self.transmit()
+        self.transmit()
         headers=[]; body=bytearray(); ended=False
         while not ended:
             event=await asyncio.wait_for(self.events.get(),timeout=10)
