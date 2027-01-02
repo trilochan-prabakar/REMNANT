@@ -4,6 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$ROOT/out"
 chmod 700 "$ROOT/out"
 cleanup() {
+  docker rm -f qb-caddy >/dev/null 2>&1 || true
   for pid in "${CAPTURE_PID:-}" "${GATEWAY_PID:-}" "${TENANT_A_PID:-}" "${TENANT_B_PID:-}"; do
     if [[ -n "$pid" ]]; then sudo kill "$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true; fi
   done
@@ -106,6 +107,53 @@ if protocols != ["h3","h2"]:
 print("Phase 1 live controls passed: endpoint mismatch uses distinct h3 paths; fallback negotiates h2.")
 PY
 stop_gateway
+
+
+# Phase 3 first independent proxy adapter: Caddy HTTP/3 reverse proxy.
+# This is a live interoperability smoke test; backend/browser/wire evidence is
+# retained. Full cross-proxy oracle correlation is not inferred from this alone.
+cat > "$ROOT/out/Caddyfile" <<'CADDY'
+{
+  servers {
+    protocols h1 h2 h3
+  }
+}
+:8444 {
+  tls /certs/lab.pem /certs/lab-key.pem
+  log {
+    output file /logs/caddy-access.json
+    format json
+  }
+  @tenantA host tenant-a.lab.test
+  handle @tenantA {
+    reverse_proxy 127.0.0.1:9001
+  }
+  @tenantB host tenant-b.lab.test
+  handle @tenantB {
+    reverse_proxy 127.0.0.1:9002
+  }
+}
+CADDY
+docker run -d --name qb-caddy --network host \
+  -v "$ROOT/out/Caddyfile:/etc/caddy/Caddyfile:ro" \
+  -v "$ROOT/certs:/certs:ro" -v "$ROOT/out:/logs" \
+  caddy:2.10.0 run --config /etc/caddy/Caddyfile >/dev/null
+for i in $(seq 1 40); do
+  if curl -kfsS --resolve tenant-a.lab.test:8444:127.0.0.1 https://tenant-a.lab.test:8444/healthz >/dev/null; then break; fi
+  sleep 0.25
+done
+sudo tcpdump -i lo -U -w "$ROOT/out/phase3-caddy.pcapng" 'udp port 8444' >/dev/null 2>&1 &
+CAPTURE_PID=$!
+sleep 1
+python "$ROOT/browser/browser_probe.py" --port 8444 --run-label CADDY \
+  --output "$ROOT/out/caddy-browser.jsonl" --netlog "$ROOT/out/caddy-netlog.json" \
+  --keylog "$ROOT/out/caddy-keylog.txt"
+sleep 1
+stop_capture
+python "$ROOT/browser/capture_wire.py" --port 8444 --pcap "$ROOT/out/phase3-caddy.pcapng" \
+  --keylog "$ROOT/out/caddy-keylog.txt" --output "$ROOT/out/caddy-wire.jsonl"
+docker logs qb-caddy > "$ROOT/out/caddy.log" 2>&1 || true
+docker rm -f qb-caddy >/dev/null
 
 # Deliberate lab fault: pin the route to the first tenant on a reused connection.
 # The same browser/wire proof must be present before the oracle may say UNSAFE.

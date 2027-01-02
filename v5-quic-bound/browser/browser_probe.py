@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8443)
-    parser.add_argument("--run-label", default="SAFE", choices=["SAFE", "FAULT"])
+    parser.add_argument("--run-label", default="SAFE", choices=["SAFE", "FAULT", "CADDY"])
     parser.add_argument("--output", type=Path, default=Path("out/browser.jsonl"))
     parser.add_argument("--netlog", type=Path, default=Path("out/chromium-netlog.json"))
     parser.add_argument("--keylog", type=Path, default=Path("out/chromium-keylog.txt"))

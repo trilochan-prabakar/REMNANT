@@ -25,11 +25,12 @@ def main() -> int:
     parser.add_argument("--pcap", type=Path, required=True)
     parser.add_argument("--keylog", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path("out/wire.jsonl"))
+    parser.add_argument("--port", type=int, default=8443)
     args = parser.parse_args()
     if not args.pcap.is_file() or not args.keylog.is_file():
         raise SystemExit("capture and TLS keylog must both exist")
     command = [
-        "tshark", "-r", str(args.pcap), "-d", "udp.port==8443,quic", "-o", f"tls.keylog_file:{args.keylog}",
+        "tshark", "-r", str(args.pcap), "-d", f"udp.port=={args.port},quic", "-o", f"tls.keylog_file:{args.keylog}",
         "-Y", "http3.headers.authority && http3.headers.path && quic.stream.stream_id && http3.headers.method == \"GET\"",
         "-T", "fields", "-E", "separator=\t", "-E", "occurrence=a",
     ]

@@ -103,6 +103,10 @@ jobs:
             v5-quic-bound/out/phase1-controls.jsonl
             v5-quic-bound/out/phase1-wire.jsonl
             v5-quic-bound/out/phase1-endpoint.pcapng
+            v5-quic-bound/out/caddy-browser.jsonl
+            v5-quic-bound/out/caddy-wire.jsonl
+            v5-quic-bound/out/caddy.log
+            v5-quic-bound/out/phase3-caddy.pcapng
             v5-quic-bound/out/gateway-fault.log
           if-no-files-found: ignore
           retention-days: 14
