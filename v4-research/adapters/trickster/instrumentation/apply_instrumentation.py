@@ -202,6 +202,6 @@ pcf_path.write_text(pcf, encoding="utf-8")
 written_pcf = pcf_path.read_text(encoding="utf-8")
 if "resp:           clonePCFResponseHeader(resp)," not in written_pcf:
     raise SystemExit("PCF response snapshot was not written to source")
-if "return &resp" not in written_pcf:
+if "return clonePCFResponseHeader(pcf.resp)" not in written_pcf:
     raise SystemExit("recipient-private GetResp implementation missing from source")
 print("instrumentation patch applied; PCF response isolation verified on disk")
