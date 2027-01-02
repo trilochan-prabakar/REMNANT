@@ -39,8 +39,11 @@ func TestREMNANTPCFResponseHeadersAreRecipientIsolated(t *testing.T) {
 	if firstRecipient == secondRecipient {
 		t.Fatal("PCF recipients share response pointer")
 	}
-	if firstRecipient.Body != leaderResponse.Body || firstRecipient.Trailer != leaderResponse.Trailer {
-		t.Fatal("response snapshot must preserve the shared stream body and trailer map")
+	if firstRecipient.Body != leaderResponse.Body {
+		t.Fatal("response snapshot must preserve the shared stream body")
+	}
+	if got := firstRecipient.Trailer.Get("X-Stream-Trailer"); got != "preserved" {
+		t.Fatalf("response snapshot lost trailer metadata: %q", got)
 	}
 
 	// Mutate the original leader response after PCF creation. The recipient
