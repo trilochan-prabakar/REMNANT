@@ -70,7 +70,7 @@ The two fresh-control requests have different client UDP tuples and different ob
 
 - Go gateway: `go test ./...`, `go vet ./...`, and `go build ./...` passed.
 - Go backend: `go test ./...`, `go vet ./...`, and `go build ./...` passed.
-- Python oracle: 15 tests passed in follow-up run [53303438041](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53303438041).
+- Python oracle: 15 tests passed in run [53303438041](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53303438041).
 - Full browser/packet campaign: passed in run [53303438041](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53303438041).
 - The campaign produced 42 normalized evidence events across the baseline, fresh-connection, and injected-fault scenarios.
 
