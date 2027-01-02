@@ -83,12 +83,20 @@ jobs:
           name: quic-bound-phase0-evidence-summary
           path: |
             v5-quic-bound/out/decisions.jsonl
+            v5-quic-bound/out/decisions.jsonl
+            v5-quic-bound/out/evidence.jsonl
             v5-quic-bound/out/browser.jsonl
+            v5-quic-bound/out/browser-fault.jsonl
             v5-quic-bound/out/wire.jsonl
+            v5-quic-bound/out/wire-fault.jsonl
+            v5-quic-bound/out/gateway.jsonl
+            v5-quic-bound/out/gateway-fault.jsonl
             v5-quic-bound/out/gateway.log
             v5-quic-bound/out/tenant-a.log
             v5-quic-bound/out/tenant-b.log
             v5-quic-bound/out/chromium-netlog.json
-            v5-quic-bound/out/phase0.pcapng
+            v5-quic-bound/out/phase0-safe.pcapng
+            v5-quic-bound/out/phase0-fault.pcapng
+            v5-quic-bound/out/gateway-fault.log
           if-no-files-found: ignore
           retention-days: 14
