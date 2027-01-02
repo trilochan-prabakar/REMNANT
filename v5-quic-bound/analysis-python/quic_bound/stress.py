@@ -46,6 +46,8 @@ def evaluate(client,wire,gateway,backends,mode:str,concurrency:int,requests_per_
         packet=wire_by_id[row["experiment_id"]]
         if packet.get("authority","").lower()!=row.get("authority","").lower():
             raise ValueError(f"wire authority mismatch for {row['experiment_id']}")
+        if packet.get("stream_id")!=row.get("stream_id"):
+            raise ValueError(f"client/wire stream ID mismatch for {row['experiment_id']}")
         endpoint=f"{packet.get('client_ip')}:{packet.get('client_port')}"
         if opened[0].get("remote_addr")!=endpoint:
             raise ValueError("gateway connection-open endpoint does not match decrypted wire endpoint")

@@ -6,7 +6,7 @@ def sample(mode="safe",requests_per_tenant=1,concurrency=10):
     for n,rid in enumerate(ids):
         tenant="tenant-a" if rid=="LEADER" else "tenant-"+rid.split("-")[0]
         actual="tenant-a" if mode=="fault" else tenant
-        client.append({"experiment_id":rid,"expected_tenant":tenant,"response_tenant":actual,
+        client.append({"experiment_id":rid,"expected_tenant":tenant,"response_tenant":actual,"stream_id":n*4,
             "protocol":"h3","connection_scope":"one_quic_connection","latency_ms":float(n+1),"observed_peak_concurrency":min(concurrency,10*requests_per_tenant)})
         wire.append({"experiment_id":rid,"authority":tenant+".lab.test:8443","client_ip":"127.0.0.1","client_port":50000,"connection_id":"one-path","stream_id":n*4})
         gateway.append({"type":"gateway_route_selected","experiment_id":rid,
@@ -38,6 +38,12 @@ def test_duplicate_stream_id_fails_closed():
     try:evaluate(c,w,g,b,"safe",10,1)
     except ValueError as e: assert "unique concurrent streams" in str(e)
     else:raise AssertionError("duplicate stream ID accepted")
+
+def test_client_wire_stream_mismatch_fails_closed():
+    c,w,g,b=sample();w[-1]["stream_id"]=999
+    try:evaluate(c,w,g,b,"safe",10,1)
+    except ValueError as e: assert "stream ID mismatch" in str(e)
+    else:raise AssertionError("mismatched client/wire stream ID accepted")
 
 def test_multiple_gateway_connections_fail_closed():
     c,w,g,b=sample();g[-1]["connection_instance_id"]="second"
