@@ -67,6 +67,7 @@ func main() {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		info, _ := r.Context().Value(connKey{}).(connInfo)
 		id := r.Header.Get("X-Experiment-ID")
+		if id == "" { id = r.URL.Query().Get("qb_id") }
 		host := strings.ToLower(strings.Split(r.Host, ":")[0])
 		expected := ""
 		switch host { case "tenant-a.lab.test": expected = "tenant-a"; case "tenant-b.lab.test": expected = "tenant-b" }
@@ -107,7 +108,7 @@ func main() {
 		QUICConfig:&quic.Config{MaxIdleTimeout:30*time.Second, KeepAlivePeriod:10*time.Second},
 		ConnContext:func(ctx context.Context, c *quic.Conn) context.Context {
 			id := fmt.Sprintf("qb-conn-%06d", connSeq.Add(1))
-			rec.emit(event{Type:"gateway_connection_opened", ConnectionID:id})
+			rec.emit(event{Type:"gateway_connection_opened", ConnectionID:id, Upstream:c.RemoteAddr().String()})
 			return context.WithValue(ctx, connKey{}, connInfo{ID:id, Remote:c.RemoteAddr().String()})
 		},
 	}
