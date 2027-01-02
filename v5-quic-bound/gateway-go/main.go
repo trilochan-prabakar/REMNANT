@@ -133,7 +133,7 @@ var firstTenant sync.Map
 		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
 			id := fmt.Sprintf("qb-tcp-%06d", connSeq.Add(1))
 			rec.emit(event{Type:"gateway_connection_opened", ConnectionID:id, RemoteAddr:c.RemoteAddr().String()})
-			return context.WithValue(ctx, connKey{}, connInfo{ID:id, Remote:c.RemoteAddr().String(), QUIC:c})
+			return context.WithValue(ctx, connKey{}, connInfo{ID:id, Remote:c.RemoteAddr().String()})
 		},
 	}
 	go func() {
@@ -147,7 +147,7 @@ var firstTenant sync.Map
 		ConnContext:func(ctx context.Context, c *quic.Conn) context.Context {
 			id := fmt.Sprintf("qb-conn-%06d", connSeq.Add(1))
 			rec.emit(event{Type:"gateway_connection_opened", ConnectionID:id, RemoteAddr:c.RemoteAddr().String()})
-			return context.WithValue(ctx, connKey{}, connInfo{ID:id, Remote:c.RemoteAddr().String()})
+			return context.WithValue(ctx, connKey{}, connInfo{ID:id, Remote:c.RemoteAddr().String(), QUIC:c})
 		},
 	}
 	log.Printf("QUIC-BOUND HTTP/3 + HTTP/2 gateway listening on %s (routing=%s)", *addr, *mode)
