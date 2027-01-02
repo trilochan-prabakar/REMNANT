@@ -88,9 +88,9 @@ Independent second-operator reproduction and independent external security and s
 - [Varnish validation workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/47879720687)
 - [Published V4.0.0 release](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v4.0.0)
 
-## V4 research continuation — PR #18
+## V4 research continuation — PR #20
 
-The released **V4.0.0** implementation is the stable baseline. A separate, additive V4 research continuation is documented under [V4 Research](v4-research/README.md) and tracked in [PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18). This continuation does not redefine the released V4.0.0 scope or alter the historical 12-phase release roadmap.
+The released **V4.0.0** implementation is the stable baseline. A separate, additive V4 research continuation is documented under [V4 Research](v4-research/README.md) and tracked in [PR #20](https://github.com/trilochan-prabakar/REMNANT/pull/20). This continuation does not redefine the released V4.0.0 scope or alter the historical 12-phase release roadmap.
 
 The research continuation uses a Go controlled origin, Rust experiment runner and Python recipient-level oracle. Its proxy investigations cover pinned NGINX, Squid, Trickster, Varnish and Apache Traffic Server configurations. Experimental phases are documented individually, with invalid, incomplete, timeout and unsupported outcomes retained rather than promoted to passes.
 
@@ -102,7 +102,7 @@ The research continuation uses a Go controlled origin, Rust experiment runner an
 - The Phase 22 closeout audit passed on commit `cd103800fde775155acfa8f3436ca0f9ccb5b9c4`. Its checks cover the evidence index, ten bounded claims, manuscript/research naming and internal links.
 - The manuscript remains an internal-review draft. It has not been submitted, accepted or externally reviewed; independent reproduction and external review remain outstanding.
 
-**PR boundary:** PR #18 is a separate V4 research continuation and must remain open, draft and unmerged. No merge, new release or publication authorization is implied by passing CI. No Phase 23 is planned.
+**PR boundary:** PR #19 is the base audit/cleanup branch and PR #20 is the additive V4 research continuation stacked on it. Both PRs must remain open, draft and unmerged. No merge, new release or publication authorization is implied by passing CI. No Phase 23 is planned.
 
 See the [V4 Research closeout record](v4-research/research/phase-22/phase-22-final-closeout-2026-12-26.md) and [Phase 22 workflow](https://github.com/trilochan-prabakar/REMNANT/actions/runs/51892252229).
 
@@ -456,4 +456,4 @@ These are synthetic, configuration-specific findings. Client-visible response co
 
 **Publication status:** the manuscript remains an internal-review draft; it has not been submitted, accepted or externally reviewed. Independent second-operator reproduction and external technical review remain outstanding.
 
-The research continuation is tracked separately from the released V4.0.0 baseline on [open draft PR #18](https://github.com/trilochan-prabakar/REMNANT/pull/18), which remains unmerged. See [CHANGELOG.md](CHANGELOG.md) for release history.
+The research continuation is tracked separately from the released V4.0.0 baseline on [open draft PR #20](https://github.com/trilochan-prabakar/REMNANT/pull/20), which remains unmerged. See [CHANGELOG.md](CHANGELOG.md) for release history.
