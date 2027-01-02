@@ -1,0 +1,10 @@
+certs/*-key.pem
+certs/*.pem
+out/
+*.pcap
+*.pcapng
+*.keylog
+netlog*.json
+__pycache__/
+.pytest_cache/
+.venv/
