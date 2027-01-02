@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"sync"
+	"strings"
 	"time"
 )
 
@@ -23,7 +24,7 @@ func main() {
 	addr := flag.String("listen",":9001","listen address")
 	logPath := flag.String("events","out/backend.jsonl","JSONL evidence log")
 	flag.Parse()
-	if *tenant!="tenant-a" && *tenant!="tenant-b" { log.Fatal("tenant must be tenant-a or tenant-b") }
+	if strings.TrimSpace(*tenant)=="" { log.Fatal("tenant identity must not be empty") }
 	if err:=os.MkdirAll("out",0700); err!=nil { log.Fatal(err) }
 	f,err:=os.OpenFile(*logPath,os.O_CREATE|os.O_APPEND|os.O_WRONLY,0600); if err!=nil { log.Fatal(err) }; defer f.Close()
 	var mu sync.Mutex

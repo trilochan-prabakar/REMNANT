@@ -1,0 +1,42 @@
+{
+  "tenant-a.lab.test": {
+    "tenant": "tenant-a",
+    "upstream": "http://127.0.0.1:9101"
+  },
+  "tenant-b.lab.test": {
+    "tenant": "tenant-b",
+    "upstream": "http://127.0.0.1:9102"
+  },
+  "tenant-c.lab.test": {
+    "tenant": "tenant-c",
+    "upstream": "http://127.0.0.1:9103"
+  },
+  "tenant-d.lab.test": {
+    "tenant": "tenant-d",
+    "upstream": "http://127.0.0.1:9104"
+  },
+  "tenant-e.lab.test": {
+    "tenant": "tenant-e",
+    "upstream": "http://127.0.0.1:9105"
+  },
+  "tenant-f.lab.test": {
+    "tenant": "tenant-f",
+    "upstream": "http://127.0.0.1:9106"
+  },
+  "tenant-g.lab.test": {
+    "tenant": "tenant-g",
+    "upstream": "http://127.0.0.1:9107"
+  },
+  "tenant-h.lab.test": {
+    "tenant": "tenant-h",
+    "upstream": "http://127.0.0.1:9108"
+  },
+  "tenant-i.lab.test": {
+    "tenant": "tenant-i",
+    "upstream": "http://127.0.0.1:9109"
+  },
+  "tenant-j.lab.test": {
+    "tenant": "tenant-j",
+    "upstream": "http://127.0.0.1:9110"
+  }
+}

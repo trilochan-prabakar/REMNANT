@@ -54,6 +54,7 @@ func main() {
 	b := flag.String("tenant-b", "http://127.0.0.1:9002", "tenant B backend")
 	mode := flag.String("routing", "per-request-authority", "per-request-authority or connection-scoped-fault")
 	logPath := flag.String("events", "out/gateway.jsonl", "append-only gateway event log")
+	routeMapPath := flag.String("tenant-map", "", "optional JSON authority-to-tenant/upstream route map")
 	flag.Parse()
 
 	if *mode != "per-request-authority" && *mode != "connection-scoped-fault" { log.Fatal("invalid routing mode") }
@@ -64,16 +65,27 @@ func main() {
 
 	targetA, err := url.Parse(*a); if err != nil { log.Fatal(err) }
 	targetB, err := url.Parse(*b); if err != nil { log.Fatal(err) }
-	var connSeq atomic.Uint64
-	var firstTenant sync.Map
+	routes := map[string]tenantRoute{
+ "tenant-a.lab.test": {Tenant:"tenant-a", Upstream:targetA.String()},
+ "tenant-b.lab.test": {Tenant:"tenant-b", Upstream:targetB.String()},
+}
+if *routeMapPath!="" {
+ data,err:=os.ReadFile(*routeMapPath); if err!=nil {log.Fatal(err)}
+ routes,err=parseTenantRouteMap(data); if err!=nil {log.Fatal(err)}
+}
+routesByTenant:=make(map[string]*url.URL)
+for _,route:=range routes { u,err:=url.Parse(route.Upstream); if err!=nil {log.Fatal(err)}; routesByTenant[route.Tenant]=u }
+var connSeq atomic.Uint64
+var firstTenant sync.Map
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		info, _ := r.Context().Value(connKey{}).(connInfo)
 		id := r.Header.Get("X-Experiment-ID")
 		if id == "" { id = r.URL.Query().Get("qb_id") }
 		host := strings.ToLower(strings.Split(r.Host, ":")[0])
+		route, knownAuthority := routes[host]
 		expected := ""
-		switch host { case "tenant-a.lab.test": expected = "tenant-a"; case "tenant-b.lab.test": expected = "tenant-b" }
+		if knownAuthority { expected = route.Tenant }
 		rec.emit(event{Type:"gateway_request_received", ExperimentID:id, ConnectionID:info.ID, Authority:r.Host, ExpectedTenant:expected})
 		if id == "" || expected == "" { http.Error(w, "missing experiment ID or unknown authority", http.StatusBadRequest); return }
 
@@ -82,9 +94,9 @@ func main() {
 			v, loaded := firstTenant.LoadOrStore(info.ID, expected)
 			if loaded { selected, _ = v.(string) }
 		}
-		target := targetA
-		upstream := targetA.String()
-		if selected == "tenant-b" { target, upstream = targetB, targetB.String() }
+		target, routed := routesByTenant[selected]
+		if !routed { http.Error(w, "selected tenant has no configured upstream", http.StatusInternalServerError); return }
+		upstream := target.String()
 		rec.emit(event{Type:"gateway_route_selected", ExperimentID:id, ConnectionID:info.ID, Authority:r.Host, ExpectedTenant:expected, SelectedTenant:selected, Upstream:upstream})
 
 		proxy := &httputil.ReverseProxy{
