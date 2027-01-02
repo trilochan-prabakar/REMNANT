@@ -24,12 +24,11 @@ def main() -> int:
             "--enable-quic",
             f"--origin-to-force-quic-on=tenant-a.lab.test:{args.port},tenant-b.lab.test:{args.port}",
             "--host-resolver-rules=MAP tenant-a.lab.test 127.0.0.1, MAP tenant-b.lab.test 127.0.0.1",
-            "--ignore-certificate-errors",
             f"--log-net-log={args.netlog.resolve()}",
             f"--ssl-key-log-file={args.keylog.resolve()}",
             "--net-log-capture-mode=Everything",
         ])
-        context = browser.new_context(ignore_https_errors=True)
+        context = browser.new_context(ignore_https_errors=False)
         page = context.new_page()
         cdp = context.new_cdp_session(page)
         cdp.send("Network.enable")
