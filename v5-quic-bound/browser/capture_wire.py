@@ -13,7 +13,7 @@ from pathlib import Path
 
 FIELDS = [
     "ip.src", "ipv6.src", "udp.srcport", "ip.dst", "ipv6.dst", "udp.dstport",
-    "quic.dcid", "quic.scid", "http3.stream.id", "http3.headers.authority",
+    "quic.dcid", "quic.scid", "quic.stream.stream_id", "http3.headers.authority",
     "http3.headers.path",
 ]
 
@@ -30,7 +30,7 @@ def main() -> int:
         raise SystemExit("capture and TLS keylog must both exist")
     command = [
         "tshark", "-r", str(args.pcap), "-d", "udp.port==8443,quic", "-o", f"tls.keylog_file:{args.keylog}",
-        "-Y", "http3.headers.authority && http3.headers.path && http3.stream.id && http3.headers.method == \"GET\"",
+        "-Y", "http3.headers.authority && http3.headers.path && quic.stream.stream_id && http3.headers.method == \"GET\"",
         "-T", "fields", "-E", "separator=\t", "-E", "occurrence=f",
     ]
     for field in FIELDS:
@@ -52,7 +52,7 @@ def main() -> int:
         sport, dport = first(row["udp.srcport"]), first(row["udp.dstport"])
         authority, path = first(row["http3.headers.authority"]), first(row["http3.headers.path"])
         match = re.search(r"(?:[?&])qb_id=([A-Za-z0-9-]+)", path)
-        if not match or not all((src, dst, sport, dport, authority, row["http3.stream.id"])):
+        if not match or not all((src, dst, sport, dport, authority, row["quic.stream.stream_id"])):
             continue
         endpoints = sorted([f"{src}:{sport}", f"{dst}:{dport}"])
         events.append({
@@ -61,7 +61,7 @@ def main() -> int:
             "authority": authority,
             "connection_id": "<->".join(endpoints),
             "connection_id_aliases": [first(row["quic.dcid"]), first(row["quic.scid"])],
-            "stream_id": int(first(row["http3.stream.id"])),
+            "stream_id": int(first(row["quic.stream.stream_id"])),
             "remote_ip": dst,
             "remote_port": int(dport),
             "client_ip": src,
