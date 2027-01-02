@@ -65,17 +65,27 @@ async def run(args):
             # scoped fault deterministic rather than scheduler-dependent.
             leader_id=f"QBT-P6-{args.run_label}-LEADER-0001"
             leader=await client.get(f"tenant-a.lab.test:{args.port}",leader_id,"tenant-a",args.concurrency,"leader")
+            active=0
+            peak=0
             async def one(tenant,index):
+                nonlocal active,peak
                 async with semaphore:
-                    exp=f"QBT-P6-{args.run_label}-{tenant.upper()}-{index:04d}"
-                    return await client.get(f"{tenant}.lab.test:{args.port}",exp,tenant,args.concurrency,"concurrent-follower")
+                    active+=1
+                    peak=max(peak,active)
+                    try:
+                        exp=f"QBT-P6-{args.run_label}-{tenant.upper()}-{index:04d}"
+                        return await client.get(f"{tenant}.lab.test:{args.port}",exp,tenant,args.concurrency,"concurrent-follower")
+                    finally:
+                        active-=1
             tasks=[one(tenant,index) for tenant in tenants for index in range(1,args.requests_per_tenant+1)]
             followers=await asyncio.gather(*tasks)
     records=[leader,*followers]
+    for row in records:
+        row["observed_peak_concurrency"]=peak
     args.output.write_text("".join(json.dumps(x,sort_keys=True)+"\n" for x in records),encoding="utf-8")
     mismatches=sum(x["response_tenant"]!=x["expected_tenant"] for x in records)
     print(json.dumps({"client":"aioquic","protocol":"h3","requests":len(records),
-        "concurrency":args.concurrency,"tenant_count":args.tenant_count,
+        "concurrency":args.concurrency,"observed_peak_concurrency":peak,"tenant_count":args.tenant_count,
         "requests_per_tenant":args.requests_per_tenant,"wrong_tenant_responses":mismatches,
         "one_quic_connection":True},sort_keys=True))
     if mismatches and not args.allow_wrong_tenant:

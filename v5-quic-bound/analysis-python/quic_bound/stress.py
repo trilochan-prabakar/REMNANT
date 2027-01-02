@@ -25,6 +25,9 @@ def evaluate(client,wire,gateway,backends,mode:str,concurrency:int,requests_per_
         raise ValueError(f"client request count/identity mismatch: expected {expected_count}, got {len(client)}")
     if any(x.get("protocol")!="h3" or x.get("connection_scope")!="one_quic_connection" for x in client):
         raise ValueError("client did not record HTTP/3 over one connection")
+    peaks={x.get("observed_peak_concurrency") for x in client}
+    if peaks!={min(concurrency,10*requests_per_tenant)}:
+        raise ValueError(f"observed concurrency did not reach requested level: {peaks}")
     if len(wire)!=expected_count or {x.get("experiment_id") for x in wire}!=set(ids):
         raise ValueError("decrypted wire request set does not match client request set")
     if len({x.get("connection_id") for x in wire})!=1 or len({x.get("stream_id") for x in wire})!=expected_count:
@@ -58,7 +61,7 @@ def evaluate(client,wire,gateway,backends,mode:str,concurrency:int,requests_per_
         latencies.append(float(c["latency_ms"]))
     if mode=="fault" and len(wrong)!=9*requests_per_tenant:
         raise ValueError(f"fault run wrong-tenant count mismatch: expected {9*requests_per_tenant}, got {len(wrong)}")
-    return {"mode":mode,"requested_concurrency":concurrency,"tenants":10,
+    return {"mode":mode,"requested_concurrency":concurrency,"observed_peak_concurrency":next(iter(peaks)),"tenants":10,
         "requests_per_tenant":requests_per_tenant,"total_requests":expected_count,
         "wrong_tenant_requests":len(wrong),"wrong_tenant_request_ids":wrong,
         "unique_http3_streams":len({x["stream_id"] for x in wire}),
