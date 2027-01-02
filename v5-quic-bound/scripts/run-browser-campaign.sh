@@ -228,6 +228,24 @@ for qlog in "$ROOT"/out/qlog/*; do
   [[ -f "$qlog" ]] || continue
   PYTHONPATH="$ROOT/analysis-python" python -m quic_bound.qlog_adapter "$qlog" --output "$ROOT/out/$(basename "$qlog").lifecycle.jsonl"
 done
+python - "$ROOT/out" <<'PY'
+import json,sys
+from pathlib import Path
+out=Path(sys.argv[1])
+events=[]
+for path in out.glob("*.lifecycle.jsonl"):
+ for line in path.read_text(encoding="utf-8").splitlines():
+  if line.strip(): events.append(json.loads(line))
+cids=[x for x in events if x.get("type")=="qlog_new_connection_id"]
+retired=[x for x in events if x.get("type")=="qlog_retire_connection_id"]
+challenges={x.get("token") for x in events if x.get("type")=="qlog_path_challenge" and x.get("token")}
+responses={x.get("token") for x in events if x.get("type")=="qlog_path_response" and x.get("token")}
+if not cids or not retired:
+ raise SystemExit(f"qlog CID issuance/retirement evidence missing: new={len(cids)} retired={len(retired)}")
+if not (challenges & responses):
+ raise SystemExit("qlog path challenge/response did not corroborate migration validation")
+print(f"Phase 5 qlog passed: {len(cids)} NEW_CONNECTION_ID, {len(retired)} RETIRE_CONNECTION_ID, matched path validation token.")
+PY
 
 PYTHONPATH="$ROOT/analysis-python" python -m quic_bound.collect --output "$ROOT/out/evidence.jsonl" \
   "$ROOT/out/browser.jsonl" "$ROOT/out/browser-fresh.jsonl" "$ROOT/out/gateway.jsonl" "$ROOT/out/tenant-a.jsonl" "$ROOT/out/tenant-b.jsonl" "$ROOT/out/wire.jsonl" "$ROOT/out/wire-fresh.jsonl" \
