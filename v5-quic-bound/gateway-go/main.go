@@ -94,6 +94,8 @@ func main() {
 			ModifyResponse: func(resp *http.Response) error {
 				resp.Header.Set("X-QB-Gateway-Route", selected)
 				resp.Header.Set("Cache-Control", "no-store")
+				resp.Header.Set("Access-Control-Allow-Origin", "*")
+				resp.Header.Set("Access-Control-Allow-Methods", "GET, OPTIONS")
 				return nil
 			},
 			ErrorHandler: func(w http.ResponseWriter, r *http.Request, e error) {
