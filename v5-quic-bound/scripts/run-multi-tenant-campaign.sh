@@ -47,7 +47,7 @@ kill "$GATEWAY_PID" 2>/dev/null || true
 wait "$GATEWAY_PID" 2>/dev/null || true
 GATEWAY_PID=""
 python "$ROOT/browser/capture_wire.py" --pcap "$OUT/tenants-10.pcapng" --keylog "$OUT/aioquic-keylog.txt" --output "$OUT/wire.jsonl"
-python - "$OUT/aioquic-browser.jsonl" "$OUT/wire.jsonl" "$OUT/gateway.jsonl" <<'PY'
+python - "$OUT/aioquic-browser.jsonl" "$OUT/wire.jsonl" "$OUT/gateway.jsonl" "$OUT" <<'PY'
 import json,sys
 browser=[json.loads(x) for x in open(sys.argv[1],encoding="utf-8") if x.strip()]
 wire=[json.loads(x) for x in open(sys.argv[2],encoding="utf-8") if x.strip()]
@@ -55,7 +55,15 @@ gateway=[json.loads(x) for x in open(sys.argv[3],encoding="utf-8") if x.strip()]
 if len(browser)!=10 or len(wire)!=10: raise SystemExit(f"expected 10 client and wire events, got {len(browser)} and {len(wire)}")
 if len({x["connection_id"] for x in wire})!=1: raise SystemExit("the ten authorities did not share one observed QUIC path")
 if {x["experiment_id"] for x in browser}!={x["experiment_id"] for x in wire}: raise SystemExit("client and wire request IDs differ")
-routes=[x for x in gateway if x.get("Type")=="gateway_route_selected"]
-if len(routes)!=10 or any(x["ExpectedTenant"]!=x["SelectedTenant"] for x in routes): raise SystemExit("multi-tenant gateway route evidence mismatch")
-print("Ten-tenant same-connection routing experiment passed with independent wire corroboration.")
+routes=[x for x in gateway if x.get("type")=="gateway_route_selected"]
+if len(routes)!=10 or any(x["expected_tenant"]!=x["selected_tenant"] for x in routes): raise SystemExit("multi-tenant gateway route evidence mismatch")
+from pathlib import Path
+out=Path(sys.argv[4])
+for letter in "abcdefghij":
+ tenant=f"tenant-{letter}"
+ expected=f"QBT-AIOQUIC-{tenant.upper()}-0001"
+ receipts=[json.loads(x) for x in open(out/f"{tenant}.jsonl",encoding="utf-8") if x.strip()]
+ if not any(x.get("experiment_id")==expected and x.get("tenant")==tenant for x in receipts):
+  raise SystemExit(f"backend receipt missing or wrong for {expected}")
+print("Ten-tenant same-connection routing experiment passed with independent wire and backend corroboration.")
 PY
