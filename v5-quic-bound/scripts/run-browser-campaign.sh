@@ -157,7 +157,7 @@ cat > "$ROOT/out/Caddyfile" <<'CADDY'
   }
 }
 CADDY
-docker run -d --name qb-caddy --network host \
+docker run -d --name qb-caddy --user 0:0 --network host \
   -v "$ROOT/out/Caddyfile:/etc/caddy/Caddyfile:ro" \
   -v "$ROOT/certs:/certs:ro" -v "$ROOT/out:/logs" \
   caddy:2.10.0 caddy run --config /etc/caddy/Caddyfile >/dev/null
