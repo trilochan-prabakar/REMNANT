@@ -57,10 +57,13 @@ All QUIC-BOUND work belongs under `v5-quic-bound/` on `research/v5-quic-bound`. 
 
 The core experimental work for Phases 1–6 has been implemented and validated. The execution reports record the controls, client/proxy adapters, ten-tenant routing, QUIC path migration, and the six concurrency/fault stress trials:
 
-[Phases 1–5 execution results](../docs/QUIC-BOUND-V5-PHASES-1-5-RESULTS.md)\n\n[Phase 6 concurrency and adversarial stress results](../docs/QUIC-BOUND-V5-PHASE6-RESULTS.md)
+[Phases 1–5 execution results](../docs/QUIC-BOUND-V5-PHASES-1-5-RESULTS.md)
+
+[Phase 6 concurrency and adversarial stress results](../docs/QUIC-BOUND-V5-PHASE6-RESULTS.md)
 
 Successful end-to-end workflow: [GitHub Actions run 53314087384](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53314087384).
 
 Additional reproduction commands:
 - Ten-tenant baseline and injected-fault campaign: bash v5-quic-bound/scripts/run-multi-tenant-campaign.sh
-- Traefik HTTP/3 proxy campaign: bash v5-quic-bound/scripts/run-traefik-campaign.sh\n- Phase 6 concurrent safe/fault stress matrix: bash v5-quic-bound/scripts/run-phase6-stress.sh
+- Traefik HTTP/3 proxy campaign: bash v5-quic-bound/scripts/run-traefik-campaign.sh
+- Phase 6 concurrent safe/fault stress matrix: bash v5-quic-bound/scripts/run-phase6-stress.sh
