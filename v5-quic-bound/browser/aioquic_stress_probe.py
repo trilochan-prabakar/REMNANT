@@ -57,7 +57,7 @@ async def run(args):
     args.keylog.parent.mkdir(parents=True,exist_ok=True)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     semaphore=asyncio.Semaphore(args.concurrency)
-    async with args.keylog.open("w",encoding="utf-8") as keylog:
+    with args.keylog.open("w",encoding="utf-8") as keylog:
         config.secrets_log_file=keylog
         async with connect("127.0.0.1",args.port,configuration=config,create_protocol=H3ProbeProtocol) as client:
             # Establish the connection and a known tenant-A leader before the
