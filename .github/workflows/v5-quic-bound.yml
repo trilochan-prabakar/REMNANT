@@ -126,6 +126,7 @@ jobs:
             v5-quic-bound/out/traefik/**
             v5-quic-bound/out/phase6/**
             !v5-quic-bound/out/phase6/*keylog*
+            !v5-quic-bound/out/phase6/**/keylog*
             !v5-quic-bound/out/traefik/*keylog*
             !v5-quic-bound/out/multi-tenant/*keylog*
           if-no-files-found: ignore
