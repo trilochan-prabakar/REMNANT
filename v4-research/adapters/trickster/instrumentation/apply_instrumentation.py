@@ -139,14 +139,8 @@ opc = replace_once(
     "existing-session fast-path wrapper",
 )
 
-opc = replace_once(
-    opc,
-'''	pr.writeResponseHeader()
-	pr.responseWriter = PrepareResponseWriter(pr.responseWriter, resp.StatusCode, resp.Header, nil)''',
-'''	pr.responseWriter = PrepareResponseWriter(pr.responseWriter, resp.StatusCode, resp.Header, nil)''',
-    "remove late leader response-header mutation after PCF snapshot",
-)
 opc_path.write_text(opc, encoding="utf-8")
+
 
 pcf_path = Path("pkg/proxy/engines/progressive_collapse_forwarder.go")
 pcf = pcf_path.read_text(encoding="utf-8")
