@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/trilochan-prabakar/REMNANT/blob/research/v5-quic-bound/v5-quic-bound/schemas/evidence-event.schema.json",
+  "title": "QUIC-BOUND Normalized Evidence Event",
+  "description": "Append-only normalized event emitted by a versioned Phase 0 evidence adapter. Raw artifacts are referenced by digest and are not embedded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "experiment_id",
+    "scenario_id",
+    "source",
+    "event_type",
+    "observed_at",
+    "source_sequence",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "experiment_id": {
+      "type": "string",
+      "pattern": "^QBT-[A-Z0-9-]{4,64}$"
+    },
+    "scenario_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "browser_netlog",
+        "browser_automation",
+        "client_packet_capture",
+        "decrypted_http3",
+        "proxy",
+        "backend",
+        "response_observer",
+        "qlog",
+        "analysis"
+      ]
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_sequence": {
+      "type": ["integer", "string"],
+      "description": "Monotonic or source-local ordering value; not assumed comparable across sources."
+    },
+    "clock_domain": {
+      "type": "string"
+    },
+    "client_instance_id": {
+      "type": "string"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": { "type": "string" },
+        "scheme": { "type": "string" },
+        "authority": { "type": "string" },
+        "path": { "type": "string" },
+        "expected_tenant": { "type": "string" },
+        "status_code": { "type": "integer" },
+        "alpn": { "type": "string" },
+        "protocol": { "type": "string" }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "browser_session_source_id": { "type": "string" },
+        "server_connection_instance_id": { "type": "string" },
+        "original_destination_connection_id": { "type": "string" },
+        "connection_id_aliases": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "peer_address": { "type": "string" },
+        "local_address": { "type": "string" },
+        "reuse_observation": {
+          "type": "string",
+          "enum": [
+            "existing_session_attached",
+            "new_session_created",
+            "same_connection_wire_correlated",
+            "different_connection_wire_correlated",
+            "not_observed",
+            "contradictory"
+          ]
+        },
+        "migration_observed": { "type": "boolean" }
+      }
+    },
+    "stream": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stream_id": {
+          "type": ["integer", "string"],
+          "description": "HTTP/3 request stream ID, when independently observed."
+        },
+        "authority": { "type": "string" },
+        "headers_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "authority_used": { "type": "string" },
+        "connection_setup_server_name": { "type": "string" },
+        "route_rule_id": { "type": "string" },
+        "selected_upstream": { "type": "string" },
+        "routing_mode": {
+          "type": "string",
+          "enum": [
+            "per_request_authority",
+            "connection_scoped",
+            "injected_fault",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "tenant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expected": { "type": "string" },
+        "backend_received": { "type": "string" },
+        "response_identity": { "type": "string" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_sha256",
+        "artifact_kind",
+        "adapter_name",
+        "adapter_version"
+      ],
+      "properties": {
+        "artifact_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "artifact_kind": { "type": "string" },
+        "artifact_path": { "type": "string" },
+        "adapter_name": { "type": "string" },
+        "adapter_version": { "type": "string" },
+        "producer_version": { "type": "string" },
+        "sanitized": { "type": "boolean" }
+      }
+    },
+    "diagnostics": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}
