@@ -2,9 +2,9 @@
 
 **Status:** Core Phase 0 evidence chain passed.
 
-**Full end-to-end workflow:** [GitHub Actions run 53303211766](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53303211766)
+**Full end-to-end workflow:** [GitHub Actions run 53303438041](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53303438041)
 
-**Evidence artifact:** `quic-bound-phase0-evidence-summary` (run artifact 18467483194).
+**Evidence artifact:** `quic-bound-phase0-evidence-summary` (run artifact 18468555399).
 
 ## Environment
 
@@ -24,8 +24,8 @@ The browser negotiated HTTP/3 (`h3`) for both lab origins. The browser probe rec
 |---|---|
 | Browser protocol | `h3` for tenant A and tenant B |
 | Chromium CDP connection ID | `22` for both requests |
-| Client UDP source port | `48747` for both requests |
-| QUIC destination CID alias | `8dbee015` for both requests |
+| Client UDP source port | `57741` for both requests |
+| QUIC destination CID alias | `45f9bbb4` for both requests |
 | HTTP/3 request stream IDs | `0` and `4` |
 | Authorities | `tenant-a.lab.test:8443`, `tenant-b.lab.test:8443` |
 | Gateway connection | Same connection instance for both requests |
@@ -43,8 +43,8 @@ The fault mode binds subsequent requests on a connection to the tenant selected 
 |---|---|
 | Browser protocol | `h3` for both origins |
 | Chromium CDP connection ID | `22` for both requests |
-| Client UDP source port | `57247` for both requests |
-| QUIC destination CID alias | `f53157d0` for both requests |
+| Client UDP source port | `52030` for both requests |
+| QUIC destination CID alias | `f12dd712` for both requests |
 | HTTP/3 request stream IDs | `0` and `4` |
 | Tenant B expected route | `tenant-b` |
 | Gateway selected route for tenant B request | `tenant-a` |
@@ -61,8 +61,8 @@ Two separate Chromium processes were launched, one per origin. Both negotiated H
 
 | Origin | Client UDP source port | QUIC destination CID alias | Request stream |
 |---|---:|---|---:|
-| Tenant A | 47338 | `8afaeb7a` | 0 |
-| Tenant B | 37064 | `d879b58e` | 0 |
+| Tenant A | 42697 | `d633fe6b` | 0 |
+| Tenant B | 53190 | `d02dade6` | 0 |
 
 The two fresh-control requests have different client UDP tuples and different observed connection-ID aliases. They do not produce a browser existing-session reuse event; the oracle therefore does not classify them as `SAFE` or `UNSAFE` for a coalescing assertion. This is the intended fail-closed behavior.
 
@@ -71,7 +71,7 @@ The two fresh-control requests have different client UDP tuples and different ob
 - Go gateway: `go test ./...`, `go vet ./...`, and `go build ./...` passed.
 - Go backend: `go test ./...`, `go vet ./...`, and `go build ./...` passed.
 - Python oracle: 15 tests passed in follow-up run [53303438041](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53303438041).
-- Full browser/packet campaign: passed in run [53303211766](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53303211766).
+- Full browser/packet campaign: passed in run [53303438041](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53303438041).
 - The campaign produced 42 normalized evidence events across the baseline, fresh-connection, and injected-fault scenarios.
 
 ## Claim boundaries and remaining work
