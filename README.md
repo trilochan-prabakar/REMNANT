@@ -420,6 +420,6 @@ Read [Security and limitations](docs/security-and-limitations.md) before interpr
 
 **Latest published release: [REMNANT v4.0.0 — PRISM-Cache](https://github.com/trilochan-prabakar/REMNANT/releases/tag/v4.0.0).** V4 is merged into `main`, tagged as `v4.0.0`, and publicly released on 7 December 2026. The tag resolves to the release commit. The final V4 CI workflow passed all nine jobs; Nginx and Varnish validation workflows also passed.
 
-V1, V2 and V3 remain preserved. V4 closes the agreed implementation and release scope while explicitly documenting the limits of the exploratory real-proxy matrix and the independent reviews/reproduction that remain future work. Future V5 work is intentionally not pre-scoped; it should follow additional research and evaluation rather than an arbitrary feature checklist.
+V1, V2 and V3 remain preserved. V4 closes the agreed implementation and release scope while explicitly documenting the limits of the exploratory real-proxy matrix and the independent reviews/reproduction that remain future work. Future research is intentionally not pre-scoped; it should follow additional evaluation rather than an arbitrary feature checklist.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
