@@ -22,7 +22,6 @@ def evaluate(root:Path):
 def main():
     parser=argparse.ArgumentParser(); parser.add_argument("--root",type=Path,required=True)
     args=parser.parse_args(); result=evaluate(args.root)
-    (args.root/"phase7-summary.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"
-",encoding="utf-8")
+    (args.root/"phase7-summary.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\\n",encoding="utf-8")
     print(json.dumps(result,sort_keys=True))
 if __name__=="__main__": main()
