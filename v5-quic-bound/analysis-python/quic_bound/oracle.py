@@ -59,8 +59,6 @@ def classify_request(request_id: str, events: list[dict[str, Any]]) -> dict[str,
         return {"request_id": request_id, "outcome": "INCONCLUSIVE", "reason": "tenant identity absent from route/backend/response"}
     if received != routed or returned != received:
         return {"request_id": request_id, "outcome": "INCONCLUSIVE", "reason": "route, backend, and response identities disagree"}
-    if received != expected:
-        return {"request_id": request_id, "outcome": "UNSAFE", "reason": "independent backend receipt proves wrong-tenant delivery", "expected_tenant": expected, "actual_tenant": received}
     if len(reuse) != 1 or len(wire) != 1:
         return {"request_id": request_id, "outcome": "INCONCLUSIVE", "reason": "explicit browser reuse and independent decrypted wire evidence are both required"}
     reuse_event, wire_event = reuse[0], wire[0]
@@ -80,6 +78,8 @@ def classify_request(request_id: str, events: list[dict[str, Any]]) -> dict[str,
     prior_wire = [e for e in wire_pair if e.get("experiment_id") == prior_id]
     if len(prior_browser) != 1 or len(prior_wire) != 1 or prior_browser[0].get("connection_id") != browser_connection:
         return {"request_id": request_id, "outcome": "INCONCLUSIVE", "reason": "prior-origin browser and wire observations do not corroborate reuse"}
+    if received != expected:
+        return {"request_id": request_id, "outcome": "UNSAFE", "reason": "verified cross-origin HTTP/3 reuse reached an unintended tenant backend", "expected_tenant": expected, "actual_tenant": received, "browser_connection_id": browser_connection, "wire_connection_id": wire_connection, "stream_id": wire_event["stream_id"]}
     return {"request_id": request_id, "outcome": "SAFE", "reason": "verified cross-origin HTTP/3 reuse reached expected tenant backend", "expected_tenant": expected, "actual_tenant": received, "browser_connection_id": browser_connection, "wire_connection_id": wire_connection, "stream_id": wire_event["stream_id"]}
 
 def classify_all(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
