@@ -18,7 +18,11 @@ def test_safe_requires_cross_source_positive_evidence():
 def test_wrong_backend_delivery_is_unsafe():
     result = classify_request("QBT-B-0001", evidence(actual="tenant-a"))
     assert result["outcome"] == "UNSAFE"
-    assert "wrong-tenant" in result["reason"]
+    assert "unintended tenant" in result["reason"]
+
+def test_wrong_backend_without_reuse_proof_is_inconclusive():
+    rows = [e for e in evidence(actual="tenant-a") if e["type"] != "wire_http3_request" or e["experiment_id"] != "QBT-B-0001"]
+    assert classify_request("QBT-B-0001", rows)["outcome"] == "INCONCLUSIVE"
 
 def test_missing_wire_proof_is_inconclusive():
     rows = [e for e in evidence() if e["type"] != "wire_http3_request" or e["experiment_id"] != "QBT-B-0001"]
