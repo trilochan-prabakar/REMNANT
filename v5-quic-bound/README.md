@@ -10,7 +10,7 @@ QUIC-BOUND is an additive, isolated V5 research project in REMNANT. It evaluates
 - Repository isolation: branch `research/v5-quic-bound`, based on the immutable `v4.0.0` release commit.
 - Phase 0 implementation: Go HTTP/3 gateway, separate tenant backends, fail-closed Python oracle, local lab scripts, and GitHub Actions validation committed.
 - Go toolchain: 1.24, matching the pinned quic-go v0.59.0 module requirement.
-- **Phase 0 core evidence chain passed:** real Chromium cross-origin HTTP/3 reuse was corroborated by decrypted packet evidence; the correct-routing baseline classified `SAFE`, the injected connection-scoped wrong-tenant fault classified `UNSAFE`, and a separate-process fresh-connection control showed distinct QUIC paths. The 15-test oracle suite passed. See [Phase 0 run results](../docs/QUIC-BOUND-V5-PHASE0-RESULTS.md).
+- **Phases 0–6 core evidence chain passed:** Chromium and aioquic HTTP/3 requests, decrypted packet evidence, cross-implementation proxies, ten-tenant routing, QUIC path migration, and concurrent safe/fault campaigns are implemented and validated. The final Python suite passed 33 tests. See the [Phase 6 results](../docs/QUIC-BOUND-V5-PHASE6-RESULTS.md) and [Phase 0 results](../docs/QUIC-BOUND-V5-PHASE0-RESULTS.md).
 
 ## Components
 
@@ -53,14 +53,14 @@ See:
 All QUIC-BOUND work belongs under `v5-quic-bound/` on `research/v5-quic-bound`. V1–V4, current `main`, and open PRs #19/#20 are out of scope and must remain untouched.
 
 
-## Phases 1–5 execution
+## Phases 1–6 execution
 
-The core experimental work for Phases 1–5 has been implemented and validated. The execution report records the exact controls, client/proxy adapters, ten-tenant baseline and fault campaigns, QUIC path-migration evidence, validation results, and remaining boundaries:
+The core experimental work for Phases 1–6 has been implemented and validated. The execution reports record the controls, client/proxy adapters, ten-tenant routing, QUIC path migration, and the six concurrency/fault stress trials:
 
-[Phases 1–5 execution results](../docs/QUIC-BOUND-V5-PHASES-1-5-RESULTS.md)
+[Phases 1–5 execution results](../docs/QUIC-BOUND-V5-PHASES-1-5-RESULTS.md)\n\n[Phase 6 concurrency and adversarial stress results](../docs/QUIC-BOUND-V5-PHASE6-RESULTS.md)
 
-Successful end-to-end workflow: [GitHub Actions run 53310060027](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53310060027).
+Successful end-to-end workflow: [GitHub Actions run 53314087384](https://github.com/trilochan-prabakar/REMNANT/actions/runs/53314087384).
 
 Additional reproduction commands:
 - Ten-tenant baseline and injected-fault campaign: bash v5-quic-bound/scripts/run-multi-tenant-campaign.sh
-- Traefik HTTP/3 proxy campaign: bash v5-quic-bound/scripts/run-traefik-campaign.sh
+- Traefik HTTP/3 proxy campaign: bash v5-quic-bound/scripts/run-traefik-campaign.sh\n- Phase 6 concurrent safe/fault stress matrix: bash v5-quic-bound/scripts/run-phase6-stress.sh
