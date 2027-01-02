@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-mkdir -p "$ROOT/out"
-chmod 700 "$ROOT/out"
+mkdir -p "$ROOT/out" "$ROOT/out/qlog"
+chmod 700 "$ROOT/out" "$ROOT/out/qlog"
+export QLOGDIR="$ROOT/out/qlog"
 cleanup() {
   docker rm -f qb-caddy >/dev/null 2>&1 || true
   for pid in "${CAPTURE_PID:-}" "${GATEWAY_PID:-}" "${TENANT_A_PID:-}" "${TENANT_B_PID:-}"; do
@@ -67,6 +68,10 @@ python "$ROOT/browser/browser_probe.py" --run-label SAFE --output "$ROOT/out/bro
 sleep 1
 stop_capture
 python "$ROOT/browser/capture_wire.py" --pcap "$ROOT/out/phase0-safe.pcapng" --keylog "$ROOT/out/chromium-safe-keylog.txt" --output "$ROOT/out/wire.jsonl"
+for qlog in "$ROOT"/out/qlog/*; do
+  [[ -f "$qlog" ]] || continue
+  PYTHONPATH="$ROOT/analysis-python" python -m quic_bound.qlog_adapter "$qlog" --output "$ROOT/out/$(basename "$qlog").lifecycle.jsonl"
+done
 
 # Fresh-process control: each origin is opened by an independent Chromium
 # process, so the packet tuples must show separate QUIC connections.
